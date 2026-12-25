@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The same version as Assets/Plugins/KeraLua. -->
+    <PackageReference Include="KeraLua" Version="1.4.11" />
+  </ItemGroup>
+</Project>

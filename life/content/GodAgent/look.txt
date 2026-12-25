@@ -1,0 +1,1 @@
+The world from above as it is now: the ground, roofs and water around centre {x, y} (left out: the middle of the places), size metres across (left out: all of them), the places as numbered rings, the people where they are as numbered dots; the legend says whose each number is and what they are doing. +x goes to the lower right of the picture, +y to the upper right.

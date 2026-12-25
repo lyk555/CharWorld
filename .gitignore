@@ -1,0 +1,25 @@
+# 编译出来的（build.cmd 能重新生成）
+bin/
+obj/
+/agent/run*/
+/life/run*/
+/gpu/out/
+*.node
+__pycache__/
+
+# 微软的 Windows Terminal（怎么取见 README），只留这里的设置
+/term/*
+!/term/.portable
+!/term/settings/
+/term/settings/*
+!/term/settings/settings.json
+
+# 每个人自己的：设置（里面是本机路径）、存档、出的图、日志
+/settings.json
+/worlds/
+/shown/
+/log.txt
+*.log
+
+# 视频和拍摄用的
+/video/

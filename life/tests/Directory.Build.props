@@ -1,0 +1,7 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <!-- Every test project: the one place tests put files on disk, removed when the run ends (TestTemp.cs). -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)TestTemp.cs" Link="TestTemp.cs" />
+  </ItemGroup>
+</Project>

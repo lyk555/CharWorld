@@ -1,0 +1,77 @@
+{
+ "$help": "https://aka.ms/terminal-documentation",
+ "$schema": "https://aka.ms/terminal-profiles-schema",
+ "actions": [],
+ "alwaysShowTabs": false,
+ "defaultProfile": "{5b1f0c52-6a11-4a7e-9d0e-1f2c3a4b5c6d}",
+ "disabledProfileSources": [
+  "Windows.Terminal.Wsl",
+  "Windows.Terminal.Azure",
+  "Windows.Terminal.PowershellCore",
+  "Windows.Terminal.VisualStudio",
+  "Windows.Terminal.SSH"
+ ],
+ "firstWindowPreference": "defaultProfile",
+ "initialCols": 240,
+ "initialRows": 80,
+ "keybindings": [],
+ "launchMode": "fullscreen",
+ "newTabMenu": [
+  {
+   "type": "remainingProfiles"
+  }
+ ],
+ "profiles": {
+  "defaults": {
+   "antialiasingMode": "grayscale",
+   "background": "#05080C",
+   "bellStyle": "none",
+   "closeOnExit": "always",
+   "font": {
+    "cellHeight": "1.25",
+    "face": "Cascadia Mono",
+    "size": 4,
+    "weight": "normal"
+   },
+   "intenseTextStyle": "none",
+   "padding": "0",
+   "scrollbarState": "hidden",
+   "useAcrylic": false
+  },
+  "list": [
+   {
+    "commandline": "cmd.exe",
+    "guid": "{5b1f0c52-6a11-4a7e-9d0e-1f2c3a4b5c6d}",
+    "hidden": false,
+    "name": "city"
+   },
+   {
+    "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+    "hidden": false,
+    "name": "Windows PowerShell"
+   },
+   {
+    "guid": "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
+    "hidden": false,
+    "name": "Command Prompt"
+   },
+   {
+    "guid": "{16208362-94fc-5b1f-a491-5b2624d5ab56}",
+    "hidden": true,
+    "name": "Visual Studio Debug Console",
+    "source": "VSDebugConsole"
+   },
+   {
+    "guid": "{51855cb2-8cce-5362-8f54-464b92b32386}",
+    "hidden": false,
+    "name": "Ubuntu",
+    "source": "CanonicalGroupLimited.Ubuntu_79rhkp1fndgsc"
+   }
+  ]
+ },
+ "schemes": [],
+ "showTabsInTitlebar": false,
+ "themes": [],
+ "warning.confirmCloseAllTabs": false,
+ "windowingBehavior": "useNew"
+}
