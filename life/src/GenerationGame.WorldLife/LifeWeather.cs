@@ -149,6 +149,8 @@ namespace GenerationGame.WorldLife
         /// <summary>The god sets the sky from now for so many days; whoever it catches out of doors thinks again.</summary>
         void SetSky(LifeSky sky, bool snow, double t, double days)
         {
+            if (_skyGiven)
+                return;
             int day = DayOf(t);
             _godSkies.Add(new LifeSpell { Day = day, From = (t - day * Day) / Hour, To = (t - day * Day) / Hour + days * 24, Sky = sky, Snow = snow });
             _lastWeather = null;

@@ -150,7 +150,7 @@ namespace GenerationGame.WorldLife
                     {
                         if (!(PositionOf(what, t) is double[] from_))
                             return null;
-                        made.To = Refuge(c, from_, here, _town.Place(c.Animal.Home)?.At ?? here);
+                        made.To = Refuge(c, from_, here, _town.Place(c.Animal.Home)?.At ?? here, t);
                     }
                     break;
                 case "take":

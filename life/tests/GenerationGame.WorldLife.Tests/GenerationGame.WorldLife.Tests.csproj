@@ -10,5 +10,7 @@
     <PackageReference Include="NUnit" Version="4.2.2" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <ProjectReference Include="../../src/GenerationGame.WorldLife/GenerationGame.WorldLife.csproj" />
+    <!-- Where a town lies in a land: the host's, of nothing but the lines. -->
+    <Compile Include="../../host/Realm.cs" Link="Realm.cs" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,7 @@
 // (sixteen metres), each when somebody first asks about it, so that how large or how high a world is costs nothing until one walks there.
 import {prims,within} from './solid.mjs'
 import {land,heightAt,stands,tops,away} from './melt.mjs'
-import {B,TILE,NT,kindAt,around} from './world.mjs'
+import {B,TILE,NT,kindAt,around,attend,squaresOf} from './world.mjs'
 const T=TILE*4,E=6,N=T+2*E,NN=N*N,NO=-99,at=(o,i)=>(o+i)/4-B+.125
 // what was carried off since it was built, and the houses that were put up (raise): the squares they touch are worked out again
 const away_=new Set(),raised=new Map()
@@ -39,6 +39,8 @@ function make(tx,tz){const ox=tx*T-E,oz=tz*T-E,lay=[new Float32Array(NN)],rise=!
       if(l===0&&(rise?Math.abs(h-y)<.02:h===0)&&(wet[i-1]||wet[i+1]||wet[i-N]||wet[i+N]))s=1
       if(rise&&!s&&(h<y-.5||h<y+.05&&Math.hypot(heightAt(X+.25,Z)-heightAt(X-.25,Z),heightAt(X,Z+.25)-heightAt(X,Z-.25))>.55))s=1;D[o]=s}out.lay.push(G);out.bad.push(D)});return out}
 const known=new Map(),square=(tx,tz)=>{const k=tz*NT+tx;let t=known.get(k);if(!t){known.set(k,t=make(tx,tz));for(const o of raised.values())stand(o,tx,tz,t)}return t}
+// what was worked out of a block that is let go is let go with it
+attend({go:({b,k,a,n})=>{if(!k)for(const t of squaresOf(b))known.delete(t);if(away_.size)for(let i=a;i<a+n;i++)away_.delete(i)}})
 // one square as it is: the floors one above another and what cannot be stood on (engine/ground.mjs hands them to the world of the residents)
 export const squareAt=(tx,tz)=>square(tx,tz)
 export const ready=(x,z)=>known.has(Math.floor((z+B)/TILE)*NT+Math.floor((x+B)/TILE)),squares=known

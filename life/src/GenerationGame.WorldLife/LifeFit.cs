@@ -79,9 +79,10 @@ namespace GenerationGame.WorldLife
         /// The town was built on, or its places changed: the world goes on from this moment in the cells as they are now
         /// (Docs/GodChat_Plan_20261218.md 5), as warm, wet, snowed on and burnt as it was where it was not built on; what is new is
         /// whole, dry and as cold as the weather, and from now on it keeps the wind out, warms by its hearth and can burn. Nothing that
-        /// happened is done again. A world with no cells yet begins its physics now, as UseCells.
+        /// happened is done again. A world with no cells yet begins its physics now, as UseCells. Afresh: it lived a while without its
+        /// cells (HeatIsOld): what is burnt stays burnt, but it is as warm and wet as the weather makes it now, and nothing is caught up with.
         /// </summary>
-        public void GoOnWithCells(LifeCellsFit fit)
+        public void GoOnWithCells(LifeCellsFit fit, bool afresh = false)
         {
             SettleHeat();
             // A step begun is taken as done (it is at its end, or a minute of a fire from it).
@@ -118,13 +119,13 @@ namespace GenerationGame.WorldLife
                     f.NoWood = was.NoWood;
                 }
             _frozen = null;
-            if (heat == null)
+            if (heat == null || afresh)
                 _heatAt = Math.Floor(Now / HeatStep) * HeatStep;
             else
                 _heat.Carry(heat);
             if (_water != null)
             {
-                if (water != null)
+                if (water != null && !afresh)
                     _water.Carry(water);
                 else if (SeasonOf(DayOf(Now)) == 3)
                     _water.LaySnow(WinterSnowMm);

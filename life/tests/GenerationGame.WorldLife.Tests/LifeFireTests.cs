@@ -438,6 +438,89 @@ end
         }
 
         [Test]
+        public void ATownThatLivedOnWithoutItsCellsIsAsBurntAsItWasAndAsWarmAsTheWeather()
+        {
+            var world = World();
+            world.Happen("fire", new LifeHappening { At = "h1" }, out _, At(2, 2.5));
+            world.Advance(At(2, 14));
+            Assert.That(world.StillAlight, Is.False);
+            Assert.That(world.HeatIsOld, Is.False);
+            int through = world.TownFire.Parts.Count(p => p.Through);
+            Assert.That(through, Is.GreaterThan(0));
+            // (With the money for the materials: who asks once a day whether to repair it has no buildings to ask of meanwhile.)
+            world.Happen("money", new LifeHappening { Who = "hu", Amount = 100 }, out _, At(2, 13));
+            var text = new StringWriter();
+            var heat = new MemoryStream();
+            world.SaveState(text, heat);
+
+            var town = TownWithWays();
+            var back = LifeWorld.LoadState(town, new StringReader(text.ToString()), new StraightRoutes());
+            back.TakeTown(town);
+            back.WithoutMinds();
+            back.LiveYears(At(5, 14));
+            Assert.That(back.HeatIsOld, Is.True);
+            Assert.That(back.Unlivable("b1"), Is.True, "repaired with its cells, not without");
+            Assert.That(back.Sites, Is.Empty);
+            var (grid, cut) = Cells();
+            Assert.That(back.UseCellsAgain(grid, null, new MemoryStream(heat.ToArray()), null, cut), Is.True);
+            back.EcoFromNow();
+            var fit = back.BeginFit(grid, null, cut);
+            LifeWorld.FitCells(fit);
+            back.GoOnWithCells(fit, true);
+            Assert.That(back.HeatIsOld, Is.False);
+            Assert.That(back.TownFire.Parts.Count(p => p.Through), Is.EqualTo(through), "as burnt as it was");
+            back.Advance(At(12, 12));
+            Assert.That(back.Sites.Single(s => s.Repair == "b1").Finished, Is.True, "and repaired as ever, now that it is there");
+            Assert.That(back.Unlivable("b1"), Is.False);
+        }
+
+        [Test]
+        public void AFireNobodySeesBurnsAsMuchWithoutItsSmokeAndCanBeBroughtToItsEndAtOnce()
+        {
+            LifeWorld Lit(double till, bool unseen)
+            {
+                var world = World();
+                world.Happen("fire", new LifeHappening { At = "h1" }, out _, At(2, 2.5));
+                world.Advance(At(2, 2.6));
+                world.Unseen = unseen;
+                world.Advance(till);
+                world.Unseen = false;
+                return world;
+            }
+            var (seen, not) = (Lit(At(2, 14), false), Lit(At(2, 14), true));
+            Assert.That(not.StillAlight, Is.False);
+            Assert.That(Fire(not, "b1").Share, Is.EqualTo(Fire(seen, "b1").Share).Within(.1));
+            Assert.That(not.TownFire.Smoke.Blocks, Is.Empty);
+
+            var out_ = Lit(At(2, 2.8), true);
+            Assert.That(out_.StillAlight, Is.True);
+            int burning = out_.TownFire.Burning, through = out_.TownFire.Parts.Count(p => p.Through);
+            Assert.That(burning, Is.GreaterThan(0));
+            out_.BurnOut();
+            Assert.That(out_.StillAlight, Is.False);
+            Assert.That(out_.TownFire.Burning, Is.EqualTo(0));
+            Assert.That(out_.TownFire.Parts.Count(p => p.Through), Is.GreaterThan(through), "what burnt has burnt through");
+            Assert.That(Fire(out_, "b1").Open, Is.False);
+            Assert.That(Fire(out_, "b1").Share, Is.GreaterThan(0));
+            Assert.That(out_.News.Any(n => n.Kind == "fire" && n.Text.Contains("火灭了")), Is.True, "and it is told as ever");
+
+            // On without its cells, on the same world: they are there after, as burnt as they were.
+            int gone = out_.TownFire.Parts.Count(p => p.Through);
+            out_.WithoutMinds();
+            out_.LiveWithoutCells(At(4, 14));
+            Assert.That(out_.HeatIsOld, Is.True);
+            out_.EcoFromNow();
+            out_.WindFromNow();
+            var (grid, cut) = Cells();
+            var fit = out_.BeginFit(grid, null, cut);
+            LifeWorld.FitCells(fit);
+            out_.GoOnWithCells(fit, true);
+            Assert.That(out_.TownFire.Parts.Count(p => p.Through), Is.EqualTo(gone));
+            out_.Advance(At(5, 14));
+            Assert.That(out_.StillAlight, Is.False, "nothing catches again");
+        }
+
+        [Test]
         public void WhatWasBuiltSinceCanBurnAndWhatWasTakenDownIsGone()
         {
             var world = World();

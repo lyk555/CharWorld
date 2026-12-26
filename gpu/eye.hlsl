@@ -13,12 +13,12 @@ struct Limb{float3 a;float h;float3 x;float ra;float3 y;float rb;float3 z;float 
 struct Figure{float3 p;float cy;float sy;uint first,count,hero;int x0,y0,w,h;int X,Y,bx,by;};
 struct Cell{float ao;uint ground;uint mat,face;uint n;uint l[8];};
 // one way of looking along parallel rays: origin (a0,b0), one ray every s
-cbuffer View:register(b0){float3 R;float s;float3 U;float a0;float3 V;float b0;float2 size;float FAR;float reach;int capG;float3 _v;float4 gap;}
+cbuffer View:register(b0){float3 R;float s;float3 U;float a0;float3 V;float b0;float2 size;float FAR;float reach;int capG;float grew;float2 _v;float4 gap;}
 cbuffer Now:register(b1){
   uint cols,rows,lamps,glyphs;int kx,ky;float cw,t;
   float3 sun;float fire;float3 col;float glow;float3 amb;float flick;float3 tint;float turning;
   float3 sr;float SR;float3 su;float SN;float3 sd;float SF;
-  float B;uint VN,NT;float Y0;uint mapR,mapC;int gMat;int capM;float2 sunAt,_n;}
+  float B;uint VN,NT;float Y0;uint mapR,mapC;int gMat;int capM;float2 sunAt;uint2 parts;}
 cbuffer One:register(b2){uint who;uint3 _o;}
 StructuredBuffer<Prim> P:register(t0);StructuredBuffer<Hole> HO:register(t1);StructuredBuffer<Matter> MT:register(t2);StructuredBuffer<Lamp> LA:register(t3);StructuredBuffer<Glyph> GL:register(t4);
 StructuredBuffer<uint> KINDS:register(t5);StructuredBuffer<float4> GR:register(t6);ByteAddressBuffer VOX:register(t7);StructuredBuffer<float> CUT:register(t8);
@@ -32,17 +32,22 @@ float hash(float a,float b){return hash(float3(a,b,0));}
 float noise(float2 p){float2 i=floor(p),u=p-i;u=u*u*(3-2*u);return lerp(lerp(hash(i.x,i.y),hash(i.x+1,i.y),u.x),lerp(hash(i.x,i.y+1),hash(i.x+1,i.y+1),u.x),u.y);}
 float noise(float x,float y){return noise(float2(x,y));}
 // The town's weather and fires (engine/air.mjs), in its own cells: a metre a side, x as here, y = -z, z up.
-// WEAR: 0 is there any, 1-3 its low corner, 4-6 how many cells, 7 how many fires light it, 8 how wet and 9 how snowed on all else is; from 16 the fires (x,y,z, how strong);
-// from 64 a number a column, in squares of sixteen: how wet, how deep water stands, how much snow, how high its roof or its ground is.
-// BURN: 0-2 how many cells (0: nothing burnt), 3-5 the low corner; from 8 two numbers a cell: its three faces' codes (.. 253 charred, 254 burnt through, 255 fallen in), its soot and glow
+// WEAR: 0 how many towns tell (0: none), 7 how many fires light them, from 16 the fires (x,y,z, how strong). What a town tells stands from 1, that of the others from where 15 says, sixteen numbers each:
+// 0-2 its low corner, 3-5 how many cells, 7 how wet and 8 how snowed on all past them is, 9 where its columns begin (the first's: 64), 10-13 the part of the world it lies in (x0,z0,x1,z1).
+// A number a column, in squares of sixteen: how wet, how deep water stands, how much snow, how high its roof or its ground is.
+// BURN: 0-2 how many cells (0: nothing burnt), 3-5 the low corner, 6 in how many more towns something burnt, 7 where those begin: eight numbers each, the same, but 6 is where its cells begin; from 8 the first's cells, two numbers each: its three faces' codes (.. 253 charred, 254 burnt through, 255 fallen in), its soot and glow
 StructuredBuffer<uint> WEAR:register(t22);StructuredBuffer<uint> BURN:register(t23);
-uint2 burnAt(int3 c){if(any(c<0)||c.x>=(int)BURN[0]||c.y>=(int)BURN[1]||c.z>=(int)BURN[2])return 0;uint i=8+2*((c.z*BURN[1]+c.y)*BURN[0]+c.x);return uint2(BURN[i],BURN[i+1]);}
-float3 inBurn(float3 x){return float3(x.x,-x.z,x.y)-asfloat(uint3(BURN[3],BURN[4],BURN[5]));}
+uint2 burnAt(int3 c,uint r,uint at){if(any(c<0)||c.x>=(int)BURN[r]||c.y>=(int)BURN[r+1]||c.z>=(int)BURN[r+2])return 0;uint i=at+2*((c.z*BURN[r+1]+c.y)*BURN[r]+c.x);return uint2(BURN[i],BURN[i+1]);}
+float3 inBurn(float3 x,uint r){return float3(x.x,-x.z,x.y)-asfloat(uint3(BURN[r+3],BURN[r+4],BURN[r+5]));}
 // the code of the face a surface stands on, and what its cell is like: a surface stands between the middles of two cells, along the way it faces
-uint faceAt(float3 x,float3 n,out uint cell){cell=0;if(!BURN[0])return 0;float3 g=inBurn(x),m=abs(float3(n.x,n.z,n.y));int a=m.x>=m.y&&m.x>=m.z?0:m.y>=m.z?1:2;int3 c=(int3)floor(g),l=c;cell=burnAt(c).y;float f=dot(g-c,float3(a==0,a==1,a==2));if(f<.5)l-=int3(a==0,a==1,a==2);return burnAt(l).x>>(a*8)&255;}
+uint faceAt(float3 x,float3 n,out uint cell){cell=0;if(!BURN[0])return 0;float3 m=abs(float3(n.x,n.z,n.y));int a=m.x>=m.y&&m.x>=m.z?0:m.y>=m.z?1:2;uint b=0;[loop]for(uint k=0;k<=BURN[6];k++){uint r=k?BURN[7]+(k-1)*8:0,at=k?BURN[r+6]:8;float3 g=inBurn(x,r);int3 c=(int3)floor(g),l=c;uint y=burnAt(c,r,at).y;cell=max(cell&255,y&255)|max(cell&65280,y&65280);float f=dot(g-c,float3(a==0,a==1,a==2));if(f<.5)l-=int3(a==0,a==1,a==2);b=max(b,burnAt(l,r,at).x>>(a*8)&255);}return b;}
 // how wet, how deep in water, how white with snow it is there; nothing under a roof
-float3 wearAt(float3 x,float up){if(!WEAR[0])return 0;float2 j=float2(noise(x.xz*1.9),noise(x.zx*2.3+7))-.5;float3 g=float3(x.x+j.x*1.6,-x.z+j.y*1.6,x.y)-asfloat(uint3(WEAR[1],WEAR[2],WEAR[3]));int2 c=(int2)floor(g.xy);if(any(c<0)||c.x>=(int)WEAR[4]||c.y>=(int)WEAR[5])return float3(asfloat(WEAR[8]),0,asfloat(WEAR[9]));
-  uint t=(uint)(c.y>>4)*((WEAR[4]+15)>>4)+(c.x>>4),w=WEAR[64+t*256+(c.y&15)*16+(c.x&15)];float top=(w>>24)/255.0*WEAR[6];if(g.z<top-1.1-(up<.9?.5:0))return 0;return float3(w&255,w>>8&255,w>>16&255)/255.0;}
+uint gridAt(float2 p){uint a=1;[branch]if(WEAR[0]>1){float best=1e9;[loop]for(uint k=0;k<WEAR[0];k++){uint r=k?WEAR[15]+(k-1)*16:1;float4 q=asfloat(uint4(WEAR[r+10],WEAR[r+11],WEAR[r+12],WEAR[r+13]));float d=max(0,max(max(q.x-p.x,p.x-q.z),max(q.y-p.y,p.y-q.w)));if(d<best){best=d;a=r;}}}return a;}
+// beyond every town's cells, how wet and how snowed on it is: with several towns their own words run into each other, or the light on the sea would change in a line
+float rectAt(float2 p,uint r){float4 q=asfloat(uint4(WEAR[r+10],WEAR[r+11],WEAR[r+12],WEAR[r+13]));return length(max(0,max(q.xy-p,p-q.zw)));}
+float3 beyondAt(float2 p,uint a){float2 s=asfloat(uint2(WEAR[a+7],WEAR[a+8]));[branch]if(WEAR[0]>1){float near=1e9,all=0;s=0;uint k;[loop]for(k=0;k<WEAR[0];k++)near=min(near,rectAt(p,k?WEAR[15]+(k-1)*16:1));[loop]for(k=0;k<WEAR[0];k++){uint r=k?WEAR[15]+(k-1)*16:1;float w=(near+8)/(rectAt(p,r)+8);w*=w*w;s+=w*asfloat(uint2(WEAR[r+7],WEAR[r+8]));all+=w;}s/=all;}return float3(s.x,0,s.y);}
+float3 wearAt(float3 x,float up){if(!WEAR[0])return 0;uint a=gridAt(x.xz);float2 j=float2(noise(x.xz*1.9),noise(x.zx*2.3+7))-.5;float3 g=float3(x.x+j.x*1.6,-x.z+j.y*1.6,x.y)-asfloat(uint3(WEAR[a],WEAR[a+1],WEAR[a+2]));int2 c=(int2)floor(g.xy);if(any(c<0)||c.x>=(int)WEAR[a+3]||c.y>=(int)WEAR[a+4])return beyondAt(x.xz,a);
+  uint t=(uint)(c.y>>4)*((WEAR[a+3]+15)>>4)+(c.x>>4),w=WEAR[WEAR[a+9]+t*256+(c.y&15)*16+(c.x&15)];float top=(w>>24)/255.0*WEAR[a+5];if(g.z<top-1.1-(up<.9?.5:0))return 0;return float3(w&255,w>>8&255,w>>16&255)/255.0;}
 float md(float a,float b){return a-b*floor(a/b);}
 // ---- what flows together (engine/melt.mjs says the same)
 float smin(float a,float b,float k){if(k<=0)return min(a,b);float h=saturate(.5+.5*(b-a)/k);return lerp(b,a,h)-k*h*(1-h);}
@@ -66,7 +71,7 @@ float melted(Prim p,float3 q,out int whose){float d=1e9,e=1e9;int a=-1;whose=-1;
     if(b.how&1){if(-e>d&&b.m>=0)whose=a;d=smax(d,-e,b.k);}else{if(e<d)whose=a;d=d>FARTHEST?e:smin(d,e,b.k);}e=1e9;}
   [branch]if(p.s.x>0){float A=p.s.x;[branch]if(abs(d)>2*A)d-=A*sign(d);else d+=A*(grain(q*p.s.y)*.65+grain(q*2.3*p.s.y+float3(7,0,0))*.35);d*=p.s.z;}return d;}
 // ---- the land: heights every half metre
-float high(float2 p){int n=(int)LAND[0],at=4+(int)LAND[2]*(int)LAND[2];float2 a=clamp((p-LAND[1])*LAND[3],0,n-1.001),i=floor(a),u=a-i;int k=at+(int)i.y*n+(int)i.x;return lerp(lerp(LAND[k],LAND[k+1],u.x),lerp(LAND[k+n],LAND[k+n+1],u.x),u.y);}
+float high(float2 p){int n=(int)LAND[0],N=(int)LAND[2];float2 a=clamp((p-LAND[1])*LAND[3],0,n-1.001),i=floor(a),u=a-i;int2 c=(int2)i;int w=abs((int)LAND[4+(c.y>>3)*N+(c.x>>3)]);[branch]if(!w)return 0;int k=4+N*N+(w-1)*81+(c.y&7)*9+(c.x&7);return lerp(lerp(LAND[k],LAND[k+1],u.x),lerp(LAND[k+9],LAND[k+10],u.x),u.y);}
 // where a ray meets the level ground; not where the land rises or falls: there it meets the land itself
 float level(float3 E,float3 D){float t=-E.y/D.y;if(LAND[3]>0){float2 p=E.xz+D.xz*t;int n=(int)LAND[2];int2 c=(int2)floor((p-LAND[1])*LAND[3]/8);if(c.x>=0&&c.y>=0&&c.x<n&&c.y<n&&LAND[4+c.y*n+c.x]>0)return 1e9;}return t;}
 // ---- one ray, one solid
@@ -124,7 +129,9 @@ float open(float3 p,float3 n){float q=0,t=0;static const float L[4]={.7,1.5,3,5.
 float behind(int2 i){uint2 q=SHADE.Load(int3(i,0));return q.x?asfloat(q.y):1e9;}
 float lit(float3 p){float a=(dot(sr,p)-sunAt.x+SN*SR/2)/SR,b=(SN*SR/2-(dot(su,p)-sunAt.y))/SR,t=dot(sd,p)+SF-.14*max(1,SR/.085);if(a<0||b<0||a>SN-2||b>SN-2)return 1;int2 i=int2(a,b);float2 f=float2(a,b)-i;
   float4 q=float4(behind(i),behind(i+int2(1,0)),behind(i+int2(0,1)),behind(i+1));q=q>t?1:0;return lerp(lerp(q.x,q.y,f.x),lerp(q.z,q.w,f.x),f.y);}
-uint groundAt(float x,float z){float j=(noise(x*.35,z*.35)-.5)*3.2;int c=(int)floor(x/2+(mapC-1)/2.0+j*.5+.5),r=(int)floor(z/4+(mapR-1)/2.0+j*.25+.5);return KINDS[clamp(r,0,(int)mapR-1)*mapC+clamp(c,0,(int)mapC-1)];}
+// (as in world.mjs: each region wavers by its own metres, and goes over into the one that was there before in its last eight)
+float waver(float2 p){float j=0,best=1e9;[branch]if(!parts.x)j=noise(p.x*.35,p.y*.35);else[loop]for(uint k=0;k<parts.x;k++){uint r=parts.y+k*6;float4 q=asfloat(uint4(KINDS[r],KINDS[r+1],KINDS[r+2],KINDS[r+3]));float d=max(0,max(max(q.x-p.x,p.x-q.z),max(q.y-p.y,p.y-q.w)));if(d<best){float2 o=p-asfloat(uint2(KINDS[r+4],KINDS[r+5]));j=lerp(j,noise(o.x*.35,o.y*.35),smoothstep(0,8,best-d));best=d;}}return j;}
+uint groundAt(float x,float z){float j=(waver(float2(x,z))-.5)*3.2;int c=(int)floor(x/2+(mapC-1)/2.0+j*.5+.5),r=(int)floor(z/4+(mapR-1)/2.0+j*.25+.5);return KINDS[clamp(r,0,(int)mapR-1)*mapC+clamp(c,0,(int)mapC-1)];}
 // ---- what things are made of: colour, and light of its own in w
 float blocks(float u,float v,float bw,float bh,float dark,float vary){float r=floor(v/bh),w=u/bw+((int)r&1?.5:0),c=floor(w);return((w-c)*bw<.035||v-r*bh<.035?dark:1)*(1-vary/2+vary*hash(float3(c,r,7)));}
 static const float3 JEWEL[6]={float3(1,.16,.12),float3(.14,.3,1),float3(1,.7,.14),float3(.12,.72,.36),float3(.62,.2,.95),float3(.2,.62,1)};
@@ -215,7 +222,7 @@ uint dim(uint p,float k){uint3 q=min(252,uint3(uint3(p>>16&255,p>>8&255,p&255)*k
       if(n.y<.5){float st=noise((x.x+x.z)*2.7,x.y*.22+7),up=LAND[3]>0?p.k==4?2.4:max(0,x.y-high(x.xz)):x.y,w=st>.56?1-(st-.56)*2.2:1;r*=w*float3(1,1,1.01);r=lerp(r,float3(.12,.19,.13),clamp(1.15-up*.55-noise(x.x*1.3+x.z*.9,x.y*1.1)*1.5,0,.7));}
       else r=lerp(r,float3(.15,.2,.15),clamp(noise(x.x*.8,x.z*.8+3)*2-1.15,0,.5));}}
   // what the weather and the fire left on it
-  float3 glowing=0;const float3 lies=wearAt(x,n.y);
+  float3 glowing=0;float3 lies=wearAt(x,n.y);if(parts.x&&ground&&kind==2)lies.x=1;
   if(lies.x>0&&mm!=capM){r*=1-.42*lies.x;if(ground&&lies.y>.12&&kind!=2){float d=saturate(lies.y*2.2-noise(x.xz*1.3)*1.1);r=lerp(r,float3(.17,.22,.27)+.12*noise(x.x*2.1,x.z*5),d*.8);n=normalize(lerp(n,float3(0,1,0),d));}}
   if(lies.z>0&&mm!=capM&&!(ground&&kind==2)){float k=saturate((lies.z*1.5-noise(x.xz*1.1)*.55-noise(x.xz*4.7)*.2)*2.2)*smoothstep(.3,.62,n.y+(p.leaf>0?.25:0));r=lerp(r,float3(.74,.78,.86),k);n=normalize(lerp(n,float3(n.x*.3,1,n.z*.3),k*.6));if(k>.5)mm=ground?mm:mm;}
   [branch]if(BURN[0]){uint cell,b=faceAt(x,n,cell);float soot=(cell&255)/255.0,hot=(cell>>8&255)/255.0,ch=(MT[max(mm,0)].flags&16)?b/253.0:0;r*=1-.8*soot;r=lerp(r,float3(.035,.03,.028)*(.6+.9*noise(x.x*9+x.y*7,x.z*9)),saturate(ch*1.2));glowing=float3(1,.34,.07)*hot*hot*(.35+.9*noise(x.x*6+x.y*5,x.z*6-x.y*4))*(ch>.02?1.1:.35);}
@@ -233,9 +240,9 @@ uint dim(uint p,float k){uint3 q=min(252,uint3(uint3(p>>16&255,p>>8&255,p&255)*k
   float2 X=float2(kx+(int)G.x,ky+(int)G.y);float d0;{float3 e=R*(a0+(G.x*4+1.5)*s)+U*(b0-(G.y*8+4.5)*s)-V*FAR;float g=level(e,V);uint2 z=SEEN.Load(int3(G.x*4+1,G.y*8+4,0));if(!z.x&&g>FARTHEST)g=-e.y/V.y;d0=min(g,z.x?asfloat(z.y):1e9);float3 y=e+V*d0;
     uint4 O;O.z=asuint(d0);O.w=0;
     if(plain){float2 w=float2((y.x-y.z)*.70710678,(y.x+y.z)*.35355339);float h=hash(X.x,X.y);
-      if(kind==0){float v1=hash(float3(X,5)),w1=hash(float3(floor(X.x/2),X.y,8)),q1=lerp(1.2,(.35+1.9*v1*v1+.8*w1)*(hash(float3(X,11))<.8?1:.25),calm),a=t*.7,z1=frac(h*97),s1=sin(w.x*.42+w.y*.31-a)*.42+sin(w.x*.13-w.y*.21+a*.4)*.25+(h-.5)*1.75;
+      if(kind==0){float v1=hash(float3(X,5)),w1=hash(float3(floor(X.x/2),X.y,8)),q1=lerp(1.2,(.35+1.9*v1*v1+.8*w1)*(hash(float3(X,11))<.8?1:.25),calm),a=(t-grew)*.7,z1=frac(h*97),s1=sin(w.x*.42+w.y*.31-a)*.42+sin(w.x*.13-w.y*.21+a*.4)*.25+(h-.5)*1.75;
         uint ch=s1<-.62?47:s1<-.3?(z1<.6?47:40):s1<0?(z1<.62?124:z1<.82?39:33):s1<.3?(z1<.5?124:z1<.75?41:44):s1<.62?(z1<.6?92:41):92;O.x=hash(float3(X,17))>.9965?pack(42,float3(.62,.66,.6)*(.3+mean.g*2)):pack(z1>.93?46:ch,mean*q1*1.35);O.y=pack(0,mean*float3(.16,.16,.18));}
-      else{float s1=sin(w.x*.9+w.y*2.3+t*.6)+sin(w.x*-.6+w.y*3.1-t*.45)*.8+h*.8;O.x=dim(pack(s1>1.6?126:s1>.8?45:s1>-.3?95:32,mean*2),s1>1.6?3.4:s1>.8?1.7:1);O.y=pack(0,mean*.5);}}
+      else{float s1=sin(w.x*.9+w.y*2.3+(t-grew)*.6)+sin(w.x*-.6+w.y*3.1-(t-grew)*.45)*.8+h*.8;O.x=dim(pack(s1>1.6?126:s1>.8?45:s1>-.3?95:32,mean*2),s1>1.6?3.4:s1>.8?1.7:1);O.y=pack(0,mean*.5);}}
     else{if(shaped&&b.x/(dev*5.657)>.4){Glyph g=GL[(uint)b.y];float w=0;float3 a=0,o=0;[loop]for(e0=0;e0<32;e0++){w+=g.m[e0];a+=gc[e0].rgb*g.m[e0];o+=gc[e0].rgb*(1-g.m[e0]);}O.x=pack(g.c,a/w*1.6);O.y=pack(0,o/(32-w)*.3);}
       else{uint4 S=MT[C.mat==(uint)gMat?gMat+1+(kind==1?0:kind==3?1:2):C.mat].set[C.face];uint j=(uint)clamp(pow(max(m,0),.6)*9.5+lerp(1.5,hash(X.x,X.y)*3,calm)-1,0,9);O.x=pack(S[j>>2]>>(j&3)*8&255,mean*1.95);O.y=pack(0,mean*.24);}
       if(fl*255>90)O.x=dim(O.x,1+fl*(flick-1));}

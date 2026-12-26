@@ -1,18 +1,22 @@
 // The cars that were only built: whatever a world's code puts down with a function called car, coupe, taxi, truck ... stands there as scenery until whoever plays
 // comes up to it. Then the world of the residents is told of it (play.mjs: found), and from there on it is a vehicle like any other, looking just as it was built.
 import {prims,halls,lights,rooms,MT} from './solid.mjs'
-import {D} from './world.mjs'
+import {blocks,attend,fill,said} from './world.mjs'
 import {begin,done,group,flat,drum,P,E,colour,neon} from './flesh.mjs'
 const KIND={car:'car',coupe:'car',sedan:'car',taxi:'car',cab:'car',jeep:'car',roadster:'car',supercar:'car',hatchback:'car',truck:'truck',lorry:'truck',van:'truck',pickup:'truck',bus:'bus',motorbike:'motorbike',motorcycle:'motorbike',scooter:'motorbike',moped:'motorbike',bicycle:'bicycle',bike:'bicycle'}
 // how long and how wide such a thing can be: a garage called carShed is none
 const SIZE={car:[2.4,7,1,3.4],truck:[3.2,13,1.4,4.2],bus:[5,16,1.6,4.2],motorbike:[1.2,3.4,.2,1.7],bicycle:[1.1,2.6,.1,1.1]}
+// its name: what it is called and where it stands, in the metres of its own region
+const nameOf=h=>{const[x,z]=h.own||[h.x,h.z];return`${h.r?h.r+'/':''}${h.fn}@${x.toFixed(2)}_${z.toFixed(2)}`}
 const kindOf=fn=>KIND[fn.toLowerCase()]||KIND[fn.replace(/\d+$/,'').split(/(?=[A-Z])|_/).at(-1).toLowerCase()]
-export const parked=new Map()
-{const by=new Map();halls.forEach((h,i)=>{const k=h.fn&&kindOf(h.fn);if(k&&!rooms.some(r=>r.g===i+1))by.set(i+1,{kind:k,h,raw:[],ids:[],lamps:[]})})
-  if(by.size){for(const p of D.prims)by.get(p.g)?.raw.push(p);prims.forEach((p,i)=>by.get(p.g)?.ids.push(i));lights.forEach((l,i)=>by.get(l.g)?.lamps.push(i))
-    for(const q of by.values()){const{h,raw}=q,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of raw)for(let i=0;i<8;i++){const l=p.lb,v=local(h,p,[l[i&1?3:0],l[i&2?4:1],l[i&4?5:2]]);for(let k=0;k<3;k++){b[k]=Math.min(b[k],v[k]);b[k+3]=Math.max(b[k+3],v[k])}}
-      const s=SIZE[q.kind],long=b[5]-b[2],wide=b[3]-b[0];if(!(long>=s[0]&&long<=s[1]&&wide>=s[2]&&wide<=s[3]))continue
-      Object.assign(q,{id:`${h.fn}@${h.x.toFixed(2)}_${h.z.toFixed(2)}`,x:h.x,y:h.y,z:h.z,yaw:Math.atan2(h.S,h.C),long:+long.toFixed(2),wide:+wide.toFixed(2),high:+b[4].toFixed(2)});if(!parked.has(q.id))parked.set(q.id,q)}}}
+// parked: those whose block has been read once; carOf: one by its name, wherever it is; carsIn: those of a block. raw: its solids as they were built; ids: where they are now
+export const parked=new Map();const cars=new Map(),named=new Map(),inside=new Set(rooms.map(r=>r.g));halls.forEach((h,i)=>{const k=h.fn&&kindOf(h.fn);if(!k||inside.has(i+1))return;const q={kind:k,h,g:i+1,raw:[],ids:[],lamps:[]},id=nameOf(h);cars.set(i+1,q);named.has(id)?named.get(id).push(q):named.set(id,[q])});if(cars.size)lights.forEach((l,i)=>cars.get(l.g)?.lamps.push(i))
+const lots=new Map();for(const b of blocks)for(const g of b.halls||[])if(cars.has(g)){const q=cars.get(g);q.b=b;lots.has(b)?lots.get(b).push(q):lots.set(b,[q])}
+const NO=[];export const carsIn=b=>lots.get(b)||NO,carOf=id=>{const q=parked.get(id);if(q||!named.has(id))return q;for(const c of named.get(id))if(c.b)fill(c.b);return parked.get(id)}
+attend({come:part=>{const L=lots.get(part.b);if(!L)return;for(let i=part.a;i<part.a+part.n;i++)cars.get(prims[i].g)?.ids.push(i);if(L.some(q=>!q.done)){const[at,P]=said(part);P.forEach((p,j)=>{const q=cars.get(p.g);if(q&&!q.done)q.raw.push([at[j],p])})}if(part.k===part.b.lines.length-1)for(const q of L)if(!q.done)built(q)},go:part=>{for(const q of carsIn(part.b)){q.ids=[];if(!q.done)q.raw=[]}}})
+function built(q){q.done=true;q.raw=q.raw.sort((a,b)=>a[0]-b[0]).map(r=>r[1]);const{h,raw}=q,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(const p of raw)for(let i=0;i<8;i++){const l=p.lb,v=local(h,p,[l[i&1?3:0],l[i&2?4:1],l[i&4?5:2]]);for(let k=0;k<3;k++){b[k]=Math.min(b[k],v[k]);b[k+3]=Math.max(b[k+3],v[k])}}
+  const s=SIZE[q.kind],long=b[5]-b[2],wide=b[3]-b[0];if(!(long>=s[0]&&long<=s[1]&&wide>=s[2]&&wide<=s[3])){q.raw=[];return}
+  Object.assign(q,{id:nameOf(h),x:h.x,y:h.y,z:h.z,yaw:Math.atan2(h.S,h.C),long:+long.toFixed(2),wide:+wide.toFixed(2),high:+b[4].toFixed(2)});if(!parked.has(q.id))parked.set(q.id,q)}
 function turn(h,x,y,z){return[x*h.C-z*h.S,y,x*h.S+z*h.C]}
 function local(h,p,[x,y,z]){const M=p.M;return turn(h,p.ox+M[0]*x+M[3]*y+M[6]*z-h.x,p.oy+M[1]*x+M[4]*y+M[7]*z-h.y,p.oz+M[2]*x+M[5]*y+M[8]*z-h.z)}
 // ---- drawn as it was built, by limbs

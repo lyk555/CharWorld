@@ -73,9 +73,8 @@ namespace CharWorld.Life
             var materials = town.Rules.Materials(null);
             string source;
             using (var sha = SHA256.Create())
-            using (var file = File.OpenRead(built.Ground.File))
             {
-                var print = sha.ComputeHash(file).Concat(Encoding.UTF8.GetBytes($"{Version}|{string.Join(",", at)}|{materials.CutKey()}{built.HousesDone()}")).ToArray();
+                var print = built.Ground.Print.Concat(Encoding.UTF8.GetBytes($"{Version}|{string.Join(",", at)}|{materials.CutKey()}{built.HousesDone()}")).ToArray();
                 source = string.Concat(sha.ComputeHash(print).Take(8).Select(v => v.ToString("x2")));
             }
             var houses = built.HouseSolids().ToList();

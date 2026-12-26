@@ -556,14 +556,14 @@ namespace GenerationGame.WorldLife
                 if (line.Every > 1 && day % line.Every != line.Every - 1)
                     continue;
                 double into = t - day * Day - hour * Hour;
-                double end = at[at.Length - 1] + line.Stays * Minute;
+                double end = at[at.Length - 1] + line.Stays * Minute, comes = LineComes(line), goes = LineGoes(line);
                 // (Coming in and going off again take it a while each way.)
-                if (into < -LineApproach || into > end + LineApproach)
+                if (into < -comes || into > end + goes)
                     continue;
                 if (into < 0)
-                    return (-1, 1 + into / LineApproach, into);
+                    return (-1, 1 + into / comes, into);
                 if (into > end)
-                    return (at.Length, (into - end) / LineApproach, into);
+                    return (at.Length, (into - end) / goes, into);
                 for (int i = 0; i < at.Length; ++i)
                 {
                     if (into <= at[i] + line.Stays * Minute)
@@ -575,7 +575,7 @@ namespace GenerationGame.WorldLife
             return null;
         }
 
-        /// <summary>Game seconds a line's vehicle takes from the scene's edge to its first stop, and off from its last.</summary>
+        /// <summary>Game seconds a line's vehicle takes from the scene's edge to its first stop, and off from its last, where nothing is said of it (LineComes, LineGoes).</summary>
         public const double LineApproach = 12 * Minute;
 
         /// <summary>When a line comes next from a moment on (game seconds; infinity: never).</summary>

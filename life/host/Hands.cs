@@ -56,7 +56,7 @@ namespace CharWorld.Life
                     _in.Add("");
                     return answer.Task.WaitAsync(_stop.Token).GetAwaiter().GetResult();
                 },
-                Say = Log, SetRules = TakeRules, Did = () => { Keep(false); _ahead?.Replan(); }, Pass = to => _passTo = to > World.Now ? to : double.NaN, PassYears = Years,
+                Say = Log, SetRules = TakeRules, Did = () => { Keep(false); _ahead?.Replan(); }, Pass = to => { Leads(); _passTo = to > World.Now ? to : double.NaN; }, PassYears = Years,
                 YearsAsk = years =>
                 {
                     if (_ahead == null)
@@ -68,7 +68,7 @@ namespace CharWorld.Life
             };
             _hands.Extra["now"] = _ => Now();
             _hands.Extra["person"] = a => Card(LifeHands.Text(First(a)));
-            _hands.Extra["happen"] = a => LifeHands.Happen(World, First(a) as JObject, (kind, h, at) => World.Happen(kind, h, out string problem, at) ? "" : problem);
+            _hands.Extra["happen"] = a => LifeHands.Happen(World, First(a) as JObject, (kind, h, at) => kind == "weather" && _sky != null ? SkyElsewhere : World.Happen(kind, h, out string problem, at) ? "" : problem);
             _hands.Extra["things"] = a => Things(First(a));
             _hands.Extra["make"] = a => Make(Table(a, "world.make{ words = \"...\", dress = {...}, at = {x, y, z} }"));
             _hands.Extra["place"] = a => Place(Table(a, "world.place{ who = ..., at = {x, y, z} }"));
@@ -329,7 +329,7 @@ namespace CharWorld.Life
                 throw new LuaSandbox.HostError("nobody here has a day of their own yet: `residents` writes them first");
             if (on && !Models.Any)
                 throw new LuaSandbox.HostError("there is no model to think with");
-            Minds(_mindsOn = on);
+            Minds((_mindsOn = on) && _leads);
             Tell("minds", _ahead != null);
             return new JObject { ["minds"] = _ahead != null };
         }
@@ -338,6 +338,8 @@ namespace CharWorld.Life
 
         void TakeRules(LifeRules rules)
         {
+            if (_sky != null && (new LifeSkyOver { Time = rules.Time, Warmer = rules[LifeRules.Warmer] }.Text(false) != new LifeSkyOver { Time = _sky.Time, Warmer = _sky.Warmer }.Text(false)))
+                throw new LuaSandbox.HostError(SkyElsewhere);
             Directory.CreateDirectory(_folder);
             void Write(string name, string text)
             {
@@ -351,18 +353,21 @@ namespace CharWorld.Life
             Write(LifeRules.FileName, rules.Says ? rules.Write() : "");
             Write(LifeRules.CodeName, rules.Code);
             _town.Rules = LifeRules.Of(_folder);
+            _sky?.Into(_town);
             World.TakeRules(_town.Rules);
             // Its physics takes them with its cells.
             if (World.HadCells && _town.Rules.Physics() != was && Cells.Of(Built, _town, CellsFolder) is Cells cells)
                 Refit(cells, Hearths());
             _ahead?.Replan();
             Keep(false);
+            SkyLook();
         }
 
         // ── years at once ──
 
         void Years(double years)
         {
+            Leads();
             if (!_years.IsCompleted)
                 throw new LuaSandbox.HostError("years are going by already");
             if (World.Blazes.Any(b => b.Open))
@@ -422,6 +427,9 @@ namespace CharWorld.Life
                         var hadCells = World.HadCells;
                         made.UseRoutes(Built.Ways);
                         World = made;
+                        SceneThings();
+                        if (_sky != null)
+                            made.TakeSky(_sky);
                         _minds = state;
                         Bodies.Forget();
                         if (hadCells)
@@ -441,10 +449,11 @@ namespace CharWorld.Life
                         _was = false;
                         Keep(false);
                     }
-                    if (minds)
+                    if (minds && _leads)
                         Minds(true);
                     var lives = made?.Chronicle.Where(x => x.Time > from).ToList();
                     Tell("years", new JObject { ["end"] = made != null, ["born"] = lives?.Count(x => x.Kind == "born") ?? 0, ["died"] = lives?.Count(x => x.Kind == "died" && x.Other.Length == 0) ?? 0, ["people"] = World.People.Count() });
+                    Meanwhile();
                 });
                 _in.Add("");
             });

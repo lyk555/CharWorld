@@ -64,5 +64,74 @@ namespace GenerationGame.WorldLife
 
         /// <summary>Whether years can be gone through here (the town's people age), and the moment so many years on, at four in the morning.</summary>
         public double YearsOn(double years) => Math.Floor((Now + years * YearDays * Day - 4 * Hour) / Day) * Day + 4 * Hour;
+
+        // ── a while gone through the same way, and its cells after it ──
+
+        /// <summary>Something burns, or is to be lit or doused, or is still being looked at: not to be gone through without its cells.</summary>
+        public bool StillAlight => _blazes.Any(b => b.Open) || !double.IsInfinity(_fireAt) || _fireDeeds.Any(d => !d.Mend);
+
+        /// <summary>Its heat is of another time than its clock: it lived on without its cells. (Going on with them it is never that far behind.)</summary>
+        public bool HeatIsOld => _cellsOf != null && Now - _heatAt >= HeatStep + QuietLag + 1;
+
+        /// <summary>What burns is gone through with nobody there to see it, without its smoke (CellFire.Smokeless).</summary>
+        public bool Unseen
+        {
+            set
+            {
+                SettleHeat();
+                if (_fire != null)
+                    _fire.Smokeless = value;
+            }
+        }
+
+        /// <summary>The fires are over at this moment: what burns has burnt through, nothing more caught, and what came of each is as ever.</summary>
+        public void BurnOut()
+        {
+            SettleHeat();
+            if (_fire == null)
+                return;
+            if (_flight > 0)
+                Land();
+            _fireDeeds.RemoveAll(d => !d.Mend);
+            _fire.BurnOut();
+            foreach (var blaze in _blazes.Where(b => b.Open).ToList())
+                EndBlaze(blaze, Now);
+            _smoky.Clear();
+            if (!double.IsInfinity(_fireAt))
+                _queue.Remove((_fireAt, FireDue));
+            _fireAt = double.PositiveInfinity;
+        }
+
+        /// <summary>Lives on to a moment, hours or days away, with its cells put aside (they are as they were after: GoOnWithCells, afresh, brings them on).</summary>
+        public void LiveWithoutCells(double until)
+        {
+            SettleHeat();
+            if (_flight > 0)
+                Land();
+            var (grid, heat, water, wind, cut, fire, buildings, partOf) = (_cellGrid, _heat, _water, _wind, _cut, _fire, _buildings, _partOf);
+            (_cellGrid, _heat, _water, _wind, _cut, _fire, _buildings, _partOf) = (null, null, null, null, null, null, null, null);
+            try
+            {
+                LiveYears(until);
+            }
+            finally
+            {
+                (_cellGrid, _heat, _water, _wind, _cut, _fire, _buildings, _partOf) = (grid, heat, water, wind, cut, fire, buildings, partOf);
+            }
+        }
+
+        /// <summary>The wind it was kept with is not the one that blows now: its flow is not worked out first to be let go (a wide town's takes seconds).</summary>
+        public void WindFromNow()
+        {
+            _windFaces = null;
+            _windSpeed = Math.Min(_windSpeed, 0);
+        }
+
+        /// <summary>What lives wild stood still meanwhile: it goes on from now, and does not eat all it missed at once.</summary>
+        public void EcoFromNow()
+        {
+            if (!double.IsNaN(_ecoAt))
+                _ecoAt = Math.Max(_ecoAt, Math.Ceiling(Now / Hour) * Hour);
+        }
     }
 }

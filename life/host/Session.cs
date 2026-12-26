@@ -49,13 +49,14 @@ namespace CharWorld.Life
         string _minds;
         int _deedsSeen, _morning;
         double _replanAt = double.PositiveInfinity, _passTo = double.NaN, _rate = 1;
-        bool _running = true, _quit, _mindsOn, _was;
+        bool _running = true, _quit, _mindsOn, _was, _began;
         // The player: where their feet are, the place that is, since when.
         double[] _me;
         string _place = "", _told = "";
         double _since;
         readonly CancellationTokenSource _stop = new CancellationTokenSource();
         Task _keeping = Task.CompletedTask;
+        volatile bool _bookOwed;
 
         public Session(string folder, BuiltWorld built)
         {
@@ -73,7 +74,7 @@ namespace CharWorld.Life
         internal string CellsFolder => Path.Combine(_folder, "cells");
         string ThoughtsFolder => Path.Combine(_folder, "thoughts");
 
-        void Tell(string what, JToken value) => _out.WriteLine(new JObject { [what] = value }.ToString(Formatting.None));
+        void Tell(string what, JToken value) => _out.WriteLine(Realm.Out(what, value).ToString(Formatting.None));
         static void Log(string line) => Console.Error.WriteLine(line);
 
         // ── the town ──
@@ -86,9 +87,12 @@ namespace CharWorld.Life
                 Problem = "none";
                 return null;
             }
+            string placed = Path.Combine(_folder, LifeCode.PlacedName);
+            // (Whoever writes it may still have it open: the town would end there, and with it all it lived since it was kept.)
+            Free(Code);
+            Free(placed);
             _codeRead = File.GetLastWriteTimeUtc(Code);
             var files = new List<(string, string)> { (LifeCode.FileName, File.ReadAllText(Code, Encoding.UTF8)) };
-            string placed = Path.Combine(_folder, LifeCode.PlacedName);
             if (File.Exists(placed))
                 files.Add((LifeCode.PlacedName, File.ReadAllText(placed, Encoding.UTF8)));
             var town = LifeCode.Evaluate(files, out string error);
@@ -100,6 +104,8 @@ namespace CharWorld.Life
                 return null;
             }
             town.Rules = LifeRules.Of(_folder);
+            SkyFrom(town);
+            Onward(town);
             Built.Tell(town);
             return town;
         }
@@ -110,8 +116,34 @@ namespace CharWorld.Life
             _town = Read();
             if (_town == null)
                 return;
-            string from = null;
-            bool changes = false;
+            string from = Load(Built.Ways, true, out bool changes);
+            _began = World == null;
+            World ??= new LifeWorld(_town, Seed, Begins, Built.Ways, Pace);
+            if (_began && Home != null)
+                World.PlayerElsewhere();
+            if (_sky != null)
+                World.TakeSky(_sky);
+            SceneThings();
+            GetDown();
+            CatchUp(from);
+            if (Built.Stand(World))
+                _town.TakeFurniture(Built.Furniture());
+            // (Beside others, what a wind does is worked out while the rest goes on: it is the same either way.)
+            World.AsyncHeat = !double.IsNaN(To);
+            if (!Passes || Burnt)
+                Physics(from, changes);
+            Burns();
+            _morning = Morning(World.Now);
+            _deedsSeen = World.Deeds.Count;
+            World.Happened += Happened;
+            OpenJournal();
+        }
+
+        /// <summary>The town as it was left, World: from which folder; null: it never was. Seen: what of it is seen no more is looked at first.</summary>
+        string Load(ILifeRoutes ways, bool seen, out bool changes)
+        {
+            changes = false;
+            _stamp = Stamp();
             var folders = new List<string> { StateFolder };
             if (Directory.Exists(StateFolder))
                 folders.AddRange(Directory.GetDirectories(StateFolder, "auto-*").OrderByDescending(f => f, StringComparer.Ordinal));
@@ -120,15 +152,16 @@ namespace CharWorld.Life
                 string file = Path.Combine(folder, "now.json");
                 if (!File.Exists(file))
                     continue;
+                foreach (string name in StateFiles)
+                    Free(Path.Combine(folder, name));
                 try
                 {
                     using (var reader = new StreamReader(file, Encoding.UTF8))
-                        World = LifeWorld.LoadState(_town, reader, Built.Ways, Pace);
-                    string minds = Path.Combine(folder, "minds.json");
-                    _minds = File.Exists(minds) ? File.ReadAllText(minds, Encoding.UTF8) : null;
+                        World = LifeWorld.LoadState(_town, reader, ways, Pace);
+                    _minds = File.Exists(Path.Combine(folder, "minds.json")) ? folders.SkipWhile(f => f != folder).Select(MindsIn).FirstOrDefault(m => m != null) : null;
                     // (Before the code is taken: they still have the homes they had.)
-                    var stood = Stands.Since(folder, Built, _town);
-                    if (stood.Count > 0)
+                    var stood = seen ? Stands.Since(folder, Built, _town) : null;
+                    if (stood?.Count > 0)
                     {
                         foreach (var s in stood.Take(20))
                             Log($"{s.How}: {s.Name}, seen from {s.Round.Count} spots");
@@ -139,25 +172,60 @@ namespace CharWorld.Life
                         Log("changed since: " + changed);
                         changes = true;
                     }
-                    from = folder;
-                    break;
+                    return folder;
                 }
-                catch (Exception e)
+                // (Broken off, not only held shut again in the meantime: that is no reason to go back to an earlier morning.)
+                catch (Exception e) when (e is not (IOException or UnauthorizedAccessException))
                 {
                     Log($"{file} cannot be read: {e.Message}");
                     World = null;
+                    // (What is kept next takes its place: whatever can still be had from it is not thrown away by that.)
+                    if (folder == StateFolder)
+                        File.Copy(file, Path.Combine(folder, $"unread-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true);
                 }
             }
-            World ??= new LifeWorld(_town, Seed, DayBegins * LifeWorld.Hour, Built.Ways, Pace);
-            SceneThings();
-            GetDown();
-            if (Built.Stand(World))
-                _town.TakeFurniture(Built.Furniture());
-            Physics(from, changes);
-            _morning = Morning(World.Now);
-            _deedsSeen = World.Deeds.Count;
-            World.Happened += Happened;
-            OpenJournal();
+            return null;
+        }
+
+        // What the people had in mind when they were kept in a folder. One that is broken off counts for nothing, and those of the last morning are taken (null: none, they begin anew):
+        // it is only read when they are to think, and the town would end there every time.
+        string MindsIn(string folder)
+        {
+            string file = Path.Combine(folder, "minds.json");
+            if (!File.Exists(file))
+                return null;
+            string text = File.ReadAllText(file, Encoding.UTF8);
+            try
+            {
+                using (var json = new JsonTextReader(new StringReader(text)))
+                {
+                    json.Read();
+                    json.Skip();
+                    if (json.TokenType == JsonToken.EndObject)
+                        return text;
+                }
+            }
+            catch (JsonException)
+            {
+            }
+            Log(file + " is broken off");
+            return null;
+        }
+
+        // Another program may hold a file shut for a moment (one that keeps folders the same on two computers, or looks for viruses). That is waited for, and when it lasts there is no town rather than
+        // one that begins anew: the first time that were kept, all the years of the one that could not be read would be gone.
+        static void Free(string file)
+        {
+            for (var since = Stopwatch.StartNew(); ; Thread.Sleep(100))
+                try
+                {
+                    if (File.Exists(file))
+                        File.OpenRead(file).Dispose();
+                    return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException && since.Elapsed.TotalSeconds < 20)
+                {
+                }
         }
 
         /// <summary>
@@ -183,11 +251,20 @@ namespace CharWorld.Life
             string kept = from == null ? null : Path.Combine(from, "heat.bin");
             byte[] heat = kept != null && World.HadCells && File.Exists(kept) ? File.ReadAllBytes(kept) : null;
             var was = heat == null || World.CellsFrom == cells.Source ? cells : Cells.Kept(CellsFolder, World.CellsFrom, _town.Rules.Materials(null));
+            // (It lived on without them: what is burnt is burnt, the warmth and the wet begin again as the weather is now.)
+            // (After years at once, from null, nothing is new: what lives wild catches up with them as it always did.)
+            bool old = from != null && World.HeatIsOld;
+            if (old)
+                World.WindFromNow();
             bool went = World.UseCellsAgain((was ?? cells).Grid, hearths, heat == null || was == null ? null : new MemoryStream(heat), null, (was ?? cells).Parts);
             if (heat != null && !went)
                 Log("the heat kept is of another time; it begins again");
-            if (went && (changed || !ReferenceEquals(was, cells)))
-                Refit(cells, hearths);
+            if (old)
+                World.EcoFromNow();
+            if (went && (old || changed || !ReferenceEquals(was, cells)))
+                Refit(cells, hearths, old);
+            if ((!went || old) && (Home != null || !double.IsNaN(To)))
+                World.GroundAsItWas();
             if (cells.Took > 0)
                 Log($"cut into {cells.Grid.Nx} x {cells.Grid.Ny} x {cells.Grid.Nz} cells, {cells.Parts.Parts.Count} parts, in {cells.Took:0.0} s");
         }
@@ -197,13 +274,13 @@ namespace CharWorld.Life
         bool _housesTold;
         Task<Cells> _cutting;
 
-        void Refit(Cells cells, List<LifeHearth> hearths)
+        void Refit(Cells cells, List<LifeHearth> hearths, bool afresh = false)
         {
             _cutting = null;
             _housesCut = Built.HousesDone();
             var fit = World.BeginFit(cells.Grid, hearths, cells.Parts);
             LifeWorld.FitCells(fit);
-            World.GoOnWithCells(fit);
+            World.GoOnWithCells(fit, afresh);
         }
 
         static int Morning(double t) => LifeWorld.DayOf(t - DayBegins * LifeWorld.Hour);
@@ -224,6 +301,11 @@ namespace CharWorld.Life
             foreach (var s in _town.Spots)
                 if (Built.Ways.OnFloor(s.At, 2) == null)
                     yield return $"{s.Id}: 那儿站不了人";
+            foreach (var l in _town.Lines.Where(l => l.Onward != null))
+                if (OnwardTo(l) is not string to)
+                    yield return $"{l.Id}: onward.land 写的是这块地自己";
+                else if (!Directory.Exists(to))
+                    yield return $"{l.Id}: onward.land 写的「{l.Onward.Land}」不是这儿的一块地";
         }
 
         // ── keeping ──
@@ -231,20 +313,49 @@ namespace CharWorld.Life
         // What stands in the world (Stands): the same as long as this runs.
         string _stands;
 
-        void Keep(bool wait, bool morning = false)
+        // When now.json was written, as this one read it or wrote it last: another time, and it is somebody else's (a world of one town may be open in two windows).
+        DateTime _stamp;
+
+        DateTime Stamp() => File.GetLastWriteTimeUtc(Path.Combine(StateFolder, "now.json"));
+
+        // asked: whoever asked for it by that number is told when it is on the disk ("kept"), or why it is not. timed: by the clock, not because anybody said so; never over what another window has written.
+        void Keep(bool wait, bool morning = false, JToken asked = null, bool timed = false)
         {
+            void Answer(string not)
+            {
+                if (asked != null)
+                    Tell("kept", new JObject { ["id"] = asked, ["not"] = not });
+            }
             if (World == null)
+            {
+                Answer("nobody lives here");
                 return;
+            }
+            if (timed && Stamp() != _stamp)
+            {
+                Log("the town was kept by another window: not by the clock here");
+                Answer("");
+                return;
+            }
             var text = new StringWriter();
             var heat = new MemoryStream();
             World.SaveState(text, heat);
+            if (heat.Length == 0 && _warm != null)
+                heat.Write(_warm);
             string minds = _ahead != null ? _ahead.ShownMinds.State() : _minds;
             var days = LifeJournal.Due(World, JournalFolder);
             int day = LifeWorld.DayOf(World.Now);
+            // (What went wrong the last time may have kept lines of the book from it: all of it once more.)
+            if (_bookOwed)
+                _journalKept = -1;
+            _bookOwed = false;
             var journal = JournalToKeep();
             string stands = _stands ??= Stands.Text(Built);
             void Write()
             {
+                var waits = Stopwatch.StartNew();
+                string not = "";
+                bool book = false;
                 try
                 {
                     Directory.CreateDirectory(StateFolder);
@@ -252,15 +363,17 @@ namespace CharWorld.Life
                     string warm = Path.Combine(StateFolder, "heat.bin");
                     if (heat.Length > 0)
                     {
-                        File.WriteAllBytes(warm + ".part", heat.ToArray());
-                        File.Move(warm + ".part", warm, true);
+                        Down(warm + ".part", heat.ToArray());
+                        Take(warm, waits);
                     }
-                    Put(Path.Combine(StateFolder, "now.json"), text.ToString());
-                    Put(Path.Combine(StateFolder, Stands.File), stands);
+                    Put(Path.Combine(StateFolder, "now.json"), text.ToString(), waits);
+                    _stamp = Stamp();
+                    Put(Path.Combine(StateFolder, Stands.File), stands, waits);
                     if (minds != null)
-                        Put(Path.Combine(StateFolder, "minds.json"), minds);
+                        Put(Path.Combine(StateFolder, "minds.json"), minds, waits);
                     LifeJournal.Write(JournalFolder, days);
                     journal();
+                    book = true;
                     if (!morning)
                         return;
                     string auto = Path.Combine(StateFolder, "auto-" + (day + 1).ToString("00000"));
@@ -273,7 +386,13 @@ namespace CharWorld.Life
                 }
                 catch (Exception e)
                 {
-                    Log("the town cannot be kept: " + e.Message);
+                    Log("the town cannot be kept: " + (not = e.Message));
+                }
+                finally
+                {
+                    if (!book)
+                        _bookOwed = true;
+                    Answer(not);
                 }
             }
             _keeping = _keeping.ContinueWith(_ => Write());
@@ -283,10 +402,35 @@ namespace CharWorld.Life
         }
 
         // Whole or not at all.
-        static void Put(string file, string text)
+        static void Put(string file, string text, Stopwatch waits = null)
         {
-            File.WriteAllText(file + ".part", text, new UTF8Encoding(false));
-            File.Move(file + ".part", file, true);
+            Down(file + ".part", new UTF8Encoding(false).GetBytes(text));
+            Take(file, waits);
+        }
+
+        // What was written beside a file takes its place. Another program that only reads the old one just then (Free) forbids that too: of a town's state it is waited for, or all that was lived since
+        // the last time would be gone when the game is left (engine/towns.mjs ends it after 15 seconds).
+        static void Take(string file, Stopwatch waits)
+        {
+            for (; ; Thread.Sleep(100))
+                try
+                {
+                    File.Move(file + ".part", file, true);
+                    return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException && waits?.Elapsed.TotalSeconds < 12)
+                {
+                }
+        }
+
+        // On the disk itself before it takes the place of the last one: when a computer fails, a file that was only just renamed is there in its full length with nothing but zeros in it.
+        static void Down(string file, byte[] bytes)
+        {
+            using (var to = File.Create(file))
+            {
+                to.Write(bytes);
+                to.Flush(true);
+            }
         }
 
         // ── the minds ──
@@ -318,7 +462,7 @@ namespace CharWorld.Life
         {
             Note(e);
             // (What befell the player with an animal: said to them.)
-            if (!_quiet && e.Kind == LifeEvent.Kinds.Beast && (e.Other == "bit" || e.Other == "beaten" || e.Other == "died") && e.Doing.Contains(LifeWorld.PlayerName))
+            if (!_quiet && _leads && e.Kind == LifeEvent.Kinds.Beast && (e.Other == "bit" || e.Other == "beaten" || e.Other == "died" || e.Other == "putoff") && e.Doing.Contains(LifeWorld.PlayerName))
                 Tell("note", e.Doing.Replace(LifeWorld.PlayerName, "你"));
             if (!_quiet && e.Kind == LifeEvent.Kinds.Talk && e.Talk != null && e.Talk.Lines.Count > 0)
                 Say(e.Talk);
@@ -350,7 +494,7 @@ namespace CharWorld.Life
             if (all)
             {
                 _shown.Clear();
-                if (_town.Dressed.TryGetValue(LifeWorld.PlayerId, out string worn))
+                if (Realm.Id.Length == 0 && _town.Dressed.TryGetValue(LifeWorld.PlayerId, out string worn))
                     Tell("hero", JToken.Parse(worn));
                 Tell("open", new JObject { ["title"] = Built.Title, ["pace"] = Pace, ["now"] = world.Now, ["minds"] = _ahead != null });
             }
@@ -389,6 +533,8 @@ namespace CharWorld.Life
                 _elements.Tell(Tell, all);
                 _elementsTold.Restart();
             }
+            if (_leads)
+                Abed(world);
             Bodies.Follow(world, world.Now, null);
             foreach (string id in Bodies.Gone)
             {
@@ -404,19 +550,35 @@ namespace CharWorld.Life
                     Tell("body", Bodies.Tell(b));
             }
             _movers.Tell(Tell, world, all);
-            Aboard(world, all);
-            _wild.Tell(Tell, world, _me ?? _stood, all);
-            if (!_quiet && !world.PlayerResting)
-                _wild.Meet(world, Built, _me);
-            if (!_quiet)
+            bool anew = all || _anew;
+            _anew = false;
+            if (_leads)
             {
-                Near(all);
-                Self(all);
+                Aboard(world, anew);
+                Asleep(world, anew);
+                if (world.Eco == null && anew && !all)
+                    Tell("wild", new JArray());
+                _wild.Tell(Tell, world, _me ?? _stood, anew);
+            }
+            else
+            {
+                Collect();
+                _fresh.Clear();
+            }
+            if (!_quiet && _leads && !world.PlayerResting)
+                _wild.Meet(world, Built, _me);
+            if (!_quiet && _leads)
+            {
+                Near(anew);
+                Self(anew);
                 TellFresh();
             }
             if (all)
                 foreach (var t in world.Talks.Where(t => t.Lines.Count > 0 && t.On(world.Now)).ToList())
                     Say(t);
+            // (The rest is the player's: told by the town that leads.)
+            if (!_leads)
+                return;
             // The sky, when it has turned enough to be seen.
             var sky = world.SkyShown(world.Now);
             double season = world.SeasonShown(world.Now);
@@ -435,10 +597,10 @@ namespace CharWorld.Life
             if (!double.IsNaN(_town.Rules.Time.LightAt))
                 o["light"] = _town.Rules.Time.LightAt;
             string said = o.ToString(Formatting.None);
-            if (all || said != _skySaid)
+            if (anew || said != _skySaid)
                 Tell("sky", o);
             _skySaid = said;
-            if (all || Math.Abs(speed - _speedSaid) > .01 || _clockSaid.Elapsed.TotalSeconds > (speed > 60 ? .3 : 2))
+            if (anew || Math.Abs(speed - _speedSaid) > .01 || _clockSaid.Elapsed.TotalSeconds > (speed > 60 ? .3 : 2))
             {
                 Tell("clock", new JArray(Math.Round(world.Now, 2), Math.Round(speed, 3), world.PlayerResting ? 1 : 0));
                 _speedSaid = speed;
@@ -529,6 +691,7 @@ namespace CharWorld.Life
             foreach (var (player, text) in ask.Turns)
                 messages.Add(player ? AgentMessage.User(text) : AgentMessage.Assistant(text.TrimStart().StartsWith("{", StringComparison.Ordinal) ? text : new JObject { ["say"] = text }.ToString(Formatting.None)));
             messages.Add(AgentMessage.User(ask.User));
+            int here = _crossings;
             Task.Run(async () =>
             {
                 string text = "", error = "";
@@ -548,6 +711,12 @@ namespace CharWorld.Life
                 }
                 _done.Enqueue(() =>
                 {
+                    // (Said to somebody who has gone over into another town since.)
+                    if (here != _crossings)
+                    {
+                        Tell("answer", new JObject { ["who"] = id, ["none"] = "gone" });
+                        return;
+                    }
                     var said = LifeSaid.Read(text);
                     var talk = said == null ? null : World.PlayerSays(id, words, said, ask);
                     if (talk == null)
@@ -577,7 +746,11 @@ namespace CharWorld.Life
             {
                 return;
             }
-            foreach (var p in o.Properties())
+            foreach (var p in o.Properties().ToList())
+            {
+                if (!(Realm.In(p.Name, p.Value) is JToken said) || World?.PlayerNowhere == true && Nobodys(p.Name, said))
+                    continue;
+                p.Value = said;
                 switch (p.Name)
                 {
                     case "run": _running = (bool)p.Value; break;
@@ -593,13 +766,13 @@ namespace CharWorld.Life
                         break;
                     // On to an hour of the day (the next time it is that hour).
                     case "hour":
-                        if (World != null)
+                        if (World != null && _leads)
                         {
                             double to = LifeWorld.DayOf(World.Now) * LifeWorld.Day + (double)p.Value * LifeWorld.Hour;
                             _passTo = to <= World.Now + 1 ? to + LifeWorld.Day : to;
                         }
                         break;
-                    case "minds": Minds(_mindsOn = (bool)p.Value); break;
+                    case "minds": Minds((_mindsOn = (bool)p.Value) && _leads); break;
                     // Another model for the people: the minds begin again with it (one that had stopped asking asks again).
                     case "people":
                         if (!Models.Uses((string)p.Value ?? ""))
@@ -640,14 +813,23 @@ namespace CharWorld.Life
                     case "hands": Act((int)p.Value["id"], (string)p.Value["code"] ?? "", (bool?)p.Value["fresh"] == true); break;
                     case "map": Above((int)p.Value["id"], p.Value["of"] as JObject ?? new JObject()); break;
                     case "news": Tell("news", new JObject { ["id"] = p.Value["id"], ["t"] = News() }); break;
-                    case "keep": Keep(false); break;
+                    case "keep": Keep(false, asked: p.Value["id"], timed: (bool?)p.Value["timed"] == true); break;
                     // What the player looks up (Chronicle.cs).
                     case "journal": case "folk": case "card": case "sheet":
                         if (World != null)
                             Asked(p.Name, p.Value);
                         break;
+                    // A town among others (Lands.cs).
+                    case "follow": Follow(p.Value); break;
+                    case "leave": Leave((long)p.Value); break;
+                    case "left": Left((long)p.Value); break;
+                    case "arrive": Arrive(p.Value as JObject ?? new JObject()); break;
+                    // What they sit in cannot take them over the border.
+                    case "off": World?.PlayerDo(LifeWorld.PutOffDeed, "", ""); break;
+                    case "beside": _movers.Beside = p.Value.Select(b => b.Select(v => (double)v).ToArray()).ToList(); break;
                     case "quit": _quit = true; break;
                 }
+            }
         }
 
         // ── living ──
@@ -665,7 +847,7 @@ namespace CharWorld.Life
             double last = 0, looked = 0;
             while (!_quit)
             {
-                if (_in.TryTake(out string line, 50))
+                if (_in.TryTake(out string line, Hurries ? 0 : 50))
                     do
                         Told(line);
                     while (!_quit && _in.TryTake(out line));
@@ -680,10 +862,13 @@ namespace CharWorld.Life
                     _thoughts?.Append(ThoughtsFolder);
                     if (File.Exists(Code) && File.GetLastWriteTimeUtc(Code) != _codeRead)
                         Again();
+                    if (World != null)
+                        Onward(World.Town);
+                    SkyLook();
                 }
                 if (World == null)
                     continue;
-                double speed = Live(dt);
+                double speed = _leads ? Live(dt) : Behind();
                 Show(speed, !_was);
                 _was = true;
             }
@@ -726,15 +911,24 @@ namespace CharWorld.Life
 
         void Begin()
         {
+            // (Its people were written while the others lived: it begins where the land is now.)
+            if (!_leads && !(To >= _till))
+                To = _till;
             Open();
             if (World == null)
                 Tell(Problem == "none" ? "none" : "problem", Problem == "none" ? (JToken)true : Problem);
             else
             {
-                foreach (string p in Problems())
-                    Log(p);
+                // (Beside others it is opened again and again, and somebody waits: said the first time. A wide town's ways take seconds.)
+                if (double.IsNaN(To) || _began)
+                    foreach (string p in Problems())
+                        Log(p);
                 World.AsyncHeat = true;
-                if (_mindsOn)
+                // (It remembers where they were: come back in the open, they are not in that house any more.)
+                _told = World.PlayerPlace;
+                Opened();
+                World.ComeOut();
+                if (_mindsOn && _leads)
                     Minds(true);
                 // (Kept while they thought for themselves, opened with nobody to answer for them.)
                 if (_ahead == null)
@@ -781,6 +975,9 @@ namespace CharWorld.Life
             double step = Math.Min(dt, 15 * LifeWorld.Minute / Math.Max(1, pace));
             if (!double.IsNaN(_passTo))
                 step = Math.Min(step, Math.Max(0, _passTo - World.Now) / pace);
+            // (Nor over the border with who sits in it: it is the next town's from there on, Aboard.)
+            if (pace > 0)
+                step = Math.Min(step, Math.Max(0, World.PlayerTill - World.Now) / pace);
             if (_ahead == null)
             {
                 // (A minute at a time, and shown after a tenth of a second of it: hurrying through a town of many is seen as it goes.)

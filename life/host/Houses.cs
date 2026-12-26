@@ -78,15 +78,13 @@ namespace CharWorld.Life
                 {
                     var h = Of(plot);
                     if (h.Words != s.What)
-                        (h.Words, h.Look) = (s.What, HouseLook.Of(s.What, _lit ??= HouseLook.Lit(Ground.File)));
+                        (h.Words, h.Look) = (s.What, HouseLook.Of(s.What, Ground.Lit));
                     changed |= Raise(h, s.Cancelled ? "" : s.Finished ? "done" : s.Stage > 2 ? "walls" : "");
                 }
             foreach (var h in _houses.Values.Where(h => h.Shown.Length > 0 && world.Sites.All(s => s.Plot != h.Plot.Id)))
                 changed |= Raise(h, "");
             return changed;
         }
-
-        bool? _lit;
 
         /// <summary>What the house on a plot is like (HouseLook).</summary>
         public JObject LookOf(LifePlot plot) => Of(plot).Look.Told();
@@ -231,6 +229,7 @@ namespace CharWorld.Life
                     there.Add(made);
                 }
             }
+            Housed();
             Ground.Raise("site:" + h.Plot.Id, h.Said, h.X, h.Z, Math.Sqrt(h.W * h.W + h.D * h.D) / 2 + 3);
             for (var w = Ways; w != null; w = w.Wides)
                 w.Forget();

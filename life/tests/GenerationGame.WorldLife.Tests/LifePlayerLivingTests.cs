@@ -103,6 +103,26 @@ life.habit('wang', { { from = 6, at = 'home', doing = 'rest' }, { from = 11, at 
         }
 
         [Test]
+        public void UpstairsByTheBedsItIsTheBunkTheyPaidForAnotherHouseIsNot()
+        {
+            // (The keeper lives over his tavern: up there one is at his home, in the same house.)
+            var town = LifeCode.Evaluate(Town + "life.place{ id = 'over', name = '楼上', kind = 'home', building = '酒楼', at = {40, 0, 3}, inside = true }", out string error);
+            Assert.That(error, Is.Empty);
+            town.Place("tavern").Building = "酒楼";
+            foreach (var (place, well) in new[] { ("tavern", true), ("over", true), ("bakery", false) })
+            {
+                var world = new LifeWorld(town, 1, 4 * LifeWorld.Hour);
+                world.PlayerAt("tavern", At(1, 20));
+                world.PlayerDo("lodge", "wang", "tavern", At(1, 21));
+                world.PlayerAt(place, At(1, 22));
+                world.PlayerDo(LifeWorld.SleepDeed, "", "", At(1, 23));
+                world.Advance(At(1, 23.5));
+                Assert.That(world.Player.Doing, Is.EqualTo("sleep"));
+                Assert.That((world.PlayerByBed, world.PlayerSleepsWell), Is.EqualTo((well, well)), place);
+            }
+        }
+
+        [Test]
         public void OnTheQuayTheyCarryForPayAsTheDockersDo()
         {
             var world = World();

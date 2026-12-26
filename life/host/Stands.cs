@@ -45,7 +45,17 @@ namespace CharWorld.Life
             string file = Path.Combine(folder, File);
             if (!System.IO.File.Exists(file))
                 return changed;
-            var was = JsonConvert.DeserializeObject<List<One>>(System.IO.File.ReadAllText(file, Encoding.UTF8)) ?? new List<One>();
+            List<One> was = null;
+            try
+            {
+                was = JsonConvert.DeserializeObject<List<One>>(System.IO.File.ReadAllText(file, Encoding.UTF8));
+            }
+            catch (JsonException)
+            {
+            }
+            // (Broken off, or nothing but zeros, as a computer that failed leaves it: then it is as if it had never been written. It is no reason to take the town beside it for broken too.)
+            if (was == null)
+                return changed;
             var now = Of(built);
             // Those of one name (thirty lamps) are told apart by where they are: the nearest two of then and now are the same one.
             foreach (string name in was.Concat(now).Select(o => o.Name).Distinct().ToList())

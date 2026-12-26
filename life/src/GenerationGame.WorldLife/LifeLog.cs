@@ -81,7 +81,7 @@ namespace GenerationGame.WorldLife
                         if (comes > world.Now)
                             continue;
                         var there = town.People.Where(p => DayOf(world, p.Id, day).LastOrDefault(s => s.Time <= comes + line.Stays * LifeWorld.Minute) is var last && last.Place == line.Stops[0]).Select(p => Who(p.Id)).ToList();
-                        text.Append("  班线：").Append(Clock(comes)).Append(' ').Append(line.Name).Append("到了").Append(Where(line.Stops[0])).Append("，").Append(Clock(comes + line.Stays * LifeWorld.Minute)).Append(" 开走")
+                        text.Append("  班线：").Append(Clock(comes)).Append(' ').Append(line.Name).Append(line.Railed && line.Comes == null ? "停在" : "到了").Append(Where(line.Stops[0])).Append("，").Append(line.Railed && line.Goes == null ? "到这儿为止" : Clock(comes + line.Stays * LifeWorld.Minute) + " 开走")
                             .Append(there.Count > 0 ? "；那时在的有 " + string.Join("、", there.Take(8)) + (there.Count > 8 ? $" 等 {there.Count} 人" : "") : "").Append('\n');
                     }
                 if (world.Aging)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -34,19 +35,48 @@ namespace CharWorld.Life
     sealed class Ground : IDisposable
     {
         public const float None = -99;
-        readonly Process _p;
-        readonly BinaryReader _in;
+        Process _p;
+        BinaryReader _in;
         readonly object _lock = new object();
         readonly Dictionary<(int, int), Square> _squares = new Dictionary<(int, int), Square>();
-        public JObject About { get; }
+        public JObject About { get; private set; }
         /// <summary>Half the side of the square world, its squares a side.</summary>
         public double Half { get; }
         public int Tiles { get; }
         public string File { get; }
+        /// <summary>The print of the file as it was read, and what else is asked of it (HouseLook.Lit): it may be written again while this runs.</summary>
+        public byte[] Print { get; }
+        public bool Lit { get; }
+
+        /// <summary>The world as it was built, of a world's folder: by itself, where others stand beside it and built.json has them all.</summary>
+        public static string Of(string folder) => Path.Combine(folder, System.IO.File.Exists(Path.Combine(folder, "home.json")) ? "home.json" : "built.json");
+
+        static byte[] PrintOf(string file)
+        {
+            using var sha = SHA256.Create();
+            using var s = System.IO.File.OpenRead(file);
+            return sha.ComputeHash(s);
+        }
 
         public Ground(string root, string file)
         {
             File = file;
+            // (It is read by a process of its own, a moment later: written again between the two, it is read again.)
+            for (int k = 1; ; ++k)
+            {
+                Print = PrintOf(file);
+                Lit = HouseLook.Lit(file);
+                Begin(root, file);
+                if (k == 3 || PrintOf(file).AsSpan().SequenceEqual(Print))
+                    break;
+                Dispose();
+            }
+            Half = (double)About["half"];
+            Tiles = (int)About["tiles"];
+        }
+
+        void Begin(string root, string file)
+        {
             var start = new ProcessStartInfo("node") { WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardErrorEncoding = Encoding.UTF8, StandardInputEncoding = new UTF8Encoding(false) };
             start.ArgumentList.Add("--max-old-space-size=" + Math.Max(4096, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1048576 / 2));
             start.ArgumentList.Add(Path.Combine(root, "engine", "ground.mjs"));
@@ -64,8 +94,6 @@ namespace CharWorld.Life
             {
                 throw new IOException("the built world cannot be read: " + said);
             }
-            Half = (double)About["half"];
-            Tiles = (int)About["tiles"];
         }
 
         public byte[] Ask(JObject question)

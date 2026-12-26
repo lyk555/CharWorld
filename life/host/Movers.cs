@@ -60,7 +60,10 @@ namespace CharWorld.Life
             foreach (var v in world.Vehicles)
                 Vehicle(v, now);
             foreach (var line in world.Town.Lines)
-                Line("line:" + line.Id, line.Vehicle, line.Name, world.LineNow(line, now), LifeWorld.LineApproach, line.Stops, line.Point, line.Face, k => world.LineWay(line, k), now, line.Id);
+                if (line.Railed)
+                    Railed("line:" + line.Id, line, now);
+                else
+                    Line("line:" + line.Id, line.Vehicle, line.Name, world.LineNow(line, now), LifeWorld.LineApproach, line.Stops, line.Point, line.Face, k => world.LineWay(line, k), now, line.Id);
             if (world.Town.Ship is LifeShip ship)
                 Line("ship:", ship.Vehicle, "", world.ShipNow(now), (world.VehicleKind(ship.Vehicle)?.Goes == "water" ? 3 : 1) * LifeWorld.LineApproach, new List<string> { ship.At }, null, double.NaN, null, now, "ship");
             foreach (var m in world.Town.Things.Where(m => m.Machine != null && !m.Vehicle))
@@ -281,35 +284,38 @@ namespace CharWorld.Life
             var kind = _world.VehicleKind(vehicle);
             if (kind == null || !(on is (int stop, double toward, double _)))
                 return;
-            var shown = Is(id, "vehicle", o =>
+            bool coming = stop < 0, going = stop >= stops.Count, waits = !coming && !going && toward <= 0;
+            // (Outside is the land beside, where there is one: it is seen from the edge of that on, and as far as that.)
+            double end = 1;
+            if (Beside.Count > 0 && (coming || going) && _world.PlayerLine != id)
             {
-                Kind(o, kind);
-                o["name"] = name.Length > 0 ? name : kind.Name;
-                // (What pulls it comes from outside with it: nobody's here, so it is told with the coach.)
-                if (kind.By == "draught")
-                    o["pulled"] = new JArray(kind.Needs.SelectMany(n => Enumerable.Repeat(n.Key, n.Value)).Select((species, i) =>
-                    {
-                        var beast = _world.Species(species);
-                        return beast == null ? null : new JObject { ["species"] = beast.Id, ["plan"] = beast.Plan, ["high"] = beast.Height, ["seed"] = Math.Round(Hash(id + i), 4) };
-                    }).Where(b => b != null));
-                Dress(o, _world.Town.ColoursOf(dress, kind.Id));
-            });
+                var over = Stop().In;
+                double far = Ways.Length(over), edge = Edge(over, far);
+                if (coming ? (1 - (1 - toward) * (1 - toward)) * far < edge : toward * toward * far > far - edge)
+                    return;
+                if (going && edge > 0)
+                    end = Math.Sqrt((far - edge) / far);
+            }
+            var shown = Runs(id, kind, name, dress);
             string state = stop + (toward > 0 && toward < 1 || stop < 0 ? "g" : "s");
             if (state == shown.State && shown.Put.Length > 0)
                 return;
             shown.State = state;
-            double heading = double.NaN;
-            bool coming = stop < 0, going = stop >= stops.Count, waits = !coming && !going && toward <= 0;
-            var place = _world.Town.Place(stops[Math.Max(0, Math.Min(stops.Count - 1, stop))]);
-            // (A stop on its rails: along them, the way it goes on, or came.)
-            if (between != null && stops.Count > 1 && kind.Goes != "wheels")
+            (double[] At, double Face, double[][] In) Stop()
             {
-                int leg = Math.Max(0, Math.Min(stops.Count - 2, stop));
-                var along = between(leg);
-                int k = stop >= stops.Count - 1 ? along.Length - 1 : 1;
-                heading = Math.Atan2(along[k][1] - along[k - 1][1], along[k][0] - along[k - 1][0]) * 180 / Math.PI;
+                double heading = double.NaN;
+                var place = _world.Town.Place(stops[Math.Max(0, Math.Min(stops.Count - 1, stop))]);
+                // (A stop on its rails: along them, the way it goes on, or came.)
+                if (between != null && stops.Count > 1 && kind.Goes != "wheels")
+                {
+                    int leg = Math.Max(0, Math.Min(stops.Count - 2, stop));
+                    var along = between(leg);
+                    int k = stop >= stops.Count - 1 ? along.Length - 1 : 1;
+                    heading = Math.Atan2(along[k][1] - along[k - 1][1], along[k][0] - along[k - 1][0]) * 180 / Math.PI;
+                }
+                return Berth(id + "@" + place.Id, kind, point != null && place.Id == stops[0] ? point : place.At, place.Id == stops[0] && !double.IsNaN(face) ? face : !double.IsNaN(heading) ? heading : kind.Goes == "rail" ? place.Face + 90 : double.NaN, point != null && place.Id == stops[0]);
             }
-            var (at, turned, way) = Berth(id + "@" + place.Id, kind, point != null && place.Id == stops[0] ? point : place.At, place.Id == stops[0] && !double.IsNaN(face) ? face : !double.IsNaN(heading) ? heading : kind.Goes == "rail" ? place.Face + 90 : double.NaN, point != null && place.Id == stops[0]);
+            var (at, turned, way) = Stop();
             void More(JObject o)
             {
                 if (!waits)
@@ -322,7 +328,7 @@ namespace CharWorld.Life
             }
             // How far along by when: slowing in, gathering way out.
             double[][] by = coming ? way : going ? Enumerable.Reverse(way).ToArray() : between(stop);
-            double whole = Ways.Length(by), left = (1 - toward) * approach;
+            double whole = Ways.Length(by), left = (end - toward) * approach;
             if (!coming && !going)
             {
                 // (Between two stops at its own even pace: what is left of it, by what is left of the time.)
@@ -336,7 +342,7 @@ namespace CharWorld.Life
             const int steps = 24;
             for (int i = 0; i <= steps; ++i)
             {
-                double k = toward + (1 - toward) * i / steps, d = coming ? 1 - (1 - k) * (1 - k) : going ? k * k : k;
+                double k = toward + (end - toward) * i / steps, d = coming ? 1 - (1 - k) * (1 - k) : going ? k * k : k;
                 points.Add(Along(by, d * whole));
                 times.Add(now + left * i / steps);
             }
@@ -347,6 +353,75 @@ namespace CharWorld.Life
                     points[i][2] = at[2] + Math.Min(60, Math.Max(0, far - kind.Runway * .5) * .25);
                 }
             Goes(id, shown, points.ToArray(), times.ToArray(), coming ? turned : Math.Atan2(by[by.Length - 1][1] - by[by.Length - 2][1], by[by.Length - 1][0] - by[by.Length - 2][0]) * 180 / Math.PI, More);
+        }
+
+        // What runs by the clock, as it looks.
+        Shown Runs(string id, LifeVehicleKind kind, string name, string dress) => Is(id, "vehicle", o =>
+        {
+            Kind(o, kind);
+            o["name"] = name.Length > 0 ? name : kind.Name;
+            // (What pulls it comes from outside with it: nobody's here, so it is told with the coach.)
+            if (kind.By == "draught")
+                o["pulled"] = new JArray(kind.Needs.SelectMany(n => Enumerable.Repeat(n.Key, n.Value)).Select((species, i) =>
+                {
+                    var beast = _world.Species(species);
+                    return beast == null ? null : new JObject { ["species"] = beast.Id, ["plan"] = beast.Plan, ["high"] = beast.Height, ["seed"] = Math.Round(Hash(id + i), 4) };
+                }).Where(b => b != null));
+            Dress(o, _world.Town.ColoursOf(dress, kind.Id));
+        });
+
+        // How long (game seconds) it is seen going on over the border: the next town, told of the hour a little later, has it by then.
+        const double GoesOn = 5;
+
+        // On its rails (LineAt): from the border to where it stands, on to the border, and the next town has it from there. Which way it
+        // points is told of every point (faces): it is long, and turns with the rails under it, not from one point to the next.
+        void Railed(string id, LifeRunLine line, double now)
+        {
+            var kind = _world.VehicleKind(line.Vehicle);
+            var on = _world.LineNow(line, now);
+            double over = line.Onward != null ? GoesOn / LifeWorld.LineGoes(line) : 0;
+            if (on == null && over > 0 && _world.LineNow(line, now - GoesOn) is (int gone, double far, double since) && gone > 0)
+                on = (gone, far + over, since + GoesOn);
+            if (kind == null || !(on is (int stop, double toward, double _)))
+                return;
+            _built.Lay(line);
+            var shown = Runs(id, kind, line.Name, line.Id);
+            bool stands = stop == 0;
+            if (shown.Put.Length > 0 && shown.State == (stands ? "s" : "g" + stop))
+                return;
+            shown.State = stands ? "s" : "g" + stop;
+            var way = new List<double[]>();
+            var times = new List<double>();
+            var faces = new JArray();
+            // (As it goes it gathers way and slows: so many points that it is straight and even between them.)
+            double end = stop > 0 ? 1 + over : 1, left = (end - toward) * (stop < 0 ? LifeWorld.LineComes(line) : LifeWorld.LineGoes(line));
+            int steps = stands ? 0 : (int)Math.Ceiling((end - toward) * Math.Max(24, Ways.Length(stop < 0 ? line.Comes.By : line.Goes.By) / 4));
+            for (int i = 0; i <= steps; ++i)
+            {
+                double k = steps == 0 ? 0 : (double)i / steps;
+                var (at, face) = _world.LineOn(line, stop, toward + (end - toward) * k);
+                way.Add(at);
+                times.Add(now + left * k);
+                faces.Add(Math.Round(Frame.Turn(face), 1));
+            }
+            Goes(id, shown, way.ToArray(), times.ToArray(), Frame.Face((double)faces.Last), o =>
+            {
+                o["faces"] = faces;
+                if (!stands)
+                    o["out"] = true;
+            });
+        }
+
+        /// <summary>The towns beside this one, from x, z to x, z.</summary>
+        public List<double[]> Beside = new List<double[]>();
+
+        // How far along a way in from outside the last of the land beside is behind it (0: it comes over none).
+        double Edge(double[][] way, double far)
+        {
+            for (double d = far; d > 0; d -= 1)
+                if (Along(way, d) is double[] p && Beside.Any(b => p[0] > b[0] && p[0] < b[2] && -p[1] > b[1] && -p[1] < b[3]))
+                    return d;
+            return 0;
         }
 
         static double[] Along(double[][] way, double d)

@@ -23,6 +23,10 @@ namespace CharWorld.Life
     ///   life.exe &lt;folder&gt; --god [--budget USD]     the one the player talks to about a world that stands (God.cs)
     ///   life.exe &lt;folder&gt; --days n       lives n days by themselves from where the town is, telling what happened; nothing is kept
     ///   life.exe &lt;folder&gt; --years n      goes through n years on a copy and says how long each day took; nothing is kept
+    ///   life.exe &lt;folder&gt; --realm id,x,z   a town of a land of several, its middle at x, z there (Realm); so with --at too
+    ///            --now t             beside others whose clock is at t: what it missed is lived first (Lands.cs)
+    ///   life.exe &lt;folder&gt; --pass t       lives on to t by itself, keeps it, tells {"lived": when it is there}, then ends
+    ///   life.exe &lt;folder&gt; --parcel n     tells what the player has there, for crossing n ({"parcel": …}), then ends; nothing is kept
     ///   life.exe &lt;folder&gt; --cells        cuts the world into cells (heat, fire, rain, wind) and says what each house became, then ends
     /// </summary>
     static class Program
@@ -43,7 +47,7 @@ namespace CharWorld.Life
             {
                 if (How("--god") != null)
                     return God.Run(root, folder, double.Parse(How("--budget") ?? "0", System.Globalization.CultureInfo.InvariantCulture));
-                using var ground = new Ground(root, Path.Combine(folder, "built.json"));
+                using var ground = new Ground(root, Ground.Of(folder));
                 var built = new BuiltWorld(ground);
                 LifeCode.World = built.Lua();
                 if (How("--words") != null)
@@ -56,6 +60,14 @@ namespace CharWorld.Life
                 if (How("--agent") != null)
                     return Residents.Run(root, folder, built, double.Parse(How("--budget") ?? "0", System.Globalization.CultureInfo.InvariantCulture));
                 using var session = new Session(folder, built);
+                if (How("--realm") is string realm)
+                    session.Realm = Realm.Of(realm);
+                if ((How("--pass") ?? How("--now")) is string now)
+                    (session.To, session.Passes) = (double.Parse(now, System.Globalization.CultureInfo.InvariantCulture), How("--pass") != null);
+                if (session.Passes)
+                    return session.Pass();
+                if (How("--parcel") is string n)
+                    return session.Parcel(long.Parse(n, System.Globalization.CultureInfo.InvariantCulture));
                 if (How("--at") is string at)
                     {
                     if (How("--burn") is string burn && How("--since") is string since)

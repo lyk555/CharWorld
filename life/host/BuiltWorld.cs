@@ -104,6 +104,7 @@ namespace CharWorld.Life
                     _roomsIn[room.Building] = list = new List<Room>();
                 list.Add(room);
             }
+            Housed();
             // (The doors first: a building is spoken of by its door, and by an open way into it when it has none.)
             foreach (var m in ground.About["marks"].OrderBy(m => (string)m["kind"] == "way" ? 1 : 0))
             {
@@ -144,6 +145,27 @@ namespace CharWorld.Life
 
         public Room RoomAt(double[] life) => Rooms.FirstOrDefault(r => r.Holds(life[0], life[2], -life[1], .12));
 
+        // Which building a point is inside of, for the ways: by squares of eight metres, as it is asked at every step of one; and of the rooms
+        // there are now, for it is asked from other threads too, while a house goes up here.
+        void Housed()
+        {
+            var by = new Dictionary<(int, int), List<Room>>();
+            foreach (var r in Rooms)
+            {
+                double w = Math.Abs(r.C) * r.HalfW + Math.Abs(r.S) * r.HalfD + .2, d = Math.Abs(r.S) * r.HalfW + Math.Abs(r.C) * r.HalfD + .2;
+                for (int x = Eight(r.X - w); x <= Eight(r.X + w); ++x)
+                    for (int z = Eight(r.Z - d); z <= Eight(r.Z + d); ++z)
+                    {
+                        if (!by.TryGetValue((x, z), out var here))
+                            by[(x, z)] = here = new List<Room>();
+                        here.Add(r);
+                    }
+            }
+            Ways.House = at => by.TryGetValue((Eight(at[0]), Eight(-at[1])), out var near) ? near.FirstOrDefault(r => r.Holds(at[0], at[2], -at[1], .12))?.Building : null;
+        }
+
+        static int Eight(double v) => (int)Math.Floor(v / 8);
+
         /// <summary>The floor under a point nothing was said of the height of: the lowest one can stand on there (as nav's floorAt from 0).</summary>
         double FloorAt(double x, double z)
         {
@@ -168,6 +190,60 @@ namespace CharWorld.Life
             if (at != null && at.Length == 3 && at[2] == Unsaid)
                 at[2] = FloorAt(at[0], -at[1]);
             return at;
+        }
+
+        // ── rails ──
+
+        /// <summary>
+        /// The rails of a line (life.line comes, goes) as they lie on what is built, a point every two metres at the most: from where it
+        /// stands outwards, each on the floor nearest in height to the one before it (on a bridge, not the river under it), evened over a
+        /// few of them, for what runs on them is long.
+        /// </summary>
+        public void Lay(LifeRunLine line)
+        {
+            if (line.Laid || !line.Railed)
+                return;
+            line.Laid = true;
+            var stands = line.Stands;
+            double from = stands[2] == Unsaid ? FloorAt(stands[0], -stands[1]) : stands[2];
+            if (line.Goes != null)
+                line.Goes.By = Laid(line.Goes.By, from);
+            if (line.Comes != null)
+                line.Comes.By = Enumerable.Reverse(Laid(Enumerable.Reverse(line.Comes.By).ToArray(), from)).ToArray();
+        }
+
+        double[][] Laid(double[][] by, double high)
+        {
+            const double Every = 2, Step = 1.5;
+            const int Even = 3;
+            var way = new List<double[]> { new[] { by[0][0], by[0][1], high } };
+            for (int i = 1; i < by.Length; ++i)
+            {
+                double dx = by[i][0] - by[i - 1][0], dy = by[i][1] - by[i - 1][1];
+                int n = (int)Math.Ceiling(Math.Sqrt(dx * dx + dy * dy) / Every);
+                for (int k = 1; k <= n; ++k)
+                {
+                    double x = by[i - 1][0] + dx * k / n, y = by[i - 1][1] + dy * k / n;
+                    high = k == n && by[i][2] != Unsaid ? by[i][2] : FloorBy(x, -y, high, Step) ?? high;
+                    way.Add(new[] { x, y, high });
+                }
+            }
+            return way.Select((p, i) => new[] { p[0], p[1], i == 0 ? p[2] : way.Skip(Math.Max(0, i - Even)).Take(Math.Min(i, Even) + 1 + Even).Average(q => q[2]) }).ToArray();
+        }
+
+        // The floor nearest to a height, within so much of it (null: none).
+        double? FloorBy(double x, double z, double high, double within)
+        {
+            int cx = (int)Math.Floor((x + Ground.Half) * 4), cz = (int)Math.Floor((z + Ground.Half) * 4);
+            if (cx < 0 || cz < 0 || cx >= Ground.Tiles * 64 || cz >= Ground.Tiles * 64)
+                return null;
+            var s = Ground.At(cx >> 6, cz >> 6);
+            int i = (cz & 63) * 64 + (cx & 63);
+            double? best = null;
+            foreach (var h in s.Height)
+                if (h[i] != Ground.None && Math.Abs(h[i] - high) < within)
+                    (best, within) = (h[i], Math.Abs(h[i] - high));
+            return best;
         }
 
         // ── the furniture, as the residents' world knows it ──

@@ -134,7 +134,7 @@ namespace GenerationGame.WorldLife
                         Frighten(c, "", 1.3, t);
                         c.Afraid = "";
                         // Bolted: off somewhere, not home.
-                        Set(c, Of(c), new Want { Doing = "flee", What = "", To = Refuge(c, here, here, here), Minutes = 10, Run = true }, t);
+                        Set(c, Of(c), new Want { Doing = "flee", What = "", To = Refuge(c, here, here, here, t), Minutes = 10, Run = true }, t);
                         Beast(c, "spooked", CreatureName(c) + "惊了" + (string.IsNullOrWhiteSpace(h.Text) ? "" : "：" + h.Text.Trim()), t);
                         if (c.Animal.Owner.Length > 0 && Of(c).Height > .9)
                             Strays(c, "惊了，挣脱跑了", t);

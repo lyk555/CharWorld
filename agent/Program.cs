@@ -76,16 +76,42 @@ static class Program
     static FunctionTool Tool(string name, string about, string schema, bool reads, Func<JObject, ToolContext, Task<ToolOutcome>> run) =>
         new FunctionTool(new ToolSpec { Name = name, Description = about, InputSchemaJson = schema, ReadOnly = reads, NeverSpill = true, TimeoutSeconds = 0 }, run);
 
+    // The world file, beside the old one and down on the disk, and only then in its place: written straight over it, all that was built and paid for is gone when the computer fails within the next seconds,
+    // for nowhere else is there more than what stood before this request. (Where that cannot be done for two seconds, as something reads it all the time, it is written over it after all.)
+    static void Put(string text)
+    {
+        var bytes = new UTF8Encoding(false).GetBytes(text);
+        string part = file + ".part";
+        using (var to = File.Create(part))
+        {
+            to.Write(bytes);
+            to.Flush(true);
+        }
+        for (int tries = 0; ; ++tries, Thread.Sleep(100))
+            try
+            {
+                File.Move(part, file, true);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (tries < 20)
+                    continue;
+                File.WriteAllBytes(file, bytes);
+                File.Delete(part);
+                return;
+            }
+    }
+
     static IEnumerable<ITool> Tools()
     {
-        var utf8 = new UTF8Encoding(false);
         yield return Tool("write_world", "Writes the whole world file (JavaScript in the words of the guide). What the program finds wrong comes back.",
             "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The complete file.\"}},\"required\":[\"code\"],\"additionalProperties\":false}", false, async (a, c) =>
             {
                 string code = (string)a["code"] ?? "";
                 if (code.Trim().Length == 0)
                     return ToolOutcome.Fail("code is empty");
-                File.WriteAllText(file, code, utf8);
+                Put(code);
                 return await Checked(c, new JObject { ["characters"] = code.Length });
             });
         yield return Tool("add_world", "Writes further code after the end of the world file; the player sees each building rise as it is written. What the program finds wrong comes back.",
@@ -96,7 +122,7 @@ static class Program
                 string code = (string)a["code"] ?? "";
                 if (code.Trim().Length == 0)
                     return ToolOutcome.Fail("code is empty");
-                File.WriteAllText(file, File.ReadAllText(file).TrimEnd() + "\n\n" + code.Trim() + "\n", utf8);
+                Put(File.ReadAllText(file).TrimEnd() + "\n\n" + code.Trim() + "\n");
                 return await Checked(c, new JObject { ["characters_in_all"] = new FileInfo(file).Length });
             });
         yield return Tool("edit_world", "Changes the world file: each old text, which must occur exactly once, is replaced by its new text, in order. An edit that does not fit is told and left out; the others are made.",
@@ -120,7 +146,7 @@ static class Program
                     ++made;
                 }
                 if (made > 0)
-                    File.WriteAllText(file, text, utf8);
+                    Put(text);
                 var result = new JObject { ["made"] = made };
                 if (not.Count > 0)
                     result["left_out"] = not;
@@ -171,6 +197,9 @@ static class Program
             return ToolOutcome.Fail("request is empty");
         if (!File.Exists(Path.Combine(folder, "built.json")))
             return ToolOutcome.Fail("there is no world yet for anyone to live in");
+        // (told of nothing or less, that one would take it for no limit at all)
+        if (purse.Left < .0001)
+            return ToolOutcome.Fail("the money for this request is used up");
         var start = new ProcessStartInfo(Path.Combine(root, "life", "run", "life.exe")) { WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, CreateNoWindow = true };
         foreach (string s in new[] { folder, "--agent", "--budget", double.IsInfinity(purse.Left) ? "0" : purse.Left.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture) })
             start.ArgumentList.Add(s);

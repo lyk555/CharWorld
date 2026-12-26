@@ -7,21 +7,24 @@ namespace GenerationGame.WorldLife
     /// <summary>
     /// The player as a passenger of what comes by the clock: a line of the town (life.line), or the ship from outside. Standing at a stop it
     /// takes them on for its fare. Along the town they are put off at its last stop. Got on where it leaves the town from, they have a ticket
-    /// out and back: they are out of town till it comes in again. What is done is the player's own deeds; where the vehicle is by when is the
-    /// line's (LineNow), so nothing of the way is kept.
+    /// out and back: they are out of town till it comes in again; or one to the next town of the land, where the line goes on there and
+    /// somebody lives (LifeRails). What is done is the player's own deeds; where the vehicle is by when is the line's (LineNow), so nothing
+    /// of the way is kept.
     /// </summary>
     public sealed partial class LifeWorld
     {
-        /// <summary>The player gets on (Who: "line:" and its id, or "ship:"), gets off, is carried out of the town.</summary>
-        public const string BoardDeed = "board", AlightDeed = "alight", AwayDeed = "away";
+        /// <summary>The player gets on (Who: "line:" and its id, or "ship:"), gets off, is carried out of the town, is put off at the border (it cannot take them on).</summary>
+        public const string BoardDeed = "board", AlightDeed = "alight", AwayDeed = "away", PutOffDeed = "putoff";
 
         const string Outside = "away";
         const double ShipFare = 3, LongestAway = 14 * Day;
 
         string _playerLine = "";
         bool _playerOutward;
+        // What they paid for the ticket they ride on, and when they are where it is for (infinity: that is in the next town).
+        double _playerPaid, _playerBroughtAt = double.PositiveInfinity;
 
-        static bool LineDeed(string kind) => kind == BoardDeed || kind == AlightDeed || kind == AwayDeed;
+        static bool LineDeed(string kind) => kind == BoardDeed || kind == AlightDeed || kind == AwayDeed || kind == PutOffDeed;
 
         /// <summary>What the player is a passenger of ("" of nothing).</summary>
         public string PlayerLine => _playerLine;
@@ -49,7 +52,7 @@ namespace GenerationGame.WorldLife
             return VehicleKind(_town.Ship?.Vehicle)?.Name ?? "船";
         }
 
-        double LineWait(string id) => id == "ship:" && VehicleKind(_town.Ship?.Vehicle)?.Goes == "water" ? 3 * LineApproach : LineApproach;
+        double LineWait(string id) => id == "ship:" && VehicleKind(_town.Ship?.Vehicle)?.Goes == "water" ? 3 * LineApproach : LineOf(id) is LifeRunLine line ? LineComes(line) : LineApproach;
 
         /// <summary>When what it does now ends (it leaves the stop it stands at, comes to the next): game seconds.</summary>
         public double LineTill(string id, double t)
@@ -71,16 +74,23 @@ namespace GenerationGame.WorldLife
             return hi;
         }
 
-        /// <summary>What a ticket is here and now (out and back, the last stop's name, what it costs); null: it does not stand at a stop.</summary>
+        /// <summary>What a ticket is here and now (out and back, where to, what it costs); null: it does not stand at a stop, or goes no further.</summary>
         public (bool Outward, string To, double Fare)? Ticket(string id)
         {
             if (!IsLine(id) || !(LineIs(id, Now) is (int stop, double toward, double _)) || toward > 0 || stop < 0 || stop >= LineStops(id))
                 return null;
             var line = LineOf(id);
+            if (line != null && line.Railed && line.Goes == null)
+                return null;
+            if (line != null && line.Through)
+                return (false, line.Onward.Name, Math.Round(line.Fare, 2));
             bool outward = stop == LineStops(id) - 1;
             double fare = line?.Fare ?? ShipFare;
             return (outward, outward ? "" : PlaceName(line.Stops[line.Stops.Count - 1]), Math.Round(outward ? fare * 2 : fare, 2));
         }
+
+        // What they paid for and have not got: it has gone on without them, or takes them no further than the border.
+        double Unridden(double t) => !_playerOutward && t < _playerBroughtAt && LineOf(_playerLine) is LifeRunLine line && line.Railed && (PlayerAtBorder || LineNow(line, t) == null) ? _playerPaid : 0;
 
         bool PlayerLines(LifeDeed deed, double t)
         {
@@ -94,17 +104,36 @@ namespace GenerationGame.WorldLife
                     _player.State.Money -= fare;
                     _playerLine = deed.Who;
                     _playerOutward = outward;
+                    (_playerPaid, _playerBroughtAt) = (fare, double.PositiveInfinity);
                     Beast(null, "boarded", $"{PlayerName}买票上了{LineName(deed.Who)}", t);
                     return true;
                 }
                 case AlightDeed:
+                {
                     if (_playerLine.Length == 0 || PlayerAway)
                         return true;
                     PlayerStir(t, "");
-                    Beast(null, "alighted", $"{PlayerName}从{LineName(_playerLine)}上下来了", t);
+                    double back = Unridden(t);
+                    _player.State.Money += back;
+                    if (back > 0)
+                        Beast(null, "putoff", $"{PlayerName}没坐到站就从{LineName(_playerLine)}上下来了，票钱退了", t);
+                    else
+                        Beast(null, "alighted", $"{PlayerName}从{LineName(_playerLine)}上下来了", t);
                     _playerLine = "";
                     _playerOutward = false;
                     return true;
+                }
+                case PutOffDeed:
+                {
+                    if (!PlayerAtBorder)
+                        return true;
+                    PlayerStir(t, "");
+                    double back = Unridden(t);
+                    _player.State.Money += back;
+                    Beast(null, "putoff", $"{LineName(_playerLine)}过不去{LineOf(_playerLine).Onward.Name}那边，在界上放{PlayerName}下来了{(back > 0 ? "，票钱退了" : "")}", t);
+                    _playerLine = "";
+                    return true;
+                }
                 case AwayDeed:
                 {
                     if (_playerLine.Length == 0 || PlayerAway)

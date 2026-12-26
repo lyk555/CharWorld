@@ -48,6 +48,13 @@ namespace GenerationGame.WorldLife
         /// <summary>Where the player has a bunk tonight ("" none).</summary>
         public string PlayerBed => _playerBedUntil > Now ? _playerBed : "";
 
+        /// <summary>Whether that is in the house they are in (upstairs by the beds is another place, the home over the tavern, but the same house).</summary>
+        public bool PlayerByBed => PlayerBed.Length > 0 && PlayerPlace.Length > 0
+            && (PlayerBed == PlayerPlace || _town.Place(PlayerBed) is LifePlace bed && bed.Building.Length > 0 && _town.Place(PlayerPlace) is LifePlace here && here.Inside && here.Building == bed.Building);
+
+        /// <summary>While they sleep: whether it is in that bunk (else where they lay down).</summary>
+        public bool PlayerSleepsWell => _playerSleepsWell;
+
         // How much hungrier (or more tired) they have got by `t` since their needs were last brought up to date.
         double Rise(bool hunger, double t)
         {
@@ -94,12 +101,13 @@ namespace GenerationGame.WorldLife
             _player.Since = t;
             _player.State.Hunger = .3;
             _player.State.Tired = .2;
+            ComeOut();
         }
 
         // A day's living at its end (Snap), as everyone pays it; their coins at the day's end.
         void PlayerUpkeep(int day)
         {
-            if (!_playerLives)
+            if (!_playerLives || _last.TryGetValue(PaidKey, out double paid) && day <= paid)
                 return;
             PlayerNeedsTo((day + 1) * Day);
             var d = _playerDays.TryGetValue(day, out var had) ? had : _playerDays[day] = new LifePlayerDay();

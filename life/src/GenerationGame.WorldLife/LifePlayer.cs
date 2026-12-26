@@ -40,7 +40,7 @@ namespace GenerationGame.WorldLife
     public sealed partial class LifeWorld
     {
         /// <summary>The player's deeds of being somewhere ("at", detail the place: empty, on the way), sleeping, waiting (detail what for:
-        /// until:&lt;seconds&gt;, who:&lt;id&gt;, open:&lt;place&gt;, ship) and getting up of their own accord.</summary>
+        /// until:&lt;seconds&gt;, who:&lt;id&gt;, open:&lt;place&gt;, ship, line: till what they sit in comes to its stop) and getting up of their own accord.</summary>
         public const string AtDeed = "at", SleepDeed = "sleep", WaitDeed = "wait", WakeDeed = "wake";
 
         /// <summary>Whether a deed is one of the player being somewhere, sleeping or waiting (not something done with someone).</summary>
@@ -199,7 +199,7 @@ namespace GenerationGame.WorldLife
             if (morning <= t + 10 * Minute)
                 morning += Day;
             // In a bunk paid for here: a night's rest; anywhere else, sleeping rough rests less.
-            _playerSleepsWell = PlayerPlace.Length > 0 && PlayerBed == PlayerPlace;
+            _playerSleepsWell = PlayerByBed;
             if (_playerLives)
             {
                 var night = PlayerDayOf(t - 4 * Hour);
@@ -240,6 +240,13 @@ namespace GenerationGame.WorldLife
                 if (_town.Ship == null || ShipIn(t))
                     return;
                 until = Math.Min(t + 3 * Day, NextShip(t));
+            }
+            else if (what == LineWaits)
+            {
+                if (!(LineOf(_playerLine) is LifeRunLine line))
+                    return;
+                // (Off to the border: when it comes to its stop there is known in the next town, PlayerSits.)
+                until = PlayerNext != null && LineNow(line, t) is (int stop, double _, double _) && stop >= 0 ? PlayerOver + Hour : Math.Min(t + 2 * Day, NextOf(line, t));
             }
             else
                 what = "";
@@ -319,6 +326,7 @@ namespace GenerationGame.WorldLife
                 : what.StartsWith("until:", StringComparison.Ordinal) ? "到点了"
                 : what.StartsWith("open:", StringComparison.Ordinal) ? PlaceName(what.Substring(5)) + "开门了"
                 : what == "ship" ? (ShipIn(t) ? ShipWord + "到了" : "没等到" + ShipWord)
+                : what == LineWaits ? "到站了"
                 : what.StartsWith("who:", StringComparison.Ordinal) ? "没等到" + Called(what.Substring(4))
                 : "等够了";
             PlayerStir(t, why);
@@ -558,6 +566,7 @@ namespace GenerationGame.WorldLife
             : what.StartsWith("who:", StringComparison.Ordinal) ? Called(what.Substring(4)) + "来"
             : what.StartsWith("open:", StringComparison.Ordinal) ? PlaceName(what.Substring(5)) + "开门"
             : what == "ship" ? ShipWord + "来"
+            : what == LineWaits ? "到站"
             : "";
     }
 }

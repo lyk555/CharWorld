@@ -201,9 +201,10 @@ namespace GenerationGame.WorldLife
 
     /// <summary>
     /// A line (life.line): a vehicle that comes by the clock: from outside to a place and off again (a train, a coach, an airliner; the
-    /// ship from outside is one, life.ship), or round some stops in the town, where people get on and off for a fare.
+    /// ship from outside is one, life.ship), or round some stops in the town, where people get on and off for a fare. One on rails may come
+    /// from the next town of the land and go on to another (LifeRails).
     /// </summary>
-    public sealed class LifeRunLine
+    public sealed partial class LifeRunLine
     {
         public string Id = "", Name = "", Vehicle = "";
         /// <summary>Where it stops, in order (one: it comes from outside, stands there, goes).</summary>
@@ -278,9 +279,9 @@ end
             }));
             lua.Register("__life_line", Over("life.line", (o, id) =>
             {
-                var odd = o.Properties().Select(p => p.Name).Where(n => !new[] { "id", "name", "vehicle", "at", "stops", "every", "hours", "stays", "fare", "point", "face" }.Contains(n)).ToList();
+                var odd = o.Properties().Select(p => p.Name).Where(n => !LineFields.Contains(n)).ToList();
                 if (odd.Count > 0)
-                    throw new FormatException($"no such field: {string.Join(", ", odd)}; there are id, name, vehicle, at, stops, every, hours, stays, fare, point, face");
+                    throw new FormatException($"no such field: {string.Join(", ", odd)}; there are {string.Join(", ", LineFields)}");
                 if (town.Lines.Any(l => l.Id == id))
                     throw new FormatException($"\"{id}\" is written twice");
                 double Num(string key, double otherwise) => o[key] == null || o[key].Type == JTokenType.Null ? otherwise : o[key].Type == JTokenType.Integer || o[key].Type == JTokenType.Float ? (double)o[key] : throw new FormatException(key + " is a number");
@@ -304,8 +305,64 @@ end
                 if (o["point"] is JArray p && p.Count >= 2 && p.All(x => x.Type == JTokenType.Integer || x.Type == JTokenType.Float))
                     line.Point = new[] { (double)p[0], (double)p[1], p.Count > 2 ? (double)p[2] : 0 };
                 line.Face = Num("face", double.NaN);
+                Rails(line, o);
                 town.Lines.Add(line);
             }));
+        }
+
+        static readonly string[] LineFields = { "id", "name", "vehicle", "at", "stops", "every", "hours", "stays", "fare", "point", "face", "comes", "goes", "onward" };
+
+        // The rails in and out, and what it goes on as in the next land.
+        static void Rails(LifeRunLine line, JObject o)
+        {
+            FormatException No(string why) => new FormatException($"\"{line.Id}\": {why}");
+            bool Has(string key) => o[key] != null && o[key].Type != JTokenType.Null;
+            JObject Table(string key, string like, params string[] fields)
+            {
+                var t = o[key] as JObject ?? throw No($"{key} is a table: {key} = {like}");
+                string odd = string.Join(", ", t.Properties().Select(p => p.Name).Where(n => !fields.Contains(n)));
+                return odd.Length == 0 ? t : throw No($"{key} has no such field: {odd}; there are {string.Join(", ", fields)}");
+            }
+            double Far(double[] a, double[] b) => Math.Sqrt(Math.Pow(a[0] - b[0], 2) + Math.Pow(a[1] - b[1], 2));
+            string At(double[] p) => FormattableString.Invariant($"at({p[0]:0.#}, {0 - p[1]:0.#})");
+            LifeLineRails Way(string key, string from)
+            {
+                if (!Has(key))
+                    return null;
+                var t = Table(key, "{ by = { at(x, z), at(x, z) }, takes = 12 }", "by", "takes");
+                if (!(t["by"] is JArray by) || by.Count < 2)
+                    throw No($"{key}.by is two points or more along its rails, {from}: by = {{ at(x, z), at(x, z) }}");
+                var way = new LifeLineRails { By = new double[by.Count][] };
+                for (int i = 0; i < by.Count; ++i)
+                {
+                    if (!(by[i] is JArray p) || p.Count < 2 || p.Count > 3 || p.Any(x => x.Type != JTokenType.Integer && x.Type != JTokenType.Float))
+                        throw No($"{key}.by: point {i + 1} is not at(x, z)");
+                    way.By[i] = new[] { (double)p[0], (double)p[1], p.Count > 2 ? (double)p[2] : 0 };
+                    if (i > 0 && Far(way.By[i - 1], way.By[i]) < .01)
+                        throw No($"{key}.by: points {i} and {i + 1} are the same, {At(way.By[i])}");
+                }
+                if (t["takes"] is JToken takes)
+                    way.Takes = (takes.Type == JTokenType.Integer || takes.Type == JTokenType.Float) && (double)takes > 0 && (double)takes <= 600 ? (double)takes : throw No($"{key}.takes is minutes, more than 0, 600 at the most");
+                return way;
+            }
+            line.Comes = Way("comes", "from the border to where it stands");
+            line.Goes = Way("goes", "from where it stands to the border");
+            if (line.Railed && line.Stops.Count > 1)
+                throw No("comes and goes are for a line with one stop (at); one with stops goes from one to the next");
+            if (line.Comes != null && line.Goes != null && Far(line.Comes.By[line.Comes.By.Length - 1], line.Goes.By[0]) > 3)
+                throw No($"goes begins at {At(line.Goes.By[0])}, but comes ends at {At(line.Comes.By[line.Comes.By.Length - 1])}: it goes off from where it stands");
+            if (line.Railed && line.Point != null && Far(line.Point, line.Stands) > 3)
+                throw No($"its rails have it stand at {At(line.Stands)}, but point is {At(line.Point)}");
+            if (!Has("onward"))
+                return;
+            const string like = "{ land = \"e1\", line = \"east\", name = \"where to\" }";
+            var on = Table("onward", like, "land", "line", "name");
+            string Said(string key, bool empty) => on[key]?.Type == JTokenType.String && (empty || ((string)on[key]).Length > 0) ? (string)on[key] : throw No($"onward.{key} is {(key == "land" ? "the id of the land it goes on in (\"\": the one in the middle)" : key == "line" ? "the id of the line there" : "what one says one goes to")}: onward = {like}");
+            if (line.Goes == null)
+                throw No("onward needs goes: the rails to the border it goes over");
+            line.Onward = new LifeLineOn { Land = Said("land", true), Line = Said("line", false), Name = Said("name", false) };
+            if (line.Onward.Land.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_'))
+                throw No($"onward.land is the id of a land, \"{line.Onward.Land}\" is none");
         }
     }
 }

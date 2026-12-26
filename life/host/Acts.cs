@@ -132,35 +132,68 @@ namespace CharWorld.Life
 
         string _aboardSaid = "";
 
-        /// <summary>The player as a passenger: carried off when it leaves the town with them, put off at the end of its way; the picture is told what they are on.</summary>
+        /// <summary>
+        /// The player as a passenger: carried off when it leaves the town with them, put off at the end of its way; the picture is told what
+        /// they are on. In what goes on in the next land it is told which that is (next), so that somebody is there in time, and when they
+        /// are at the border (over): whoever knows of all the towns hands them over then, or says that it cannot be (off).
+        /// </summary>
         void Aboard(LifeWorld world, bool all)
         {
-            string id = world.PlayerLine;
-            if (!_quiet && id.Length > 0 && !world.PlayerAway)
+            // (Handed over: the next town says what they sit in.)
+            if (world.PlayerNowhere)
+                return;
+            if (!_quiet && world.PlayerCarried() is string deed && deed.Length > 0)
+                world.PlayerDo(deed, "", "");
+            var on = world.PlayerLine.Length == 0 ? null : new JObject { ["id"] = world.PlayerLine, ["away"] = world.PlayerAway };
+            if (on != null && world.PlayerNext is LifeLineOn next)
             {
-                var on = world.LineIs(id, world.Now);
-                bool going = on is (int stop, double _, double _) && stop >= world.LineStops(id);
-                if (world.PlayerOutward ? on == null || going && on.Value.Toward >= .5 : on == null || going)
-                    world.PlayerDo(world.PlayerOutward ? LifeWorld.AwayDeed : LifeWorld.AlightDeed, "", "");
+                on["next"] = next.Land;
+                if (world.PlayerAtBorder)
+                    on["over"] = true;
             }
-            string said = world.PlayerLine + (world.PlayerAway ? "|" : "");
+            // (What it stops by: they get off on that side of it.)
+            if (on != null && world.Town.Lines.FirstOrDefault(l => "line:" + l.Id == world.PlayerLine) is LifeRunLine line && line.Railed && world.Town.Place(line.Stops[0]) is LifePlace by)
+                on["by"] = new JArray(Math.Round(by.At[0], 2), Math.Round(by.At[2], 2), Math.Round(-by.At[1], 2));
+            // (The hour it is there, once it has come: hurrying, the others are not to go past it.)
+            double till = world.PlayerOver;
+            string said = (on?.ToString(Formatting.None) ?? "") + (double.IsInfinity(till) ? "" : "|");
             if (!all && said == _aboardSaid)
                 return;
             _aboardSaid = said;
-            Tell("aboard", world.PlayerLine.Length == 0 ? null : new JObject { ["id"] = world.PlayerLine, ["away"] = world.PlayerAway });
+            if (!double.IsInfinity(till))
+                on["till"] = Math.Round(till, 2);
+            Tell("aboard", on);
             _nearNew = true;
         }
+
+        // When they were last seen on their way there still.
+        double _borderAt;
 
         void Passenger(JObject said, JArray now, Func<string, string, string, string, JObject> doing, Func<string, string, JObject> stage)
         {
             var world = World;
             string id = world.PlayerLine;
+            said["at"] = "坐在" + world.LineName(id) + "上";
             if (!(world.LineIs(id, world.Now) is (int stop, double toward, double _)))
                 return;
             bool waits = toward <= 0 && stop >= 0 && stop < world.LineStops(id);
-            said["at"] = "坐在" + world.LineName(id) + "上";
             if (waits)
                 now.Add(stage("下来", "down"));
+            else if (world.PlayerNext is LifeLineOn next && stop > 0)
+            {
+                // (Nobody is up there yet: it stands at the border till somebody is.)
+                if (!world.PlayerAtBorder)
+                {
+                    _borderAt = _clock.Elapsed.TotalSeconds;
+                    now.Add(doing("打个盹，到站叫醒你", LifeWorld.WaitDeed, "", LifeWorld.LineWaits));
+                }
+                else if (_clock.Elapsed.TotalSeconds - _borderAt > 1)
+                {
+                    said["at"] = $"{world.LineName(id)}停在界上，等{next.Name}那边";
+                    now.Add(stage("下来", "down"));
+                }
+                return;
+            }
             if (stop < world.LineStops(id))
                 now.Add(doing(waits ? "等它开" : "打个盹，到站叫醒你", LifeWorld.WaitDeed, "", "until:" + (Math.Ceiling(world.LineTill(id, world.Now) / 10 + .2) * 10).ToString("0", CultureInfo.InvariantCulture)));
         }
@@ -282,6 +315,7 @@ namespace CharWorld.Life
             var ask = MindAsks.Invent(World, idea, new MindFacts { Id = LifeWorld.PlayerId, Name = LifeWorld.PlayerName, Money = World.Player.Money });
             var messages = new List<AgentMessage> { AgentMessage.System(ask.System), AgentMessage.User(ask.User) };
             _thinking = _nearNew = true;
+            int here = _crossings;
             Task.Run(async () =>
             {
                 string text = "", error = "";
@@ -300,6 +334,8 @@ namespace CharWorld.Life
                 }
                 _done.Enqueue(() =>
                 {
+                    if (here != _crossings)
+                        return;
                     _thinking = false;
                     _nearNew = true;
                     var said = MindAnswers.Object(text);

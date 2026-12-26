@@ -120,7 +120,7 @@ namespace CharWorld.Life
             /// <summary>The world as it is built now.</summary>
             public BuiltWorld World()
             {
-                string file = Path.Combine(_folder, "built.json");
+                string file = Ground.Of(_folder);
                 var at = File.GetLastWriteTimeUtc(file);
                 if (_ground == null || at != _built)
                 {

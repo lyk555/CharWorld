@@ -198,16 +198,45 @@ namespace GenerationGame.WorldLife
         }
 
         // The weather a step of the water is worked out in (at the heat's step's start): degrees outdoors, rain (0 none .. 1 steady), snow.
-        (double Outdoors, double Rain, bool Snow) WaterWeather()
+        (double Outdoors, double Rain, bool Snow) WaterWeather() => WaterWeather(_heatAt);
+
+        (double Outdoors, double Rain, bool Snow) WaterWeather(double t)
         {
-            var w = WeatherAt(_heatAt);
-            double outdoors = OutdoorsAt(_heatAt);
+            var w = WeatherAt(t);
+            double outdoors = OutdoorsAt(t);
             return (double.IsNaN(outdoors) ? Mild : outdoors, w.Wet ? Math.Max(.2, w.Rain) : 0, w.Snow);
         }
 
         // The water on by a step of the heat, in the weather at its start (worked out before, on the world's own thread).
         void StepWater(double step, (double Outdoors, double Rain, bool Snow) weather) =>
             _water?.Step(step, weather.Outdoors, weather.Rain, weather.Snow);
+
+        /// <summary>
+        /// The ground of a town whose cells have just begun, or begun again, as the weather until now left it. For a town beside others:
+        /// they lie under one sky, and the snow and the wet would end in a line at the border. The rain of the last two days (what is
+        /// older has dried), and the snow since the ground was bare, within the year. As cold as outdoors: the heat is only now beginning.
+        /// </summary>
+        public void GroundAsItWas()
+        {
+            if (_water == null)
+                return;
+            double snow = 0, most = 0, from = _heatAt - 2 * Day, first = Math.Max(0, _heatAt - YearDays * Day);
+            // (What lies now is the most that fell less melted, of all the whiles that end now.)
+            for (double t = _heatAt - HeatStep; t >= first; t -= HeatStep)
+            {
+                var w = WaterWeather(t);
+                snow += ((w.Snow ? w.Rain * _water.Options.SnowMm : 0) - Math.Max(0, w.Outdoors) * _water.Options.MeltMm) * HeatStep / Hour;
+                if (t < HeatStep && SeasonOf(0) == 3)
+                    snow += WinterSnowMm;
+                if (snow > most)
+                    (most, from) = (snow, Math.Min(from, t));
+            }
+            from = Math.Max(first, from);
+            _water.LaySnow(from < HeatStep && SeasonOf(0) == 3 ? WinterSnowMm : 0);
+            for (double t = from; t < _heatAt; t += HeatStep)
+                StepWater(HeatStep, WaterWeather(t));
+        }
+
         readonly List<Fire> _fires = new List<Fire>();
         double _heatAt;
         readonly Dictionary<string, double> _coldHours = new Dictionary<string, double>(StringComparer.Ordinal);

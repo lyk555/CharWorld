@@ -296,6 +296,7 @@ namespace GenerationGame.WorldLife
                 return;
             }
             var options = CreatureOptions(c, kind, t);
+            KeepsAway(c, kind, options, t);
             Decide(c, kind, options, t);
             var best = new Want { Doing = "rest", Score = double.NegativeInfinity, To = s.To, Place = s.Place, Minutes = 30 };
             for (int i = 0; i < options.Count; ++i)
@@ -354,9 +355,7 @@ namespace GenerationGame.WorldLife
             }
             else
             {
-                // (A big one, a horse, a cow, by the streets it fits: not into the gap between two houses.)
-                way = _routes is ILifePaths paths ? kind.Height >= 1.2 ? RoundedBy("ride", WayBy("ride", here, to)) ?? (c.Stuck >= 2 ? RoundParked(paths.Way(here, to), FootRound, paths) : null)
-                    : RoundParked(paths.Way(here, to), FootRound, paths) : null;
+                way = CreatureWay(c, kind, here, to);
                 // Nowhere it can walk to (over a wall, off a quay): it stays where it is, at something quiet. (One that is itself off the
                 // ground people walk, or running for its life, goes as it can.)
                 if (way == null && _routes is ILifePaths && c.Stuck < 2 && w.Doing != "flee")
@@ -387,6 +386,11 @@ namespace GenerationGame.WorldLife
             s.Face = Math.Atan2(to[1] - last[1], to[0] - last[0]) * 180 / Math.PI;
             QueueCreature(c, s.Arrive);
         }
+
+        // The way it walks (null: none, or no ways are known). A big one, a horse, a cow, by the streets it fits: not into the gap between two houses.
+        double[][] CreatureWay(LifeCreature c, LifeSpecies kind, double[] here, double[] to) =>
+            _routes is ILifePaths paths ? kind.Height >= 1.2 ? RoundedBy("ride", WayBy("ride", here, to)) ?? (c.Stuck >= 2 ? RoundParked(paths.Way(here, to), FootRound, paths) : null)
+                : RoundParked(paths.Way(here, to), FootRound, paths) : null;
 
         // ── needs ──
 
@@ -597,7 +601,7 @@ namespace GenerationGame.WorldLife
             // What it is afraid of, near: away from it, home if that is away.
             var fear = Feared(c, kind, here, t);
             if (fear.What.Length > 0)
-                options.Add(new Want { Doing = "flee", What = fear.What, Kind = fear.Kind, Target = "", To = Refuge(c, fear.At, here, den), Score = 1.4 + fear.How, Minutes = 6 + 8 * Draw(c, 10), Run = true });
+                options.Add(new Want { Doing = "flee", What = fear.What, Kind = fear.Kind, Target = "", To = Refuge(c, fear.At, here, den, t), Score = 1.4 + fear.How, Minutes = 6 + 8 * Draw(c, 10), Run = true });
 
             // Asleep at its hours; at any, when it is worn out.
             double sleepy = up ? s.Tired > 1.1 ? .9 : -1 : 1;
@@ -849,9 +853,11 @@ namespace GenerationGame.WorldLife
                 if (off < (x.Target == c.Id && x.Body.Doing == "attack" ? near * 1.8 : near * (x.Asleep ? .3 : .7)))
                     return (x.Id, x.Animal.Species, there, .5 * (1 - off / (near * 2)));
             }
+            // (In a house with them it is as near them as in the street.)
+            bool among = Intrudes(c, kind, here);
             if (kind.Fears.Contains("person"))
                 foreach (var r in Folk())
-                    if (!r.State.Inside && Off(r.State.Where(t), here) < Shies(c, kind))
+                    if ((among || !r.State.Inside) && Off(r.State.Where(t), here) < Shies(c, kind))
                         return (r.State.Person.Id, "person", r.State.Where(t), .3);
             return ("", "", null, 0);
         }
@@ -860,9 +866,9 @@ namespace GenerationGame.WorldLife
         public double[] PositionOf(string id, double t) => FolkOf(id)?.State.Where(t) ?? Creature(id)?.Body.Where(t);
 
         // Away from something: home when that is away from it, else the place farthest from it that is not far off.
-        double[] Refuge(LifeCreature c, double[] from, double[] here, double[] den)
+        double[] Refuge(LifeCreature c, double[] from, double[] here, double[] den, double t)
         {
-            if (c.Animal.Herd == MetHerd && IntoTheWild(from, here, c) is double[] open)
+            if (c.Animal.Herd == MetHerd && IntoTheWild(from, here, c, t) is double[] open)
                 return open;
             if (Off(den, from) > 30 && Off(den, from) > Off(den, here) * .7)
                 return Off(den, here) < 3 ? here : Around(c, den, 2);
@@ -1146,7 +1152,9 @@ namespace GenerationGame.WorldLife
                     continue;
                 var kind = Of(c);
                 bool watching = c.Body.Doing == "guard" && Suspect(c, kind, r, c.Body.To, t);
-                if (watching || kind.Fears.Contains("person") && !r.State.Inside && Off(c.Body.To, at) < 10)
+                // (A big wild one in the house they come into does not wait to be done with what it is at.)
+                bool caught = Off(c.Body.To, at) < 10 && Intrudes(c, kind, c.Body.To);
+                if (watching || caught || kind.Fears.Contains("person") && !r.State.Inside && Off(c.Body.To, at) < 10)
                     QueueCreature(c, t + 5);
             }
             HuntedMet(r, t);

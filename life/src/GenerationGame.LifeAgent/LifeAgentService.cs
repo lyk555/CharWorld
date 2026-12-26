@@ -26,6 +26,8 @@ namespace GenerationGame.LifeAgent
         public ILifeScene Scene;
         /// <summary>"en" or "zh"; null follows the interface.</summary>
         public string Language;
+        /// <summary>What else is so of this scene, in a sentence (its prompt has it at the end); "": nothing.</summary>
+        public string Also = "";
         public string SessionId;
         public Func<string, ReasoningEffort?> ReasoningEffortFor;
         public long ModelInputLimit;
@@ -100,7 +102,7 @@ namespace GenerationGame.LifeAgent
 
         public bool TryDequeueEvent(out SessionEvent e) => events.TryDequeue(out e);
 
-        string LanguageLine() => LifeAgentContent.LanguageLine(options.Language != null ? options.Language == "en" : GT.IsEnglish);
+        string LanguageLine() => (options.Also.Length > 0 ? options.Also + "\n\n" : "") + LifeAgentContent.LanguageLine(options.Language != null ? options.Language == "en" : GT.IsEnglish);
 
         /// <summary>The system prompt as the model gets it (the language line at the end).</summary>
         public string SystemPrompt

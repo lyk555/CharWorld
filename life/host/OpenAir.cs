@@ -9,7 +9,7 @@ namespace CharWorld.Life
     /// Where people stand about out of doors. The ledger has everybody who is at the market at the market's point, a couple of metres
     /// about it; on the picture forty people cannot stand there. So a place in the open has its spots: before its stalls (whoever eats
     /// or buys), and in knots of three over the open floor from its middle outward (whoever rests, chats, waits), one person to a spot,
-    /// none of them in a building or where something stands parked. Friends go to stand with friends. When it rains they crowd in under
+    /// none of them in a building, on a train's rails or where something stands parked. Friends go to stand with friends. When it rains they crowd in under
     /// what is over them there: the awnings, a bridge, an arcade.
     /// </summary>
     sealed partial class Bodies
@@ -22,6 +22,22 @@ namespace CharWorld.Life
         readonly Dictionary<string, List<Fitting>> _open = new Dictionary<string, List<Fitting>>(StringComparer.Ordinal);
 
         static readonly HashSet<string> Stand_ = new HashSet<string> { "eat", "drink", "rest", "chat", "visit", "wait", "walk", "shop", "work" };
+
+        // Whether a train goes over it (whoever waits for one stands beside the rails, not on them).
+        bool OnRails(double[] at) => _world.Town.Lines.Any(l => l.Railed && _world.VehicleKind(l.Vehicle) is LifeVehicleKind kind
+            && (Nears(l.Comes?.By, at, kind.Wide / 2 + .5) || Nears(l.Goes?.By, at, kind.Wide / 2 + .5)));
+
+        static bool Nears(double[][] way, double[] at, double within)
+        {
+            for (int i = 1; i < (way?.Length ?? 0); ++i)
+            {
+                double dx = way[i][0] - way[i - 1][0], dy = way[i][1] - way[i - 1][1], far = dx * dx + dy * dy, px = at[0] - way[i - 1][0], py = at[1] - way[i - 1][1];
+                double k = far > 0 ? Math.Max(0, Math.Min(1, (px * dx + py * dy) / far)) : 0, ox = px - dx * k, oy = py - dy * k;
+                if (ox * ox + oy * oy < within * within)
+                    return true;
+            }
+            return false;
+        }
 
         /// <summary>The spots of a place in the open, those nearest its middle first.</summary>
         List<Fitting> Open(LifePlace place)
@@ -36,7 +52,7 @@ namespace CharWorld.Life
             void Add(string kind, double x, double y, double face)
             {
                 var at = _built.Ways.OnFloor(new[] { x, y, middle[2] }, .4);
-                if (at == null || Math.Abs(at[2] - middle[2]) > 1.2 || _built.RoomAt(at) != null || spots.Any(o => Far(o.At, at) < .5) || sellers.Any(s => Far(s.At, at) < .8))
+                if (at == null || Math.Abs(at[2] - middle[2]) > 1.2 || _built.RoomAt(at) != null || OnRails(at) || spots.Any(o => Far(o.At, at) < .5) || sellers.Any(s => Far(s.At, at) < .8))
                     return;
                 // (Straight over from one that can be come to is quicker found out than a way.)
                 if (!_built.Ways.Clear(middle, at) && !spots.Skip(spots.Count - 6).Any(o => _built.Ways.Clear(o.At, at)) && _built.Ways.Way(middle, at) == null)
@@ -85,7 +101,7 @@ namespace CharWorld.Life
                     if (cx < 0 || cy < 0 || cx >= grid.Nx || cy >= grid.Ny || !(grid.Surface.Height[cy * grid.Nx + cx] > middle[2] + 1.9))
                         continue;
                     var at = _built.Ways.OnFloor(new[] { x, y, middle[2] }, .4);
-                    if (at == null || Math.Abs(at[2] - middle[2]) > 1.2 || _built.RoomAt(at) != null || spots.Any(o => Far(o.At, at) < .62) || _built.Ways.Way(middle, at) == null)
+                    if (at == null || Math.Abs(at[2] - middle[2]) > 1.2 || _built.RoomAt(at) != null || OnRails(at) || spots.Any(o => Far(o.At, at) < .62) || _built.Ways.Way(middle, at) == null)
                         continue;
                     spots.Add(new Fitting { Kind = Cover, At = at, Face = (Hash(place.Id, (uint)spots.Count) % 90 - 45 + a * 180 / Math.PI + 540) % 360, Outside = true });
                 }

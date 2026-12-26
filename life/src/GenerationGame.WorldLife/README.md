@@ -132,6 +132,7 @@ life.plan('zhou', { kind = 'collect', who = 'tie', why = '铺子也紧了' })
 
 - **动物**：`LifeSpecies`（性子表）、`LifeDecide`（每种自己的 `decides`）、`LifeAnimals`（一只只过日子）、`LifeHabits`（列单子、挑一件）、`LifeBites`（咬人）、`LifeBeasts`（上帝和裁判的手）。排队的序号从一百万起；没写动物的镇子一件事都不多。
 - **载具**：`LifeVehicles`（性子表、`life.vehicle`、`life.line`）、`LifeRides`（谁几时骑、搬几趟、出海、主角上下和租）。路分四种：`narrow`（人走的）、`ride`（骑马的，上得了台阶）、`wide`（车走的，上不了台阶）、`water`/`rail`/`air`（直着走）；宽的两种由宿主给（`ILifeWideRoutes`），没给就照人的走。
+- **沿铁轨走的线**（`LifeRails`；`life.line` 的 `comes`、`goes`、`onward`，不写就和以前一样：直着进来，原路退回去）：来路和去路各是一串点和几分钟，`LineOn` 按路程说出它在哪、车头朝哪（前后两个轮架各踩在铁轨上，所以拐弯不跳）；出站先慢后匀，过地界时是匀速，两边的点和钟点对上，车就接得上。坐着它过界的，钟停在界上（`PlayerOver`），等宿主把人交给下一块（`LifeCrossing` 的包裹里多一个 `line`），那边 `PlayerSits` 让他坐回同一趟车；交到一半断了，人还坐在原来那趟上。票上的那一站没坐到就下来的（没人接 `PutOffDeed`、在界上不等了、那边没有这条线、车已经开走），票钱退一次。
 - **生态**：`LifeEco` 把 `WorldEco` 接到打鱼、放牧、鼠和猫、海鸥、狼；`life.wild` 写了才有。
 
 ## 拿得起的东西（`Docs/HandledThings_Plan_20261222.md` 第 6、7 节）

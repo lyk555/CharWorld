@@ -206,6 +206,36 @@ function life.save() __life_save() end
             return step;
         }
 
+        // Beside it and down on the disk, and only then in its place: written straight over the old one, both are gone when the computer fails within the next seconds, and without its life.lua a town is not there.
+        // (Where that cannot be done for two seconds, as something reads it all the time, it is written over it after all.)
+        static void Put(string file, string text)
+        {
+            var bytes = new UTF8Encoding(false).GetBytes(text);
+            string part = file + ".part";
+            using (var to = File.Create(part))
+            {
+                to.Write(bytes, 0, bytes.Length);
+                to.Flush(true);
+            }
+            for (int tries = 0; ; ++tries, Thread.Sleep(100))
+                try
+                {
+                    if (File.Exists(file))
+                        File.Replace(part, file, null);
+                    else
+                        File.Move(part, file);
+                    return;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    if (tries < 20)
+                        continue;
+                    File.WriteAllBytes(file, bytes);
+                    File.Delete(part);
+                    return;
+                }
+        }
+
         /// <summary>Keeps life.lua in the scene's life folder when it makes a town by itself; what was kept and who is still to be made.</summary>
         JToken Save(string file)
         {
@@ -218,7 +248,7 @@ function life.save() __life_save() end
                 placedProblem = "the player's placed.lua does not run after this life.lua, so the game leaves the people the player placed (and those they asked to leave) out: " +
                                 withPlaced + " (keep the ids of people the player met; do not take the id of a placed person)";
             Directory.CreateDirectory(_lifeFolder);
-            File.WriteAllText(Path.Combine(_lifeFolder, CodeFile), file, new UTF8Encoding(false));
+            Put(Path.Combine(_lifeFolder, CodeFile), file);
             Saves++;
             var jobs = LifeMaking.Jobs(town, _lifeFolder);
             try

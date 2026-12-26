@@ -131,6 +131,9 @@ namespace GenerationGame.WorldCells
             _given[k] = was + perSecond;
         }
 
+        /// <summary>Clear air everywhere.</summary>
+        internal void Clear() => _smoke.Clear();
+
         /// <summary>Nothing is given off any more (the fire's step sets what is, burning, again).</summary>
         public void ClearGiven() => _given.Clear();
 

@@ -528,6 +528,31 @@ namespace GenerationGame.WorldCells
         double Holds(CellPart p) => Math.Max(.1, p.Kilograms * Math.Max(.05, Of(p, CellProperty.Soaks)) * Options.LitresPerKilogram);
 
         /// <summary>
+        /// Its smoke is not gone into (a fire lived through while nobody is there to see it): nine tenths of the work of a big one, and next to
+        /// nothing of what burns depends on it. The air is clear from the moment this is said.
+        /// </summary>
+        public bool Smokeless
+        {
+            get => _smokeless;
+            set
+            {
+                if (_smokeless = value)
+                    Smoke.Clear();
+            }
+        }
+
+        bool _smokeless;
+
+        /// <summary>What burns burns out, here and now, and nothing more catches from it.</summary>
+        public void BurnOut()
+        {
+            foreach (var p in _burning.Values)
+                p.Left = 0;
+            Burn(Options.Step);
+            ++Version;
+        }
+
+        /// <summary>
         /// The fire and the heat on by `seconds`, with the weather (outdoors: degrees; rain: 0 none .. 1 steady): a minute at a time
         /// while anything burns, else in one step.
         /// </summary>
@@ -570,7 +595,8 @@ namespace GenerationGame.WorldCells
                 foreach (var c in _chimneys.Values)
                     if (c.Rate > 0)
                         Smoke.Give(c.X, c.Y, c.Z, c.Rate);
-                Smoke.Step(dt);
+                if (!Smokeless)
+                    Smoke.Step(dt);
                 long t6 = System.Diagnostics.Stopwatch.GetTimestamp();
                 foreach (var d in Drifts)
                     d.Step(dt, Hour, rain, outdoors, Wind);

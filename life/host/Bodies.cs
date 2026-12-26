@@ -81,6 +81,8 @@ namespace CharWorld.Life
         {
             _bodies.Clear();
             _taken.Clear();
+            if (_yours != null)
+                _taken[_yours.Key] = LifeWorld.PlayerId;
         }
 
         /// <summary>The floor or the furniture is not what it was: where one stands to use a thing is worked out again.</summary>

@@ -11,7 +11,7 @@ namespace CharWorld.Life
     /// gate to gate of the squares it passes (a gate: a stretch of a square's edge one can walk across), so that a far way costs
     /// the squares between and not every cell of them; then pulled straight. Points come and go in the residents' frame. Safe from any thread.
     /// </summary>
-    sealed class Ways : ILifeWideRoutes, ILifeFloor
+    sealed class Ways : ILifeWideRoutes, ILifeFloor, ILifeHouses
     {
         /// <summary>How far (m) a point may be off the floor and still be put on it.</summary>
         public const double Reach = 4;
@@ -35,6 +35,8 @@ namespace CharWorld.Life
             /// <summary>To the other gates of its square, metres (null: not worked out).</summary>
             public Dictionary<Gate, double> Inside;
             public Gate Other;
+            /// <summary>Which part of its square it is in: gates with a way between them there, in either direction, have the same (0: not worked out).</summary>
+            public int Part;
         }
 
         readonly Ground _ground;
@@ -50,6 +52,9 @@ namespace CharWorld.Life
         public int Missing { get; private set; }
         public Ways Wides;
         public ILifePaths Wide => Wides;
+        /// <summary>The building a point is inside of (BuiltWorld.Housed, once it has its rooms).</summary>
+        public volatile Func<double[], string> House = at => null;
+        public string HouseAt(double[] at) => House(at);
 
         public Ways(Ground ground, int wide = 0, double step = .5)
         {
@@ -368,7 +373,37 @@ namespace CharWorld.Life
             return g.Inside;
         }
 
+        // The gates in the same part of its square as a gate, itself too.
+        IEnumerable<Gate> Together(Gate g)
+        {
+            int tx = g.Here.X >> 6, tz = g.Here.Z >> 6;
+            var all = GatesOf(tx, tz);
+            if (g.Part == 0)
+            {
+                var next = Next(tx, tz);
+                var up = new int[next.Length / 8];
+                for (int i = 0; i < up.Length; ++i)
+                    up[i] = i;
+                int Top(int i)
+                {
+                    while (up[i] != i)
+                        i = up[i] = up[up[i]];
+                    return i;
+                }
+                for (int i = 0; i < up.Length; ++i)
+                    for (int k = 0; k < 8; ++k)
+                        if (next[i * 8 + k] is sbyte m && m >= 0)
+                            up[Top(i)] = Top(m * Square.Cells + i % Square.Cells + Steps[k].X + Steps[k].Z * N);
+                foreach (var o in all)
+                    o.Part = Top(o.Here.L * Square.Cells + In(o.Here.X, o.Here.Z)) + 1;
+            }
+            return all.Where(o => o.Part == g.Part);
+        }
+
         // ── ways ──
+
+        /// <summary>So many gates are looked at from the one end before one begins from the other too.</summary>
+        const int Soon = 64;
 
         List<Spot> Find(Spot a, Spot b)
         {
@@ -387,11 +422,43 @@ namespace CharWorld.Life
                     open.Enqueue(g, d + Left(g));
                 }
             Gate last = null;
+            // What there is no way to (a roof, an islet, a corner shut off by things) mostly hangs together with little else: from that end one is soon through with it,
+            // where from the other the whole land would be looked over first, a minute and more. One part of a square at a time, as long as no way is found.
+            var hangs = new HashSet<Gate>();
+            var next = new Queue<Gate>();
+            void Hangs(Gate g)
+            {
+                foreach (var o in Together(g))
+                    if (hangs.Add(o))
+                        next.Enqueue(o);
+            }
+            if (double.IsPositiveInfinity(least))
+            {
+                foreach (var g in GatesOf(tb.Item1, tb.Item2))
+                    if (fromB.Reaches(g.Here, out _))
+                        Hangs(g);
+                if (hangs.Count == 0)
+                    return null;
+            }
+            bool through = false;
+            int looked = 0;
             var done = new HashSet<Gate>();
             while (open.TryDequeue(out var g, out double rank) && rank < least)
             {
                 if (!done.Add(g))
                     continue;
+                if (!through && double.IsPositiveInfinity(least) && ++looked > Soon)
+                {
+                    for (int had = hangs.Count; had == hangs.Count && next.TryDequeue(out var o);)
+                        if (Across(o) is Gate there)
+                            Hangs(there);
+                    if (next.Count == 0)
+                    {
+                        if (!far.Keys.Any(hangs.Contains))
+                            return null;
+                        through = true;
+                    }
+                }
                 double d = far[g];
                 (int, int) t = (g.Here.X >> 6, g.Here.Z >> 6);
                 if (t == tb && fromB.Reaches(g.Here, out double rest) && d + rest < least)
@@ -429,7 +496,9 @@ namespace CharWorld.Life
                     way.Add(to);
                     continue;
                 }
-                way.AddRange(Spread(from, new[] { to }).Back(to).Skip(1));
+                // (The last of it was found from its end: a step that goes one way only is gone the other way round.)
+                var along = Spread(from, new[] { to });
+                way.AddRange((along.Reaches(to, out _) ? along.Back(to) : Enumerable.Reverse(fromB.Back(from))).Skip(1));
             }
             return way;
         }

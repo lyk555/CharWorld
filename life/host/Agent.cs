@@ -49,6 +49,10 @@ namespace CharWorld.Life
         public async Task<LifeImage> MapAsync(LifeMapRequest request, CancellationToken cancellation)
         {
             string file = Path.Combine(Path.GetTempPath(), $"charworld-map-{Environment.ProcessId}-{Guid.NewGuid():N}");
+            // (A world beside another is named by its way from where the worlds are.)
+            string worlds = Path.Combine(_root, "worlds"), name = Path.GetRelativePath(worlds, _folder).Replace('\\', '/').TrimEnd('/');
+            if (name.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(name))
+                name = Path.GetFileName(_folder.TrimEnd('/', '\\'));
             var ask = new JObject
             {
                 ["centre"] = new JArray(request.Centre[0], -request.Centre[1]), ["size"] = request.Size,
@@ -58,7 +62,7 @@ namespace CharWorld.Life
             try
             {
                 var start = new ProcessStartInfo("node") { WorkingDirectory = _root, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
-                foreach (string a in new[] { Path.Combine(_root, "see.mjs"), Path.GetFileName(_folder.TrimEnd('/', '\\')), "map", file + ".json", file + ".png" })
+                foreach (string a in new[] { Path.Combine(_root, "see.mjs"), name, "map", file + ".json", file + ".png" })
                     start.ArgumentList.Add(a);
                 using var p = Process.Start(start);
                 var said = p.StandardOutput.ReadToEndAsync();
@@ -107,8 +111,9 @@ namespace CharWorld.Life
         {
             string life = Path.Combine(folder, "life"), project = Path.Combine(life, "agent"), code = Path.Combine(life, LiveLife.CodeFile), mine = Path.Combine(project, LiveLife.CodeFile);
             Directory.CreateDirectory(project);
-            // The town as the game has it is where the work goes on from (changed by hand since, or by an older copy put back).
-            if (File.Exists(code) && (!File.Exists(mine) || File.GetLastWriteTimeUtc(code) > File.GetLastWriteTimeUtc(mine)))
+            // The town as the game has it is where the work goes on from (changed by hand since, or by an older copy put back; or the agent's own is nothing but zeros,
+            // as a computer that failed leaves it: it would write a new town in the place of the one there is).
+            if (File.Exists(code) && (!File.Exists(mine) || File.GetLastWriteTimeUtc(code) > File.GetLastWriteTimeUtc(mine) || File.ReadAllText(mine, Encoding.UTF8).Contains('\0')))
                 File.Copy(code, mine, true);
             string content = Path.Combine(root, "life", "content", "LifeAgent"), tools = Path.Combine(content, "tools.json");
             foreach (var p in JObject.Parse(File.ReadAllText(tools, Encoding.UTF8)).Properties())
@@ -117,6 +122,7 @@ namespace CharWorld.Life
             {
                 Model = () => model, ContentRoot = content, ProjectFolder = project, LifeFolder = life, SessionsFolder = Path.Combine(life, "talk"), SessionId = "residents",
                 Scene = new Scene(root, folder, built), Language = "zh", ModelInputLimit = 200000,
+                Also = Session.HomeOf(folder) == null ? "" : "This town lies beside another one in the same land. Its weather, its calendar and its seasons are the first town's: life.weather and life.calendar written here do nothing, leave them out.",
             });
         }
 

@@ -1138,7 +1138,8 @@ namespace GenerationGame.WorldLife
         // 12.9); not before the fire in it is out.
         void MaybeRepair(Resident r, double t)
         {
-            if (_damaged.Count == 0)
+            // (A world that lives a while without its cells knows no buildings; whoever it is waits till it has them again.)
+            if (_damaged.Count == 0 || _buildings == null)
                 return;
             foreach (var pair in _damaged.ToList())
             {
@@ -1159,7 +1160,7 @@ namespace GenerationGame.WorldLife
         /// <summary>A building repaired: its parts as cut again, its ceilings and walls shut, its household back in.</summary>
         void Repaired(LifeSite site, double t)
         {
-            if (!_buildings.TryGetValue(site.Repair, out var b))
+            if (_buildings == null || !_buildings.TryGetValue(site.Repair, out var b))
                 return;
             // Its parts as cut again, between two minutes of the fire (it may be being worked out now).
             if (_fire != null)
@@ -1192,7 +1193,7 @@ namespace GenerationGame.WorldLife
             if (hour < 8 || hour >= 17 || WeatherAt(t).Wet)
                 return;
             var p = r.State.Person;
-            var site = _sites.FirstOrDefault(x => !x.Finished && x.Repair.Length > 0 && _buildings.TryGetValue(x.Repair, out var b) && Of(r, b))
+            var site = _sites.FirstOrDefault(x => !x.Finished && x.Repair.Length > 0 && _buildings != null && _buildings.TryGetValue(x.Repair, out var b) && Of(r, b))
                 ?? (RulesDecide && AdultNow(r) ? _sites.FirstOrDefault(x => !x.Finished && x.Repair.Length == 0 && (x.Owner == p.Id || r.State.Spouse == x.Owner || r.State.Close(x.Owner) >= .6)) : null);
             if (site == null || _town.Place(site.Place) is not LifePlace place || off && site.Owner != p.Id && r.State.Spouse != site.Owner)
                 return;

@@ -114,20 +114,31 @@ namespace GenerationGame.WorldMind
         {
             var log = new MindLog();
             string thoughts = Path.Combine(folder, ThoughtsFile), systems = Path.Combine(folder, SystemsFile);
-            if (File.Exists(systems))
-                foreach (string line in File.ReadAllLines(systems, Encoding.UTF8).Where(l => l.Trim().Length > 0))
-                {
-                    var o = JObject.Parse(line);
-                    log._systems[(string)o["key"]] = (string)o["text"];
-                }
-            if (File.Exists(thoughts))
-                foreach (string line in File.ReadAllLines(thoughts, Encoding.UTF8).Where(l => l.Trim().Length > 0))
-                {
-                    var t = JsonConvert.DeserializeObject<MindThought>(line);
-                    if (t.Error.Length == 0 && log._systems.TryGetValue(t.SystemKey, out var system))
-                        log._byKey[KeyOf(t.Kind + "\u0001" + system + "\u0001" + t.User)] = t;
-                }
+            foreach (var o in Lines<JObject>(systems))
+                log._systems[(string)o["key"]] = (string)o["text"];
+            foreach (var t in Lines<MindThought>(thoughts))
+                if (t.Error.Length == 0 && log._systems.TryGetValue(t.SystemKey, out var system))
+                    log._byKey[KeyOf(t.Kind + "\u0001" + system + "\u0001" + t.User)] = t;
             return log;
+        }
+
+        // What was cut short with the program, or is nothing but zeros because the computer failed, is passed over: it is asked again.
+        static IEnumerable<T> Lines<T>(string file) where T : class
+        {
+            if (File.Exists(file))
+                foreach (string line in File.ReadAllLines(file, Encoding.UTF8).Where(l => l.Trim().Length > 0))
+                {
+                    T o = null;
+                    try
+                    {
+                        o = JsonConvert.DeserializeObject<T>(line);
+                    }
+                    catch (JsonException)
+                    {
+                    }
+                    if (o != null)
+                        yield return o;
+                }
         }
 
         readonly HashSet<string> _writtenSystems = new HashSet<string>(StringComparer.Ordinal);
