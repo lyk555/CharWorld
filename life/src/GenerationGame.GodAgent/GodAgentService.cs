@@ -65,7 +65,8 @@ namespace GenerationGame.GodAgent
                 var shaped = messages.ToList();
                 var system = shaped[0].Clone();
                 bool english = owner.options.Language != null ? owner.options.Language == "en" : GT.IsEnglish;
-                system.Content = system.Content + "\n\n" + $"The player's language is {(english ? "English" : "Chinese")}.";
+                system.Content = system.Content + "\n\n" + (!english ? "The player's language is Chinese." :
+                    "This world is in English, whatever language the player writes in: every name and every sentence you put into it (people, places, news, things, creatures, forces, what somebody says) is in English, with names that fit its place and time, never pinyin. The Chinese in the examples only shows where words go. Answer the player in the language they write in.");
                 shaped[0] = system;
                 return shaped;
             }

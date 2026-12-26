@@ -37,7 +37,9 @@ namespace GenerationGame.LifeAgent
             return content;
         }
 
-        /// <summary>The line that tells the model the language of the person it works for, at the end of its instructions.</summary>
-        public static string LanguageLine(bool english) => $"The player's language is {(english ? "English" : "Chinese")}.";
+        /// <summary>The line that tells the model what language to write in, at the end of its instructions: the world's. (A Chinese world is spoken of and written in Chinese; the examples of the skills are Chinese too, so an English one has to be said at length.)</summary>
+        public static string LanguageLine(bool english) => !english ? "The player's language is Chinese." :
+            "This world is in English, whatever language the player writes in. Everything you put into it is in English: names of people (such as fit its place and time, never pinyin), places, trades, goods, animals, boats, machines and illnesses, what people do, want, know and say, what there is between them, and the names of the children to be born (life.names). " +
+            "The Chinese in the examples of the skills only shows where words go: write English there, and say who is whose in plain English words, which the town goes by (\"husband and wife\", \"father and son\", \"mother and daughter\", \"brothers\", \"sisters\"). Names that already stand in the built place are kept letter for letter. Answer the player in the language they write in.";
     }
 }

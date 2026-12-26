@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -248,10 +249,10 @@ namespace GenerationGame.WorldLife
                         Add(_player.State.Stock, g.Key, much);
                         got.Add($"{goods.Name} {much:0}");
                     }
-                CreatureDies(c, "被" + PlayerName + (speed > 0 ? "撞死了" : "打死了") + (got.Count > 0 ? "，得了" + string.Join("、", got) : ""), PlayerId, t);
+                CreatureDies(c, Tongue.F($"被{PlayerName}{(speed > 0 ? Tongue.S("撞死了") : Tongue.S("打死了"))}{(got.Count > 0 ? Tongue.F($"，得了{string.Join(Tongue.S("、"), got)}") : "")}"), PlayerId, t);
                 return;
             }
-            Beast(c, "beaten", $"{PlayerName}{(speed > 0 ? "撞伤了" : "打伤了")}{name}", t);
+            Beast(c, "beaten", Tongue.F($"{PlayerName}{(speed > 0 ? Tongue.S("撞伤了") : Tongue.S("打伤了"))}{name}"), t);
             // Cornered, what is strong turns on whoever struck it, now and then; else it is off.
             if (speed <= 0 && kind.Eats.Contains("meat") && theirs > ours * .5 && Draw(c, 43) < .3 && PlayerOut)
                 Bites(c, kind, _player, .1 + .25 * Draw(c, 44), theirs / (ours + theirs), 1, t);

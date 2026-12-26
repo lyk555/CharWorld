@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -121,7 +122,7 @@ namespace GenerationGame.WorldLife
             if (_foodFound.TryGetValue(shore, out string known) && (known == null || Goods(known) != null))
                 return known;
             var foods = _town.Goods.Where(g => g.Food).ToList();
-            string best = foods.Where(g => shore ? g.Id.Contains("fish") || g.Name.Contains("鱼") : g.Id.Contains("veg") || g.Name.Contains("菜")).Select(g => g.Id).FirstOrDefault()
+            string best = foods.Where(g => shore ? g.Id.Contains("fish") || g.Name.Contains("鱼") || Names.Has(g.Name, "fish") : g.Id.Contains("veg") || g.Name.Contains("菜") || Names.Has(g.Name, "vegetables?|greens|cabbages?|potatoes|turnips?")).Select(g => g.Id).FirstOrDefault()
                           ?? foods.OrderBy(g => g.Price / Math.Max(.25, g.Meals)).ThenBy(g => g.Id, StringComparer.Ordinal).Select(g => g.Id).FirstOrDefault();
             return _foodFound[shore] = best;
         }
@@ -188,7 +189,7 @@ namespace GenerationGame.WorldLife
                 bool all = debt.Amount < 6;
                 debt.Amount = all ? 0 : Math.Round(debt.Amount * 5) / 10;
                 debt.Since = t;
-                Nudge(by, debt.Creditor, .06, "陈账给我勾掉了些");
+                Nudge(by, debt.Creditor, .06, Tongue.S("陈账给我勾掉了些"));
                 if (all)
                     _debts.Remove(debt);
             }
@@ -300,8 +301,8 @@ namespace GenerationGame.WorldLife
                     meals -= n * Goods(food).Meals;
                 }
                 FeedsSmall(home.Key);
-                Nudge(needs, best.State.Person.Id, .06, "家里揭不开锅时送过吃的");
-                LifeNote(t, Name(best.State.Person.Id) + "给" + Name(needs.State.Person.Id) + "家送了吃的");
+                Nudge(needs, best.State.Person.Id, .06, Tongue.S("家里揭不开锅时送过吃的"));
+                LifeNote(t, Tongue.F($"{Name(best.State.Person.Id)}给{Name(needs.State.Person.Id)}家送了吃的"));
             }
         }
     }

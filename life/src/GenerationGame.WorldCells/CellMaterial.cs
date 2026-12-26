@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldCells
 {
@@ -225,27 +226,27 @@ namespace GenerationGame.WorldCells
             var t = new CellMaterials();
             const double Never = 5001, Still = 201;
             //            id         name    density cap   heat   ignites fuel  rate  bheat smoke soaks wet  dries  air  sways breaks
-            t.Put(Make(Air, "空气", 1.2, 1, 1, Never, 0, 0, 0, 0, 0, 0, 1, 1, Still, Still));
-            t.Put(Make("wood", "木", 600, 1400, .05, 300, 1, 1, 1, 1, 1, .3, 48, 0, Still, Still, Turns(CellChange.Burnt, 0, "charcoal")));
-            t.Put(Make("plant", "草叶", 300, 600, .3, 250, .6, 6, .8, 1.5, 1.5, .15, 6, .5, 1.5, Still, Turns(CellChange.Burnt, 0, "ash")));
-            t.Put(Make("plant_dead", "枯草", 200, 400, .3, 220, .6, 8, .8, 1.5, 1.5, .2, 3, .6, 1.5, Still,
+            t.Put(Make(Air, Tongue.S("空气"), 1.2, 1, 1, Never, 0, 0, 0, 0, 0, 0, 1, 1, Still, Still));
+            t.Put(Make("wood", Tongue.S("木"), 600, 1400, .05, 300, 1, 1, 1, 1, 1, .3, 48, 0, Still, Still, Turns(CellChange.Burnt, 0, "charcoal")));
+            t.Put(Make("plant", Tongue.S("草叶"), 300, 600, .3, 250, .6, 6, .8, 1.5, 1.5, .15, 6, .5, 1.5, Still, Turns(CellChange.Burnt, 0, "ash")));
+            t.Put(Make("plant_dead", Tongue.S("枯草"), 200, 400, .3, 220, .6, 8, .8, 1.5, 1.5, .2, 3, .6, 1.5, Still,
                 Turns(CellChange.Burnt, 0, "ash"), Turns(CellChange.Aged, 120, "plant")));
-            t.Put(Make("cloth", "布", 300, 500, .3, 260, .5, 3, .7, 1.2, 2, .2, 4, .2, 2, Still, Turns(CellChange.Burnt, 0, "")));
-            t.Put(Make("stone", "石", 2500, 2100, .02, Never, 0, 0, 0, 0, .1, 0, 72, 0, Still, Still));
-            t.Put(Make("plaster", "灰泥", 1600, 1500, .03, Never, 0, 0, 0, 0, .4, 0, 72, 0, Still, Still));
-            t.Put(Make("ceramic", "陶", 2000, 1800, .04, Never, 0, 0, 0, 0, .05, 0, 24, 0, Still, 12));
-            t.Put(Make("earth", "土", 1500, 2000, .03, Never, 0, 0, 0, 0, .8, 0, 96, 0, Still, Still));
-            t.Put(Make("metal", "金属", 7800, 3000, .5, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, Still));
-            t.Put(Make("glass", "玻璃", 2500, 1600, .15, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, 6));
-            t.Put(Make("water", "水", 1000, 3500, .3, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, Still, Turns(CellChange.Below, 0, "ice")));
-            t.Put(Make("ice", "冰", 920, 1700, .2, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, 20, Turns(CellChange.Above, 0, "water")));
-            t.Put(Make("snow", "雪", 300, 600, .05, Never, 0, 0, 0, 0, 0, 0, 1, .3, Still, Still, Turns(CellChange.Above, 0, "water")));
-            t.Put(Make("oil", "油", 900, 1500, .1, 210, 3, 4, 2.5, 2, 0, 1, 1, 0, Still, Still, Turns(CellChange.Burnt, 0, "")));
-            t.Put(Make("food", "吃的", 900, 2500, .1, 350, .3, .5, .5, 1, 1, .1, 24, 0, Still, Still,
+            t.Put(Make("cloth", Tongue.S("布"), 300, 500, .3, 260, .5, 3, .7, 1.2, 2, .2, 4, .2, 2, Still, Turns(CellChange.Burnt, 0, "")));
+            t.Put(Make("stone", Tongue.S("石"), 2500, 2100, .02, Never, 0, 0, 0, 0, .1, 0, 72, 0, Still, Still));
+            t.Put(Make("plaster", Tongue.S("灰泥"), 1600, 1500, .03, Never, 0, 0, 0, 0, .4, 0, 72, 0, Still, Still));
+            t.Put(Make("ceramic", Tongue.S("陶"), 2000, 1800, .04, Never, 0, 0, 0, 0, .05, 0, 24, 0, Still, 12));
+            t.Put(Make("earth", Tongue.S("土"), 1500, 2000, .03, Never, 0, 0, 0, 0, .8, 0, 96, 0, Still, Still));
+            t.Put(Make("metal", Tongue.S("金属"), 7800, 3000, .5, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, Still));
+            t.Put(Make("glass", Tongue.S("玻璃"), 2500, 1600, .15, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, 6));
+            t.Put(Make("water", Tongue.S("水"), 1000, 3500, .3, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, Still, Turns(CellChange.Below, 0, "ice")));
+            t.Put(Make("ice", Tongue.S("冰"), 920, 1700, .2, Never, 0, 0, 0, 0, 0, 0, 1, 0, Still, 20, Turns(CellChange.Above, 0, "water")));
+            t.Put(Make("snow", Tongue.S("雪"), 300, 600, .05, Never, 0, 0, 0, 0, 0, 0, 1, .3, Still, Still, Turns(CellChange.Above, 0, "water")));
+            t.Put(Make("oil", Tongue.S("油"), 900, 1500, .1, 210, 3, 4, 2.5, 2, 0, 1, 1, 0, Still, Still, Turns(CellChange.Burnt, 0, "")));
+            t.Put(Make("food", Tongue.S("吃的"), 900, 2500, .1, 350, .3, .5, .5, 1, 1, .1, 24, 0, Still, Still,
                 Turns(CellChange.Burnt, 0, ""), Turns(CellChange.Above, 160, "food_cooked")));
-            t.Put(Make("food_cooked", "熟的", 900, 2500, .1, 350, .3, .5, .5, 1, 1, .1, 24, 0, Still, Still, Turns(CellChange.Burnt, 0, "")));
-            t.Put(Make("charcoal", "焦木", 300, 700, .1, 400, .4, .6, 1.2, .3, .5, .2, 24, 0, Still, 8, Turns(CellChange.Burnt, 0, "ash")));
-            t.Put(Make("ash", "灰", 500, 600, .1, Never, 0, 0, 0, 0, .8, 0, 24, .6, 6, Still, Turns(CellChange.Aged, 90, "plant")));
+            t.Put(Make("food_cooked", Tongue.S("熟的"), 900, 2500, .1, 350, .3, .5, .5, 1, 1, .1, 24, 0, Still, Still, Turns(CellChange.Burnt, 0, "")));
+            t.Put(Make("charcoal", Tongue.S("焦木"), 300, 700, .1, 400, .4, .6, 1.2, .3, .5, .2, 24, 0, Still, 8, Turns(CellChange.Burnt, 0, "ash")));
+            t.Put(Make("ash", Tongue.S("灰"), 500, 600, .1, Never, 0, 0, 0, 0, .8, 0, 24, .6, 6, Still, Turns(CellChange.Aged, 90, "plant")));
             return t;
         }
 

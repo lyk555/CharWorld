@@ -11,6 +11,7 @@ using AgentFramework.Core;
 using AgentFramework.Model;
 using GenerationGame.LifeAgent;
 using GenerationGame.ModelSettings;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -121,7 +122,7 @@ namespace CharWorld.Life
             return new LifeAgentService(new LifeAgentOptions
             {
                 Model = () => model, ContentRoot = content, ProjectFolder = project, LifeFolder = life, SessionsFolder = Path.Combine(life, "talk"), SessionId = "residents",
-                Scene = new Scene(root, folder, built), Language = "zh", ModelInputLimit = 200000,
+                Scene = new Scene(root, folder, built), Language = Tongue.English ? "en" : "zh", ModelInputLimit = 200000,
                 Also = Session.HomeOf(folder) == null ? "" : "This town lies beside another one in the same land. Its weather, its calendar and its seasons are the first town's: life.weather and life.calendar written here do nothing, leave them out.",
             });
         }

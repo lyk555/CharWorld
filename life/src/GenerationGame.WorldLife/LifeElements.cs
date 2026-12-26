@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 using Newtonsoft.Json.Linq;
 
@@ -1094,7 +1095,7 @@ namespace GenerationGame.WorldLife
                 Comes("ill", () => new JObject { ["who"] = id });
                 _chilledIll.Add((t, id));
                 s.Mood = Math.Max(-1, s.Mood - .2);
-                Spread("sick", id, Name(id) + "冻病了，得在家躺两天。", s.Person.Home, t, .5);
+                Spread("sick", id, Tongue.F($"{Name(id)}冻病了，得在家躺两天。"), s.Person.Home, t, .5);
             }
             _coldHours[id] = through;
         }

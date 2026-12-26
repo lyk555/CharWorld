@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 using Newtonsoft.Json.Linq;
 
@@ -593,7 +594,7 @@ end
                 o["crafts"] = new JObject(w.Crafts(id).Select(c => new JProperty(c.Craft, R(c.Skill, 2))));
             Put("has_to_use", w.OwnWords(id));
             if (w.TryOf(id) is LifeTry trying)
-                o["working_out"] = trying.What + (trying.Lacks.Length > 0 ? "（" + trying.Lacks + "）" : "");
+                o["working_out"] = trying.What + (trying.Lacks.Length > 0 ? Tongue.F($"（{trying.Lacks}）") : "");
             if (s.Stock.Any(x => x.Value > 0))
                 o["has"] = new JObject(s.Stock.Where(x => x.Value > 0).Select(x => new JProperty(x.Key, R(x.Value))));
             var things = w.Town.Things.Where(x => x.Used(id)).ToList();
@@ -608,7 +609,7 @@ end
             if (s.Heard.Count > 0)
                 o["heard"] = new JArray(s.Heard.OrderByDescending(h => h.Time).Take(6).Select(h => (JToken)LifeLines.Tell(h.News, w)));
             if (s.Plans.Count > 0)
-                o["means_to"] = new JArray(s.Plans.Take(6).Select(x => (JToken)(x.Kind + " " + w.Name(x.Who) + (x.Why.Length > 0 ? "：" + x.Why : ""))));
+                o["means_to"] = new JArray(s.Plans.Take(6).Select(x => (JToken)(x.Kind + " " + w.Name(x.Who) + (x.Why.Length > 0 ? Tongue.F($"：{x.Why}") : ""))));
             if (p.Habit.Count > 0)
                 o["day"] = new JArray(p.Habit.Select(h => (JToken)$"{LifeLog.Clock(h.From * LifeWorld.Hour)} {h.At} {h.Doing}".TrimEnd()));
             return o;
@@ -667,7 +668,7 @@ end
                 string id = PersonId(w, who);
                 for (int day = from; day <= today; ++day)
                 {
-                    text.Append("第 ").Append(day + 1).Append(" 天\n");
+                    text.Append(Tongue.F($"第 {day + 1} 天\n"));
                     foreach (var step in LifeLog.DayOf(w, id, day))
                         text.Append("  ").Append(LifeLog.Clock(step.Time)).Append(' ').Append(w.PlaceName(step.Place)).Append(' ').Append(LifeLog.Doing(step.Doing)).Append('\n');
                     foreach (var x in w.Talks.Where(x => (x.A == id || x.B == id) && x.Notable && LifeWorld.DayOf(x.Time) == day))
@@ -680,8 +681,8 @@ end
                 text.Append(LifeLog.Threads(w));
             }
             foreach (var d in w.Died.Where(d => LifeWorld.DayOf(d.Time) >= from))
-                text.Append("第 ").Append(LifeWorld.DayOf(d.Time) + 1).Append(" 天 ").Append(LifeLog.Clock(d.Time)).Append(' ').Append(w.Name(d.Who)).Append("死了：").Append(d.Why).Append('\n');
-            return text.Length > MostLog ? text.ToString(0, MostLog) + "\n……（太长，截断了：问少几天，或 world.log{ who = … } 只问一个人）" : text.ToString();
+                text.Append(Tongue.F($"第 {LifeWorld.DayOf(d.Time) + 1} 天 {LifeLog.Clock(d.Time)} {w.Name(d.Who)}死了：{d.Why}\n"));
+            return text.Length > MostLog ? Tongue.F($"{text.ToString(0, MostLog)}\n……（太长，截断了：问少几天，或 world.log{{ who = … }} 只问一个人）") : text.ToString();
         }
 
         // ---- doing ----

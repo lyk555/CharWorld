@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AgentFramework.Core;
 using AgentFramework.Model;
 using GenerationGame.ModelSettings;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using GenerationGame.WorldMind;
 using Newtonsoft.Json;
@@ -33,7 +34,7 @@ namespace CharWorld.Life
 
         // What only shows among more there is to do (in hand, as it stands): LifeHandleKind's uses the menu has its own words for.
         static readonly string[] Carrying = { "take", "put", "give", "throw", "keep", "fill", "douse", "stand", "sit", "firewood" }, Standing = { "take", "put", "give", "throw", "keep", "fill", "douse", "stand", "sit", "drink", "eat" };
-        static string UseWords(string use, string name) => use switch { "drink" => "拿" + name + "喝一口", "eat" => "拿" + name + "吃一口", "smash" => "砸碎" + name, "firewood" => "把" + name + "劈成柴", _ => "拿" + name + use };
+        static string UseWords(string use, string name) => use switch { "drink" => Tongue.F($"拿{name}喝一口"), "eat" => Tongue.F($"拿{name}吃一口"), "smash" => Tongue.F($"砸碎{name}"), "firewood" => Tongue.F($"把{name}劈成柴"), _ => Tongue.F($"拿{name}{use}", "menu") };
         static string Num(double v) => Math.Round(v, 2).ToString(CultureInfo.InvariantCulture);
 
         void Touch(JToken said)
@@ -80,8 +81,8 @@ namespace CharWorld.Life
         {
             string name = World.RideName(id);
             if (World.Vehicle(id) is LifeVehicle v && World.VehicleKind(v.Thing.Kind) is LifeVehicleKind k)
-                return (k.Goes == "air" ? k.Speed <= 4 ? "乘" : "开" : k.Goes == "water" ? k.By == "rider" ? "划" : "开" : k.By == "draught" ? "赶" : k.By == "engine" ? "开" : k.Leans || k.Seats > 0 && k.Holds < 2 ? "骑" : "推") + name;
-            return "骑" + name;
+                return Tongue.F($"{(k.Goes == "air" ? k.Speed <= 4 ? Tongue.S("乘", "ride") : Tongue.S("开", "fly") : k.Goes == "water" ? k.By == "rider" ? Tongue.S("划", "ride") : Tongue.S("开", "sail") : k.By == "draught" ? Tongue.S("赶", "ride") : k.By == "engine" ? Tongue.S("开", "ride") : k.Leans || k.Seats > 0 && k.Holds < 2 ? Tongue.S("骑", "ride") : Tongue.S("推", "ride"))}{name}", "ride");
+            return Tongue.F($"骑{name}");
         }
 
         void Near(bool all)
@@ -101,26 +102,26 @@ namespace CharWorld.Life
             {
                 said["at"] = world.RestWords;
                 if (!world.PlayerAway)
-                    now.Add(Do(world.Player.Doing == "sleep" ? "起来" : world.Player.Doing == "wait" ? "不等了" : "放下手里的活", LifeWorld.WakeDeed));
+                    now.Add(Do(world.Player.Doing == "sleep" ? Tongue.S("起来") : world.Player.Doing == "wait" ? Tongue.S("不等了", "do") : Tongue.S("放下手里的活", "do"), LifeWorld.WakeDeed));
             }
             else if (_touch["riding"] != null && world.PlayerRide.Length > 0)
             {
                 if (_riding == null || _riding[5] != 2)
-                    now.Add(Stage(world.Creature(world.PlayerRide) != null ? "从" + world.RideName(world.PlayerRide) + "上下来" : _riding != null && _riding[5] != 0 ? "上岸" : "下来", "down"));
+                    now.Add(Stage(world.Creature(world.PlayerRide) != null ? Tongue.F($"从{world.RideName(world.PlayerRide)}上下来") : _riding != null && _riding[5] != 0 ? Tongue.S("上岸") : Tongue.S("下来"), "down"));
             }
             else if (world.PlayerLine.Length > 0)
                 Passenger(said, now, Do, Stage);
             else if (_me != null)
             {
                 if ((bool?)_touch["sitting"] == true)
-                    now.Add(Stage("站起来", "up"));
+                    now.Add(Stage(Tongue.S("站起来"), "up"));
                 Reach(now, more, Do, Stage, No);
                 if (Built.RoomAt(_me) == null)
                     foreach (var (building, ways) in Built.WaysIn)
                         if (ways.Any(w => Math.Abs(w.Outside[0] - _me[0]) + Math.Abs(w.Outside[1] - _me[1]) < 1.8 && Math.Abs(w.Outside[2] - _me[2]) < 1.2) && !world.PlayerMayPass(building) && world.Town.Places.FirstOrDefault(p => !p.Gone && p.Building == building) is LifePlace of)
-                            now.Add(Do("敲" + of.Name + "的门", LifeWorld.KnockDeed, "", building));
+                            now.Add(Do(Tongue.F($"敲{of.Name}的门"), LifeWorld.KnockDeed, "", building));
                 if ((bool?)_touch["seat"] == true)
-                    now.Add(Stage("坐下", "sit"));
+                    now.Add(Stage(Tongue.S("坐下"), "sit"));
                 Here(more, Do, No);
             }
             string text = said.ToString(Formatting.None);
@@ -173,29 +174,29 @@ namespace CharWorld.Life
         {
             var world = World;
             string id = world.PlayerLine;
-            said["at"] = "坐在" + world.LineName(id) + "上";
+            said["at"] = Tongue.F($"坐在{world.LineName(id)}上");
             if (!(world.LineIs(id, world.Now) is (int stop, double toward, double _)))
                 return;
             bool waits = toward <= 0 && stop >= 0 && stop < world.LineStops(id);
             if (waits)
-                now.Add(stage("下来", "down"));
+                now.Add(stage(Tongue.S("下来"), "down"));
             else if (world.PlayerNext is LifeLineOn next && stop > 0)
             {
                 // (Nobody is up there yet: it stands at the border till somebody is.)
                 if (!world.PlayerAtBorder)
                 {
                     _borderAt = _clock.Elapsed.TotalSeconds;
-                    now.Add(doing("打个盹，到站叫醒你", LifeWorld.WaitDeed, "", LifeWorld.LineWaits));
+                    now.Add(doing(Tongue.S("打个盹，到站叫醒你"), LifeWorld.WaitDeed, "", LifeWorld.LineWaits));
                 }
                 else if (_clock.Elapsed.TotalSeconds - _borderAt > 1)
                 {
-                    said["at"] = $"{world.LineName(id)}停在界上，等{next.Name}那边";
-                    now.Add(stage("下来", "down"));
+                    said["at"] = Tongue.F($"{world.LineName(id)}停在界上，等{next.Name}那边");
+                    now.Add(stage(Tongue.S("下来"), "down"));
                 }
                 return;
             }
             if (stop < world.LineStops(id))
-                now.Add(doing(waits ? "等它开" : "打个盹，到站叫醒你", LifeWorld.WaitDeed, "", "until:" + (Math.Ceiling(world.LineTill(id, world.Now) / 10 + .2) * 10).ToString("0", CultureInfo.InvariantCulture)));
+                now.Add(doing(waits ? Tongue.S("等它开") : Tongue.S("打个盹，到站叫醒你"), LifeWorld.WaitDeed, "", "until:" + (Math.Ceiling(world.LineTill(id, world.Now) / 10 + .2) * 10).ToString("0", CultureInfo.InvariantCulture)));
         }
 
         // With what is in hand, or within reach.
@@ -208,11 +209,11 @@ namespace CharWorld.Life
             if (held != null)
             {
                 var kind = world.Town.HandleAs(held.Kind);
-                now.Add(stage("放下" + kind.Name, "put"));
+                now.Add(stage(Tongue.F($"放下{kind.Name}"), "put"));
                 if (by.Length > 0 && world.HeldBy(by) == null && world.StateOf(by) is LifeState them && them.Doing != "sleep")
-                    now.Add(doing("把" + kind.Name + "递给" + world.Called(by), LifeWorld.GiveThingDeed, by, held.Id));
+                    now.Add(doing(Tongue.F($"把{kind.Name}递给{world.Called(by)}"), LifeWorld.GiveThingDeed, by, held.Id));
                 if (kind.Uses.Contains("throw"))
-                    more.Add(stage("把" + kind.Name + "扔出去", "throw"));
+                    more.Add(stage(Tongue.F($"把{kind.Name}扔出去"), "throw"));
                 foreach (string use in kind.Uses.Where(u => !Carrying.Contains(u) && (u != "drink" && u != "eat" || world.PlayerFood != null)))
                     more.Add(doing(UseWords(use, kind.Name), LifeWorld.UseThingDeed, held.Id, Uses(use, held.Kind, _me[0], _me[1], _me[2])));
             }
@@ -223,16 +224,16 @@ namespace CharWorld.Life
                 if (why.Length == 0)
                     now.Add(doing(RideWord(ride), LifeWorld.MountDeed, ride, ""));
                 else if (double.IsNaN(price))
-                    now.Add(no(name + "：" + why));
+                    now.Add(no(Tongue.F($"{name}：{why}")));
                 else if (world.Player.Money >= price)
-                    now.Add(doing($"租{name}一天（{price:0} 文）", LifeWorld.HireDeed, ride, ""));
+                    now.Add(doing(Tongue.F($"租{name}一天（{price:0} 文）"), LifeWorld.HireDeed, ride, ""));
                 else
-                    now.Add(no($"租{name}一天要 {price:0} 文，你的钱不够"));
+                    now.Add(no(Tongue.F($"租{name}一天要 {price:0} 文，你的钱不够")));
             }
             if ((string)_touch["line"] is string line && world.Ticket(line) is (bool outward, string to, double fare))
             {
-                string name = world.LineName(line), ask = outward ? $"买来回票，坐{name}出趟门（{fare:0.##} 文）" : $"坐{name}往{to}去（{fare:0.##} 文）";
-                now.Add(world.Player.Money >= fare ? doing(ask, LifeWorld.BoardDeed, line, "") : no(ask + "，你的钱不够"));
+                string name = world.LineName(line), ask = outward ? Tongue.F($"买来回票，坐{name}出趟门（{fare:0.##} 文）") : Tongue.F($"坐{name}往{to}去（{fare:0.##} 文）");
+                now.Add(world.Player.Money >= fare ? doing(ask, LifeWorld.BoardDeed, line, "") : no(Tongue.F($"{ask}，你的钱不够")));
             }
             if (held == null && _touch["good"] is JObject good)
             {
@@ -240,18 +241,18 @@ namespace CharWorld.Life
                 var kind = world.Town.HandleAs(word);
                 if (world.MayTake(LifeWorld.PlayerId, id, word, out string why))
                 {
-                    now.Add(doing("拿起" + kind.Name, LifeWorld.TakeThingDeed, id, word));
+                    now.Add(doing(Tongue.F($"拿起{kind.Name}"), LifeWorld.TakeThingDeed, id, word));
                     var at = world.Moved.TryGetValue(id, out var moved) ? new[] { moved.X, moved.Y, moved.Z } : world.SceneThings.Where(t => t.Id == id).Select(t => new[] { t.X, t.Y, t.Z }).FirstOrDefault() ?? _me;
                     foreach (string use in kind.Uses.Where(u => !Standing.Contains(u)))
                         more.Add(doing(UseWords(use, kind.Name), LifeWorld.UseThingDeed, id, Uses(use, word, at[0], at[1], at[2])));
                 }
                 else if (why == "too heavy")
-                    now.Add(no(kind.Name + "太重了，拿不动"));
+                    now.Add(no(Tongue.F($"{kind.Name}太重了，拿不动")));
             }
             if ((string)_touch["beast"] is string beast && world.Creature(beast) is LifeCreature c)
-                now.Add(doing("摸摸" + world.CreatureName(c), LifeWorld.PatDeed, beast, ""));
+                now.Add(doing(Tongue.F($"摸摸{world.CreatureName(c)}"), LifeWorld.PatDeed, beast, ""));
             if ((string)_touch["game"] is string game && world.Creature(game) is LifeCreature w && w.Animal.Owner.Length == 0)
-                now.Add(doing("打" + world.CreatureName(w).Replace("一只", "那只"), LifeWorld.StrikeDeed, game, ""));
+                now.Add(doing(Tongue.F($"打{(Tongue.English ? System.Text.RegularExpressions.Regex.Replace(world.CreatureName(w), "^an? ", "the ") : world.CreatureName(w).Replace("一只", "那只"))}"), LifeWorld.StrikeDeed, game, ""));
         }
 
         // What else can be done where they are: their crafts, work, a bite, waiting, sleeping.
@@ -260,37 +261,37 @@ namespace CharWorld.Life
             var world = World;
             double now = world.Now;
             if (world.PlayerFood is string food)
-                more.Add(doing("吃带着的" + (world.Goods(food)?.Name ?? food), LifeWorld.EatDeed, "", ""));
+                more.Add(doing(Tongue.F($"吃带着的{(world.Goods(food)?.Name ?? food)}"), LifeWorld.EatDeed, "", ""));
             if (world.Trading)
             {
                 foreach (var (craft, name, lacks) in world.PlayerCrafts().Take(4))
                     if (lacks.Length == 0)
-                        more.Add(doing((craft.Length == 0 ? "接着琢磨" : "动手：") + name, LifeWorld.TinkerDeed, "", craft));
+                        more.Add(doing(craft.Length == 0 ? Tongue.F($"接着琢磨{name}") : Tongue.F($"动手：{name}"), LifeWorld.TinkerDeed, "", craft));
                     else
-                        more.Add(no($"{(craft.Length == 0 ? "接着琢磨" : "做")}{name}（{lacks}）"));
+                        more.Add(no(craft.Length == 0 ? Tongue.F($"接着琢磨{name}（{lacks}）") : Tongue.F($"做{name}（{lacks}）")));
                 if (_thinking)
-                    more.Add(no("正在想……"));
+                    more.Add(no(Tongue.S("正在想……")));
                 else if (world.Player.Try != null)
-                    more.Add(doing("不琢磨" + world.Player.Try.What + "了", LifeWorld.LetGoDeed, "", ""));
+                    more.Add(doing(Tongue.F($"不琢磨{world.Player.Try.What}了"), LifeWorld.LetGoDeed, "", ""));
                 else if (world.PlayerSkills().Count > 0)
-                    more.Add(new JObject { ["label"] = "琢磨点新东西……", ["ask"] = "idea" });
+                    more.Add(new JObject { ["label"] = Tongue.S("琢磨点新东西……"), ["ask"] = "idea" });
             }
             if (world.PlayerCanWork)
-                more.Add(doing(world.Player.Employer.Length > 0 ? $"在这儿干活（{world.Called(world.Player.Employer)}雇的）" : $"跟着{world.Called(world.PlayerBoss)}学手艺", LifeWorld.WorkDeed, "", "job"));
+                more.Add(doing(world.Player.Employer.Length > 0 ? Tongue.F($"在这儿干活（{world.Called(world.Player.Employer)}雇的）") : Tongue.F($"跟着{world.Called(world.PlayerBoss)}学手艺"), LifeWorld.WorkDeed, "", "job"));
             if (world.PlayerCanCarry)
-                more.Add(doing("在这儿扛货", LifeWorld.WorkDeed, "", "carry"));
+                more.Add(doing(Tongue.S("在这儿扛货"), LifeWorld.WorkDeed, "", "carry"));
             string Until(double hours) => "until:" + (now + hours * LifeWorld.Hour).ToString("0", CultureInfo.InvariantCulture);
             // (The hour to wait till is the hour of asking: worked out again only now and then, or the list would change with every look.)
             now = Math.Ceiling(now / 600) * 600;
-            more.Add(doing("睡到天亮", LifeWorld.SleepDeed, "", ""));
-            more.Add(doing("等一个钟头", LifeWorld.WaitDeed, "", Until(1)));
-            more.Add(doing("等三个钟头", LifeWorld.WaitDeed, "", Until(3)));
+            more.Add(doing(Tongue.S("睡到天亮"), LifeWorld.SleepDeed, "", ""));
+            more.Add(doing(Tongue.S("等一个钟头"), LifeWorld.WaitDeed, "", Until(1)));
+            more.Add(doing(Tongue.S("等三个钟头"), LifeWorld.WaitDeed, "", Until(3)));
             if (world.Town.Place(world.PlayerPlace) is LifePlace place && place.Open != null && !place.OpenAt(LifeWorld.HourOf(world.Now)))
-                more.Add(doing($"等{world.PlaceName(place.Id)}开门", LifeWorld.WaitDeed, "", "open:" + place.Id));
+                more.Add(doing(Tongue.F($"等{world.PlaceName(place.Id)}开门"), LifeWorld.WaitDeed, "", "open:" + place.Id));
             if (world.Town.Ship != null && !world.ShipIn(world.Now))
-                more.Add(doing($"等{world.ShipWord}来", LifeWorld.WaitDeed, "", "ship"));
+                more.Add(doing(Tongue.F($"等{world.ShipWord}来"), LifeWorld.WaitDeed, "", "ship"));
             foreach (var k in world.Known.Where(k => k.Value.Named && k.Value.Dealt > 0 && world.StateOf(k.Key) is LifeState s && (s.Place != world.PlayerPlace || s.Walking)).OrderByDescending(k => k.Value.Last).Take(3))
-                more.Add(doing($"等{world.Called(k.Key)}来", LifeWorld.WaitDeed, "", "who:" + k.Key));
+                more.Add(doing(Tongue.F($"等{world.Called(k.Key)}来"), LifeWorld.WaitDeed, "", "who:" + k.Key));
         }
 
         /// <summary>Something new the player wants to work out, in their words: the referee says whether it can be made here and what it is; then it is begun, or not.</summary>
@@ -309,7 +310,7 @@ namespace CharWorld.Life
             var model = Models.For(ModelArea.People, "people.talk", 120, ReasoningEffort.Low);
             if (model == null)
             {
-                Answer(false, "还没有能用的模型，没有人能判它成不成：双击 key.cmd");
+                Answer(false, Tongue.S("还没有能用的模型，没有人能判它成不成：双击 key.cmd"));
                 return;
             }
             var ask = MindAsks.Invent(World, idea, new MindFacts { Id = LifeWorld.PlayerId, Name = LifeWorld.PlayerName, Money = World.Player.Money });
@@ -342,14 +343,14 @@ namespace CharWorld.Life
                     if (said == null)
                     {
                         Log("the idea was not judged: " + (error.Length > 0 ? error : text));
-                        Answer(false, "没有想出个结果来");
+                        Answer(false, Tongue.S("没有想出个结果来"));
                         return;
                     }
                     var trying = World.PlayerTries(words, said);
                     if (trying != null)
-                        Answer(true, $"想好了：{trying.What}。备齐了料，在做得了它的地方按 G 接着琢磨");
+                        Answer(true, Tongue.F($"想好了：{trying.What}。备齐了料，在做得了它的地方按 G 接着琢磨"));
                     else
-                        Answer(false, "做不成：" + World.LastIdea.Why);
+                        Answer(false, Tongue.F($"做不成：{World.LastIdea.Why}"));
                 });
             });
         }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -39,7 +40,7 @@ namespace CharWorld.Life
                 catch (Exception)
                 {
                 }
-                return "the weather, the seasons and the light over this town are those of the first place of its land" + (name.Length > 0 ? $", 「{name}」" : "") + ": the player gets them by asking while they stand there; tell them so";
+                return "the weather, the seasons and the light over this town are those of the first place of its land" + (name.Length > 0 ? Tongue.F($", 「{name}」") : "") + ": the player gets them by asking while they stand there; tell them so";
             }
         }
         // Behind by less than this it catches up as it goes, with everything in it; with a fire, by so much that its smoke stands over it again.
@@ -67,6 +68,7 @@ namespace CharWorld.Life
                 if (_leads && World != null)
                     Minds(false);
                 _leads = false;
+                Words();
                 _passTo = double.NaN;
             }
             else if (!_leads)
@@ -113,6 +115,7 @@ namespace CharWorld.Life
             _went.Clear();
             Collect();
             _fresh.Clear();
+            Words();
             if (_mindsOn)
                 Minds(true);
         }
@@ -151,7 +154,7 @@ namespace CharWorld.Life
         /// <summary>The player goes over by crossing n: what is theirs is told; it stays here till it is said to be kept (Left).</summary>
         void Leave(long n)
         {
-            string why = World == null ? "这儿没有人住" : !double.IsNaN(_yearsDone) ? "那几年还没有过完" : World.PlayerNowhere ? "" : World.PlayerBound;
+            string why = World == null ? Tongue.S("这儿没有人住") : !double.IsNaN(_yearsDone) ? Tongue.S("那几年还没有过完") : World.PlayerNowhere ? "" : World.PlayerBound;
             if (why.Length == 0 && !World.PlayerNowhere && n > World.PlayerCrossed)
             {
                 With("");
@@ -206,7 +209,7 @@ namespace CharWorld.Life
                 _nearNew = true;
                 Keep(true);
                 if (parcel["line"] is JObject seat && World.PlayerLine.Length == 0)
-                    Tell("note", "车到了界上就不往前开了，只好下来" + ((double?)seat["paid"] > 0 ? "，票钱退了" : ""));
+                    Tell("note", Tongue.F($"车到了界上就不往前开了，只好下来{((double?)seat["paid"] > 0 ? Tongue.S("，票钱退了") : "")}"));
             }
             Tell("arrived", parcel["n"]);
         }
@@ -233,7 +236,7 @@ namespace CharWorld.Life
                 if (World == null && Home == null)
                     World = new LifeWorld(_town, Seed, Begins, new StraightRoutes(), Pace);
             }
-            string why = "这儿没有人住";
+            string why = Tongue.S("这儿没有人住");
             Parted(n, World?.PlayerCrosses(n, out why, true), why);
             return 0;
         }

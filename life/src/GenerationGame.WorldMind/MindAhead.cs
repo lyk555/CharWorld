@@ -27,6 +27,8 @@ namespace GenerationGame.WorldMind
         public int Parallel = 4;
         /// <summary>The talks are said by the minds (MindOptions.Talks).</summary>
         public bool Talks = true;
+        /// <summary>The talks that are not the minds' are put into words by this: the lead asks for them ahead, the caller takes them for the shown world (MindWords.Take).</summary>
+        public MindWords Words;
     }
 
     /// <summary>What watching cost in waiting (Docs/SocialSim_Architecture_20261204.md 27): counted while the clock runs.</summary>
@@ -144,7 +146,7 @@ namespace GenerationGame.WorldMind
             try
             {
                 var world = snapshot.World();
-                var minds = MindTown.LoadState(world, new StringReader(mindsState), _model, Log, new MindOptions { Parallel = Options.Parallel, Talks = Options.Talks });
+                var minds = MindTown.LoadState(world, new StringReader(mindsState), _model, Log, new MindOptions { Parallel = Options.Parallel, Talks = Options.Talks, Words = Options.Words });
                 minds.CountFrom = countFrom;
                 if (cancel.IsCancellationRequested)
                     return;

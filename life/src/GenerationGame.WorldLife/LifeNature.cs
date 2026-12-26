@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldMachines;
 using Says = GenerationGame.WorldMachines.NatureWords;
 using Newtonsoft.Json.Linq;
@@ -360,7 +361,7 @@ end
                         double w = MachineGives(x, from + each / 2 * Hour, out string why), an = w * 3600 / (1000 * Weight * Math.Max(1, depth) + 1e-9);
                         double ran = an <= 0 ? each : Math.Min(each, now.Water / an);
                         now.Water = Math.Max(0, now.Water - an * ran);
-                        Ran(x, from, from + ran * Hour, an > 0, w / Man, why.Length > 0 ? why : "劲太小");
+                        Ran(x, from, from + ran * Hour, an > 0, w / Man, why.Length > 0 ? why : Tongue.S("劲太小"));
                     }
             }
             now.Till = t;
@@ -405,7 +406,7 @@ end
             if (metres > now.Noted)
             {
                 now.Noted = metres;
-                CraftNote(t, $"{g.Name}挖到 {metres * 5} 米深了" + (now.Water > .5 || bailed > .5 ? "，下面老是积水" : ""));
+                CraftNote(t, Tongue.F($"{g.Name}挖到 {metres * 5} 米深了{(now.Water > .5 || bailed > .5 ? Tongue.S("，下面老是积水") : "")}"));
             }
             return n;
         }
@@ -500,10 +501,10 @@ end
             TakeUp(r, craft);
             if (r != _player)
                 Offer(r, g.Goods, true);
-            string text = Name(r.State.Person.Id) + "在" + (_town.Place(g.Under.Length > 0 ? GroundsNow()[g.Under].Place : g.Place)?.Name ?? "镇外") + "发现了" + Goods(g.Goods).Name;
+            string text = Tongue.F($"{Name(r.State.Person.Id)}在{(_town.Place(g.Under.Length > 0 ? GroundsNow()[g.Under].Place : g.Place)?.Name ?? Tongue.S("镇外"))}发现了{Goods(g.Goods).Name}");
             CraftNote(t, text);
             First("ground:" + g.Id, text, t);
-            Spread("found", r.State.Person.Id, text + "。", "", t, .7);
+            Spread("found", r.State.Person.Id, Tongue.F($"{text}。"), "", t, .7);
         }
 
         // The way of digging it, when the town's code has nobody at it.
@@ -512,7 +513,7 @@ end
             string craft = "dig." + g.Id;
             if (Craft(craft) != null)
                 return;
-            _madeMakes.Add(new LifeMake { Id = craft, Name = (g.Grows > 0 ? "砍" : "挖") + Goods(g.Goods).Name, Makes = g.Goods, PerHour = g.PerHour, Ground = g.Id, Hard = .5, Rain = .5, OfTheWorld = true, By = by, Since = t });
+            _madeMakes.Add(new LifeMake { Id = craft, Name = g.Grows > 0 ? Tongue.F($"砍{Goods(g.Goods).Name}") : Tongue.F($"挖{Goods(g.Goods).Name}"), Makes = g.Goods, PerHour = g.PerHour, Ground = g.Id, Hard = .5, Rain = .5, OfTheWorld = true, By = by, Since = t });
             LayMade();
         }
 
@@ -539,7 +540,7 @@ end
                         continue;
                     var r = here[(int)(Hash(here[0].Index, day, StringHash(s.Id), 172) * here.Count)];
                     if (Hash(r.Index, day, StringHash(s.Id), 173) < .01 * s.Shows * _town.Rules[LifeRules.Reveals])
-                        Smelted(r, s, t, "火里混进了" + string.Join("和", s.Takes.Select(k => StuffName(k.Key))) + "，灰里扒出一块");
+                        Smelted(r, s, t, Tongue.F($"火里混进了{string.Join(Tongue.S("和"), s.Takes.Select(k => StuffName(k.Key)))}，灰里扒出一块"));
                 }
             }
         }
@@ -572,25 +573,25 @@ end
             {
                 string id = Goods(s.Gives) == null ? s.Gives : NewGoods(s.Gives);
                 string name = of?.Name ?? Says.Plain(s.Gives);
-                goods = new LifeGoods { Id = id, Name = name, Price = Math.Max(.1, Math.Round(price * 13) / 10), Stuff = s.Gives, Kilograms = 1, Made = s.Gives, Like = s.Gives, Looks = "一块" + name, OfTheWorld = true, By = r.State.Person.Id, Since = t, Does = new LifeUses() };
+                goods = new LifeGoods { Id = id, Name = name, Price = Math.Max(.1, Math.Round(price * 13) / 10), Stuff = s.Gives, Kilograms = 1, Made = s.Gives, Like = s.Gives, Looks = Tongue.F($"一块{name}"), OfTheWorld = true, By = r.State.Person.Id, Since = t, Does = new LifeUses() };
                 // It does instead of what it is like, the better the stronger it is.
                 if (of != null && of.Like.Length > 0 && GoodsOf(of.Like).FirstOrDefault() is LifeGoods like && _town.Nature.Stuff(of.Like) is NatureStuff old)
                     goods.Does.Stuff[like.Id] = Math.Round(Math.Min(Step, Math.Max(.5, Math.Sqrt(of.Strength / old.Strength))) * KilogramsEach(goods) / KilogramsEach(like), 3);
                 _madeGoods.Add(goods);
             }
             if (Craft(craft) == null)
-                _madeMakes.Add(new LifeMake { Id = craft, Name = s.Own ? "烧" + goods.Name : s.Name, Makes = goods.Id, PerHour = Math.Round(3 / KilogramsEach(goods), 3), Uses = uses, Heat = s.Heat, OfTheWorld = true, By = r.State.Person.Id, Since = t });
+                _madeMakes.Add(new LifeMake { Id = craft, Name = s.Own ? Tongue.F($"烧{goods.Name}") : s.Name, Makes = goods.Id, PerHour = Math.Round(3 / KilogramsEach(goods), 3), Uses = uses, Heat = s.Heat, OfTheWorld = true, By = r.State.Person.Id, Since = t });
             LayMade();
             var know = KnowOf(r, craft, t);
             know.Skill = know.Peak = Math.Max(know.Skill, .4);
             TakeUp(r, craft);
             if (r != _player)
                 Offer(r, goods.Id, true);
-            string text = Name(r.State.Person.Id) + "：" + how + goods.Name + "来";
+            string text = Tongue.F($"{Name(r.State.Person.Id)}：{how}{goods.Name}来");
             CraftNote(t, text);
             First("smelt:" + s.Id, text, t);
-            SpreadCraft(r.State.Person.Id, text + "。", goods.Id, .7, t);
-            LastTries.Add((r.State.Person.Id, "看见的新东西", true, how + goods.Name + "来"));
+            SpreadCraft(r.State.Person.Id, Tongue.F($"{text}。"), goods.Id, .7, t);
+            LastTries.Add((r.State.Person.Id, Tongue.S("看见的新东西"), true, Tongue.F($"{how}{goods.Name}来")));
             Invented?.Invoke(goods, Craft(craft));
         }
 

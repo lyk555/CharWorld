@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -28,7 +29,7 @@ namespace GenerationGame.WorldLife
     public sealed partial class LifeWorld
     {
         /// <summary>The stages of a house, in order (the first, getting the materials, is paid for when it is begun).</summary>
-        public static readonly IReadOnlyList<string> SiteStages = new[] { "备料", "打地基", "起墙", "上梁", "封顶" };
+        public static readonly IReadOnlyList<string> SiteStages = new[] { Tongue.S("备料"), Tongue.S("打地基"), Tongue.S("起墙"), Tongue.S("上梁"), Tongue.S("封顶") };
 
         /// <summary>Worker-hours a stage takes (one man alone: two days of work a stage).</summary>
         public const double StageHours = 16;
@@ -108,8 +109,8 @@ namespace GenerationGame.WorldLife
             var empty = _town.Places.Where(x => !x.Gone && x.Kind == "home" && !lived.Contains(x.Id) && !Unlivable(x.Building)).OrderBy(x => Far(s.To, x)).ThenBy(x => x.Id, StringComparer.Ordinal).FirstOrDefault();
             if (empty != null)
                 MoveTo(r, empty, t);
-            else if (FreePlots.FirstOrDefault() is LifePlot plot && Build(r, plot.Id, "自己住的房子", t).Length == 0 && Aging)
-                Chronicled("house", p.Id, "", Name(p.Id) + "攒够了料钱，在" + (plot.Name.Length > 0 ? plot.Name : plot.Id) + "动工盖房。", t);
+            else if (FreePlots.FirstOrDefault() is LifePlot plot && Build(r, plot.Id, Tongue.S("自己住的房子"), t).Length == 0 && Aging)
+                Chronicled("house", p.Id, "", Tongue.F($"{Name(p.Id)}攒够了料钱，在{(plot.Name.Length > 0 ? plot.Name : plot.Id)}动工盖房。"), t);
         }
 
         string Build(Resident owner, string plotId, string what, double t)
@@ -129,10 +130,10 @@ namespace GenerationGame.WorldLife
             var material = MaterialHere(owner);
             if (material is ValueTuple<LifeGoods, Resident> of)
                 of.Item2.State.Money += BuildCost * .5;
-            var place = new LifePlace { Id = "site." + plot.Id, Name = Name(id) + "家的工地", Kind = "site", At = (double[])plot.At.Clone() };
+            var place = new LifePlace { Id = "site." + plot.Id, Name = Tongue.F($"{Name(id)}家的工地"), Kind = "site", At = (double[])plot.At.Clone() };
             AddPlace(place);
             _sites.Add(new LifeSite { Plot = plot.Id, Owner = id, What = (what ?? "").Trim(), Place = place.Id, Stage = 1, Began = t, With = material?.Goods.Id ?? "", Faster = material?.Goods.Does.BuildsFaster ?? 1 });
-            Spread("build", id, Name(id) + "在" + (plot.Name.Length > 0 ? plot.Name : plot.Id) + "动工盖房了" + (string.IsNullOrWhiteSpace(what) ? "。" : "：" + what.Trim() + "。"), place.Id, t, .7);
+            Spread("build", id, Tongue.F($"{Name(id)}在{(plot.Name.Length > 0 ? plot.Name : plot.Id)}动工盖房了{(string.IsNullOrWhiteSpace(what) ? Tongue.S("。") : Tongue.F($"：{what.Trim()}。"))}"), place.Id, t, .7);
             return "";
         }
 
@@ -165,7 +166,7 @@ namespace GenerationGame.WorldLife
                 if (site.Stage >= SiteStages.Count)
                     FinishSite(site, t);
                 else if (site.Repair.Length == 0)
-                    Spread("build", site.Owner, Name(site.Owner) + "家的房子" + SiteStages[site.Stage - 1] + "完了，在" + SiteStages[site.Stage] + "。", site.Place, t, .35);
+                    Spread("build", site.Owner, Tongue.F($"{Name(site.Owner)}家的房子{SiteStages[site.Stage - 1]}完了，在{SiteStages[site.Stage]}。"), site.Place, t, .35);
             }
         }
 
@@ -182,18 +183,18 @@ namespace GenerationGame.WorldLife
             site.Finished = true;
             site.Cancelled = true;
             if (_town.Place(site.Place) is LifePlace place)
-                place.Name = Name(site.Owner) + "家废了的工地";
+                place.Name = Tongue.F($"{Name(site.Owner)}家废了的工地");
             foreach (var hand in _people.Where(x => !x.Gone && x.State.Person.Work == site.Place).ToList())
                 EndWork(hand);
             var plot = _town.Plots.First(p => p.Id == plotId);
-            string text = Name(site.Owner) + "在" + (plot.Name.Length > 0 ? plot.Name : plot.Id) + "盖到一半的房子盖不成了：地上起了别的" + (why.Length > 0 ? "（" + why + "）" : "") + "。";
+            string text = Tongue.F($"{Name(site.Owner)}在{(plot.Name.Length > 0 ? plot.Name : plot.Id)}盖到一半的房子盖不成了：地上起了别的{(why.Length > 0 ? Tongue.F($"（{why}）") : "")}。");
             if (_byId.TryGetValue(site.Owner, out var owner))
                 owner.State.Mood = Math.Max(-1, owner.State.Mood - .4);
             Spread("build", site.Owner, text, site.Place, t, .8);
             // The owner is told, wherever he is (asleep: he wakes to it, and his night has it).
             if (owner != null && _news.LastOrDefault() is LifeNews told && told.Text == text && !HasHeard(owner.State, told))
                 Hear(owner, told, "", false, t, "");
-            React(site.Owner, "你在" + (plot.Name.Length > 0 ? plot.Name : plot.Id) + "盖的房子盖不成了：那块地上起了别的" + (why.Length > 0 ? "（" + why + "）" : "") + "，料钱白花了。", "", site.Place, t);
+            React(site.Owner, Tongue.F($"你在{(plot.Name.Length > 0 ? plot.Name : plot.Id)}盖的房子盖不成了：那块地上起了别的{(why.Length > 0 ? Tongue.F($"（{why}）") : "")}，料钱白花了。"), "", site.Place, t);
         }
 
         // Not grown yet, and theirs or their spouse's.
@@ -219,7 +220,7 @@ namespace GenerationGame.WorldLife
                 return;
             place.Kind = "home";
             place.Inside = true;
-            place.Name = Name(site.Owner) + "家";
+            place.Name = Tongue.F($"{Name(site.Owner)}家");
             // The house as the scene has it: gone into by its door, when the scene's code has said where it is.
             if (_town.HousePrefix.Length > 0)
             {
@@ -237,7 +238,7 @@ namespace GenerationGame.WorldLife
             foreach (var hand in _people.Where(x => !x.Gone && x.State.Person.Work == place.Id).ToList())
                 EndWork(hand);
             _restHabits.Clear();
-            Spread("build", site.Owner, Name(site.Owner) + "家的新房盖好了，搬进去了。", place.Id, t, .8);
+            Spread("build", site.Owner, Tongue.F($"{Name(site.Owner)}家的新房盖好了，搬进去了。"), place.Id, t, .8);
         }
     }
 }

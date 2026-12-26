@@ -76,8 +76,8 @@ export function hear(o){const of=o.of||'',his=id=>whose(id)===of;if(of&&!PARTS.s
   hero:v=>{wear('@',v);dyed()},
   gone:id=>{const e=all.get(id);if(e){all.delete(id);cast.splice(cast.indexOf(e),1)}},
   // what the player says is over their head at once, and the other thinks until the answer comes
-  mine:v=>{talks.push({at:T.now,of:S.lead,lines:[['player',v.words,T.now,1e4]]});T.wait=v.who},answer:()=>T.wait='',note:v=>{S.says=v;T.noted=S.t},aboard:v=>{if(!v||whose(v.id)===S.lead)T.aboard=v},
-  talk:v=>{if(v.kind==='say'){v.lines=v.lines.filter(l=>l[0]!=='player');T.wait=''}talks.push(v)},sky:v=>{T.sky=v;weather(v)},clock:([now,speed,rest])=>{const d=now-T.now;T.speed=speed;T.told=0;T.rest=rest;if(Math.abs(d)>Math.max(4,speed*.7))T.now=now;else T.slip=d}})[k]?.(o[k])}
+  mine:v=>{talks.push({at:T.now,of:S.lead,lines:[['player',v.words,T.now,1e4]]});T.wait=v.who},answer:()=>T.wait='',waits:v=>{T.wait=v},note:v=>{S.says=v;T.noted=S.t},aboard:v=>{if(!v||whose(v.id)===S.lead)T.aboard=v},
+  talk:v=>{if(v.kind==='say'){v.lines=v.lines.filter(l=>l[0]!=='player');T.wait=''}else if(T.wait&&(v.a===T.wait||v.b===T.wait)&&(v.a==='player'||v.b==='player'))T.wait='';talks.push(v)},sky:v=>{T.sky=v;weather(v)},clock:([now,speed,rest])=>{const d=now-T.now;T.speed=speed;T.told=0;T.rest=rest;if(Math.abs(d)>Math.max(4,speed*.7))T.now=now;else T.slip=d}})[k]?.(o[k])}
 // what goes by a line is told by the line's name too
 const lineOf=on=>{const t=whose(on);return things.get((t&&t+'/')+'line:'+bare(on))}
 // ---- where everybody is now

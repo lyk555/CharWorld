@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldEco
 {
@@ -205,16 +206,16 @@ namespace GenerationGame.WorldEco
         {
             var t = new EcoKinds();
             //             id       name    per ha young lasts starves weight eats  searches finds strays roots  grass earth paved water   spring summer autumn winter
-            t.Put(Make("grass", "草", 3000, 17, 1, 20, 1, 0, 1, 0, 0, .05, new[] { 1, .8, 0, 0.0 }, new[] { 1.1, 1, .6, .1 }));
-            t.Put(Make("cod", "鳕鱼", 300, 2.5, 3, 20, 3, 0, 1, 1, 12, 0, new[] { 0, 0, 0, 1.0 }, new[] { 1.6, 1.2, .8, .4 }));
-            t.Put(Make("rabbit", "兔", 70, 6, .8, 6, 1.5, .12, 600, 0, 20, 0, new[] { 1, .8, .03, 0 }, new[] { 1.6, 1.4, .7, .3 }, new EcoFood("grass")));
-            t.Put(Make("rat", "鼠", 12000, 8, .8, 5, .25, .03, 400, .005, 25, 0, new[] { .3, .4, 1, 0 }, new[] { 1.2, 1.2, 1, .6 },
+            t.Put(Make("grass", Tongue.S("草"), 3000, 17, 1, 20, 1, 0, 1, 0, 0, .05, new[] { 1, .8, 0, 0.0 }, new[] { 1.1, 1, .6, .1 }));
+            t.Put(Make("cod", Tongue.S("鳕鱼"), 300, 2.5, 3, 20, 3, 0, 1, 1, 12, 0, new[] { 0, 0, 0, 1.0 }, new[] { 1.6, 1.2, .8, .4 }));
+            t.Put(Make("rabbit", Tongue.S("兔"), 70, 6, .8, 6, 1.5, .12, 600, 0, 20, 0, new[] { 1, .8, .03, 0 }, new[] { 1.6, 1.4, .7, .3 }, new EcoFood("grass")));
+            t.Put(Make("rat", Tongue.S("鼠"), 12000, 8, .8, 5, .25, .03, 400, .005, 25, 0, new[] { .3, .4, 1, 0 }, new[] { 1.2, 1.2, 1, .6 },
                 new EcoFood("grain"), new EcoFood("landed_fish", .5)));
-            t.Put(Make("gull", "海鸥", 6000, 1.5, 6, 10, 1, .25, 1000, .0005, 40, 0, new[] { .2, .3, .6, 1 }, new[] { 2, 1.4, .4, .2 },
+            t.Put(Make("gull", Tongue.S("海鸥"), 6000, 1.5, 6, 10, 1, .25, 1000, .0005, 40, 0, new[] { .2, .3, .6, 1 }, new[] { 2, 1.4, .4, .2 },
                 new EcoFood("cod", .05), new EcoFood("landed_fish")));
-            t.Put(Make("wolf", "狼", 1.2, .9, 5, 14, 40, 2, 30, .05, 40, 0, new[] { 1, 1, .02, 0 }, new[] { 2.2, 1.4, .3, .1 }, new EcoFood("rabbit")));
-            t.Put(Lying("grain", "粮", 1));
-            t.Put(Lying("landed_fish", "堆着的鱼", 3));
+            t.Put(Make("wolf", Tongue.S("狼"), 1.2, .9, 5, 14, 40, 2, 30, .05, 40, 0, new[] { 1, 1, .02, 0 }, new[] { 2.2, 1.4, .3, .1 }, new EcoFood("rabbit")));
+            t.Put(Lying("grain", Tongue.S("粮"), 1));
+            t.Put(Lying("landed_fish", Tongue.S("堆着的鱼"), 3));
             return t;
         }
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -59,7 +60,7 @@ namespace GenerationGame.WorldLife
 
         public static object Goods(LifeTown town, object[] a)
         {
-            string id = Arg(a, 0) as string ?? throw new LuaSandbox.HostError("life.goods needs an id: life.goods{ id = \"fish\", name = \"鱼\", price = 2 }");
+            string id = Arg(a, 0) as string ?? throw new LuaSandbox.HostError(Tongue.S("life.goods needs an id: life.goods{ id = \"fish\", name = \"鱼\", price = 2 }"));
             if (town.Goods.Any(g => g.Id == id))
                 throw new LuaSandbox.HostError($"life.goods: \"{id}\" is written twice");
             double price = Arg(a, 2) == null ? 1 : Number(Arg(a, 2), $"life.goods \"{id}\": price");

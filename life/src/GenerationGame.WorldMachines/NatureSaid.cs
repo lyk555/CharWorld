@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldMachines
@@ -76,7 +77,7 @@ namespace GenerationGame.WorldMachines
                 n.Kinds.RemoveAll(k => k.Id == id && k.Own);
                 if (n.Kind(id) != null)
                     throw new FormatException($"kinds: \"{id}\" is there already");
-                n.Kinds.Add(new NatureKind { Id = id, Name = Word(o, "name", id), Level = "强弱", Own = true });
+                n.Kinds.Add(new NatureKind { Id = id, Name = Word(o, "name", id), Level = Tongue.S("强弱"), Own = true });
             }
             string Kind(JObject o, string key, bool end, string what)
             {
@@ -95,7 +96,7 @@ namespace GenerationGame.WorldMachines
                 {
                     Id = id, Kind = Kind(o, "gives", false, what), Stuff = Stuff(Word(o, "of"), what), Stands = 1 / Number(o, "watts", 5, .001, 1000), Level = Number(o, "level", 1, 0, 1e4), Watts = 20000, Own = true, When = When(o, what),
                 };
-                g.Name = Word(o, "name", "放着的" + n.Stuff(g.Stuff).Name);
+                g.Name = Word(o, "name", Tongue.F($"放着的{n.Stuff(g.Stuff).Name}"));
                 n.Gifts.RemoveAll(x => x.Id == id);
                 n.Gifts.Add(g);
             }
@@ -111,7 +112,7 @@ namespace GenerationGame.WorldMachines
                 };
                 l.Share = Number(o, "share", l.Gives == "lift" ? 5 : .6, 0, l.Gives == "lift" ? 1000 : 10);
                 l.GivesLevel = Number(o, "level", l.Gives == "turn" ? 30 : l.Gives == "push" ? 20 : l.Gives == "heat" ? 600 : 1, 0, 1e4);
-                l.Name = Word(o, "name", string.Join("、", l.Of.Select(x => n.Stuff(x).Name)) + "做的" + n.Kind(l.Takes).Name + "变" + n.Kind(l.Gives).Name);
+                l.Name = Word(o, "name", Tongue.F($"{string.Join(Tongue.S("、"), l.Of.Select(x => n.Stuff(x).Name))}做的{n.Kind(l.Takes).Name}变{n.Kind(l.Gives).Name}"));
                 string code = Word(o, "rule");
                 if (code.Length > 0)
                     l.ShareBy = rule?.Invoke(code) ?? throw new FormatException(what + ": rule cannot be run here");
@@ -129,7 +130,7 @@ namespace GenerationGame.WorldMachines
                 if (n.Stuff(gives) == null)
                     n.Stuffs.Add(new NatureStuff { Id = gives, Name = Word(o, "name", gives), Like = "iron", Strength = 40, Gives = 1200, Hours = 3, Density = 5000, Own = true });
                 n.Smelts.RemoveAll(s => s.Id == id);
-                n.Smelts.Add(new NatureSmelt { Id = id, Name = "烧出" + (n.Stuff(gives)?.Name ?? gives), Takes = takes, Heat = Number(o, "heat", 900, 20, 3000), Gives = gives, Share = Number(o, "share", .5, .001, 100), Shows = Number(o, "shows", .5, 0, 1), Own = true });
+                n.Smelts.Add(new NatureSmelt { Id = id, Name = Tongue.F($"烧出{(n.Stuff(gives)?.Name ?? gives)}"), Takes = takes, Heat = Number(o, "heat", 900, 20, 3000), Gives = gives, Share = Number(o, "share", .5, .001, 100), Shows = Number(o, "shows", .5, 0, 1), Own = true });
             }
             var ring = n.Ring();
             if (ring.Count > 0)

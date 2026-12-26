@@ -53,7 +53,7 @@ namespace CharWorld.Life
             var v = value.DeepClone();
             switch (what)
             {
-                case "gone": case "nothing": return Name(v);
+                case "gone": case "nothing": case "waits": return Name(v);
                 case "person": Named(v, "id"); break;
                 case "aboard":
                     Named(v, "id");

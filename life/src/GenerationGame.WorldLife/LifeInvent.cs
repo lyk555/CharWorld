@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -100,11 +101,11 @@ namespace GenerationGame.WorldLife
                     var g = Goods(idea.Of);
                     var row = g == null ? null : _town.Makes.FirstOrDefault(m => m.Makes == g.Id && m.OfTheWorld) ?? _town.Makes.FirstOrDefault(m => m.Makes == g.Id);
                     if (row == null)
-                        problem = "没有这样东西可照着做";
+                        problem = Tongue.S("没有这样东西可照着做");
                     else if (Skill(r, row.Id) >= .2)
-                        problem = "你已经会做" + g.Name + "了";
+                        problem = Tongue.F($"你已经会做{g.Name}了");
                     else if (s.Try != null)
-                        problem = "手上还在琢磨" + s.Try.What + "，得先放下";
+                        problem = Tongue.F($"手上还在琢磨{s.Try.What}，得先放下");
                     if (problem.Length > 0)
                         return false;
                     // One to take apart: theirs, or bought now from whoever sells it.
@@ -114,7 +115,7 @@ namespace GenerationGame.WorldLife
                         double price = seller == null ? 0 : PriceOf(seller.State.Person.Id, g.Id);
                         if (seller == null || price > s.Money)
                         {
-                            problem = seller == null ? "手上没有一件" + g.Name + "，镇上也买不着，没得照" : "买一件" + g.Name + "来照着做要 " + price.ToString("0.#") + " 文，钱不够";
+                            problem = seller == null ? Tongue.F($"手上没有一件{g.Name}，镇上也买不着，没得照") : Tongue.F($"买一件{g.Name}来照着做要 {price.ToString("0.#")} 文，钱不够");
                             return false;
                         }
                         Add(seller.State.Stock, g.Id, -1);
@@ -124,17 +125,17 @@ namespace GenerationGame.WorldLife
                     else if (Have(s.Stock, g.Id) >= 1)
                         Add(s.Stock, g.Id, -1);
                     string from = Crafts(who).Select(c => c.Craft).First();
-                    s.Try = new LifeTry { What = "照着做" + g.Name, Why = idea.Why, From = from, Craft = row.Id, Make = row, Copy = true, Days = Math.Max(2, 4 * row.Hard), Began = t };
-                    CraftNote(t, Name(who) + "拆了一件" + g.Name + "，想照着做一个");
+                    s.Try = new LifeTry { What = Tongue.F($"照着做{g.Name}"), Why = idea.Why, From = from, Craft = row.Id, Make = row, Copy = true, Days = Math.Max(2, 4 * row.Hard), Began = t };
+                    CraftNote(t, Tongue.F($"{Name(who)}拆了一件{g.Name}，想照着做一个"));
                     return true;
                 }
                 case "stop":
                     if (s.Try == null)
                     {
-                        problem = "没有在琢磨什么";
+                        problem = Tongue.S("没有在琢磨什么");
                         return false;
                     }
-                    GiveUp(r, t, "不琢磨了");
+                    GiveUp(r, t, Tongue.S("不琢磨了"));
                     return true;
                 case "take":
                 case "drop":
@@ -142,7 +143,7 @@ namespace GenerationGame.WorldLife
                     string craft = Meant(idea.Of);
                     if (Craft(craft) == null || Skill(r, craft) < .2)
                     {
-                        problem = "还不会" + (Craft(craft) != null ? CraftName(craft) : "这个");
+                        problem = Tongue.F($"还不会{(Craft(craft) != null ? CraftName(craft) : Tongue.S("这个"))}");
                         return false;
                     }
                     if (idea.Do == "take")
@@ -152,8 +153,8 @@ namespace GenerationGame.WorldLife
                         if (!s.Offers.Contains(Craft(craft).Makes) && TradeOf(who)?.Sells.Contains(Craft(craft).Makes) != true)
                             Offer(r, Craft(craft).Makes, true);
                         TradeChanged();
-                        string text = Name(who) + "往后靠" + CraftName(craft) + "过活了。";
-                        CraftNote(t, text.TrimEnd('。'));
+                        string text = Tongue.F($"{Name(who)}往后靠{CraftName(craft)}过活了。");
+                        CraftNote(t, Tongue.Bare(text));
                         Spread("craft", who, text, "", t, .4);
                         return true;
                     }
@@ -163,7 +164,7 @@ namespace GenerationGame.WorldLife
                     TradeChanged();
                     if (MakesOf(s.Person).Count == 0)
                         s.Living = false;
-                    CraftNote(t, Name(who) + "不再" + CraftName(craft) + "了");
+                    CraftNote(t, Tongue.F($"{Name(who)}不再{CraftName(craft)}了"));
                     return true;
                 }
                 case "sell":
@@ -172,7 +173,7 @@ namespace GenerationGame.WorldLife
                     string goods = Goods(idea.Of) != null ? idea.Of : Craft(idea.Of)?.Makes ?? "";
                     if (Goods(goods) == null || !CanDo(r, goods))
                     {
-                        problem = "不是自己做得出来的东西";
+                        problem = Tongue.S("不是自己做得出来的东西");
                         return false;
                     }
                     Offer(r, goods, idea.Do == "sell");
@@ -184,11 +185,11 @@ namespace GenerationGame.WorldLife
                     string craft = Meant(idea.Of);
                     if (Skill(r, craft) < .2)
                     {
-                        problem = "自己还不会，谈不上外不外传";
+                        problem = Tongue.S("自己还不会，谈不上外不外传");
                         return false;
                     }
                     KnowOf(r, craft, t).Hidden = idea.Do == "hide";
-                    CraftNote(t, Name(who) + (idea.Do == "hide" ? "打定主意，" + CraftName(craft) + "不外传" : "不再藏着" + CraftName(craft) + "的手艺了"));
+                    CraftNote(t, Name(who) + (idea.Do == "hide" ? Tongue.F($"打定主意，{CraftName(craft)}不外传") : Tongue.F($"不再藏着{CraftName(craft)}的手艺了")));
                     return true;
                 }
                 case "teach":
@@ -196,20 +197,20 @@ namespace GenerationGame.WorldLife
                     string craft = Meant(idea.Of);
                     if (Skill(r, craft) < .4 || !(Find(idea.Who) is Resident pupil) || pupil == r)
                     {
-                        problem = Skill(r, craft) < .4 ? "自己还没熟到能教人" : "没有这个人";
+                        problem = Skill(r, craft) < .4 ? Tongue.S("自己还没熟到能教人") : Tongue.S("没有这个人");
                         return false;
                     }
                     string both = idea.Who + "|" + craft;
                     if (!s.Teaches.Contains(both))
                     {
                         s.Teaches.Add(both);
-                        CraftNote(t, Name(who) + "答应晚上教" + Name(idea.Who) + CraftName(craft));
-                        Nudge(pupil, who, .1, "肯教我手艺");
+                        CraftNote(t, Tongue.F($"{Name(who)}答应晚上教{Name(idea.Who)}{CraftName(craft)}"));
+                        Nudge(pupil, who, .1, Tongue.S("肯教我手艺"));
                     }
                     return true;
                 }
             }
-            problem = "没有这一种";
+            problem = Tongue.S("没有这一种");
             return false;
         }
 
@@ -227,7 +228,7 @@ namespace GenerationGame.WorldLife
             if (r.State.Try == null && !string.IsNullOrWhiteSpace(idea.What) && !_ideas.Any(x => x.Who == who))
             {
                 Remember(r, "idea.short", "", "", -.1, t);
-                CraftNote(t, Name(who) + "想" + Phrase(idea.What) + "，眼下试不了：" + problem);
+                CraftNote(t, Tongue.F($"{Name(who)}想{Phrase(idea.What)}，眼下试不了：{problem}"));
             }
             return false;
         }
@@ -239,18 +240,18 @@ namespace GenerationGame.WorldLife
             string who = s.Person.Id;
             problem = "";
             if (string.IsNullOrWhiteSpace(idea.What))
-                problem = "没说清楚要琢磨什么";
+                problem = Tongue.S("没说清楚要琢磨什么");
             else if (s.Try != null)
-                problem = "手上还在琢磨" + s.Try.What + "，得先放下";
+                problem = Tongue.F($"手上还在琢磨{s.Try.What}，得先放下");
             else if (_ideas.Any(x => x.Who == who))
-                problem = "已经有一个念头了";
+                problem = Tongue.S("已经有一个念头了");
             if (problem.Length > 0)
                 return null;
             var mine = Crafts(who);
             string from = mine.Any(c => c.Craft == idea.From) ? idea.From : mine.FirstOrDefault(c => Craft(c.Craft)?.Makes == idea.From).Craft ?? mine.First().Craft;
             double skill = Skill(r, from);
             if (skill < .4)
-                problem = CraftName(from) + "才学了 " + Math.Round(skill * 10).ToString("0") + " 成，还没到自己能琢磨的时候" + (r == _player ? "：先拜个师傅，或者在旁边看人做，学一门" : "");
+                problem = Tongue.F($"{CraftName(from)}才学了 {Math.Round(skill * 10).ToString("0")} 成，还没到自己能琢磨的时候{(r == _player ? Tongue.S("：先拜个师傅，或者在旁边看人做，学一门") : "")}");
             var stuff = idea.Stuff.Where(g => Goods(g) != null).Distinct().ToList();
             foreach (string g in stuff)
             {
@@ -260,12 +261,12 @@ namespace GenerationGame.WorldLife
                     continue;
                 double price = PriceToGet(r, g);
                 if (double.IsInfinity(price))
-                    problem = "镇上眼下没处弄到" + Goods(g).Name;
+                    problem = Tongue.F($"镇上眼下没处弄到{Goods(g).Name}");
                 else if (price > s.Money)
-                    problem = Goods(g).Name + "买不起（一份 " + price.ToString("0.#") + " 文）";
+                    problem = Tongue.F($"{Goods(g).Name}买不起（一份 {price.ToString("0.#")} 文）");
             }
             if (problem.Length == 0 && idea.Heat > HottestFire + 1)
-                problem = "要 " + idea.Heat.ToString("0") + " 度的火，镇上最热的炉子只烧得到 " + HottestFire.ToString("0") + " 度";
+                problem = Tongue.F($"要 {idea.Heat.ToString("0")} 度的火，镇上最热的炉子只烧得到 {HottestFire.ToString("0")} 度");
             if (problem.Length > 0)
                 return null;
             return new LifeIdeaAsk { Who = who, What = Phrase(idea.What), Why = idea.Why ?? "", From = from, Of = Goods(idea.Of) != null ? idea.Of : Craft(idea.Of ?? "")?.Makes ?? "", Stuff = stuff, Heat = idea.Heat, Time = t };
@@ -274,7 +275,7 @@ namespace GenerationGame.WorldLife
         static string Phrase(string what)
         {
             what = what.Trim().TrimEnd('。', '！', '，', '.');
-            return what.Length > 80 ? what.Substring(0, 80) : what;
+            return Tongue.Cut(what, 80);
         }
 
         // What one of these costs to get now (infinity: not to be had): from a seller here, or a price the ship asks.
@@ -330,7 +331,7 @@ namespace GenerationGame.WorldLife
             if (!(Find(ask.Who) is Resident r))
                 return null;
             double t = Now;
-            string why = said == null ? "说不清是个什么东西" : !said.Can ? said.Why.Length > 0 ? said.Why : "这儿做不成" : "";
+            string why = said == null ? Tongue.S("说不清是个什么东西") : !said.Can ? said.Why.Length > 0 ? said.Why : Tongue.S("这儿做不成") : "";
             LifeTry made = null;
             if (why.Length == 0 && said.Join != null && Natural)
             {
@@ -341,20 +342,20 @@ namespace GenerationGame.WorldLife
                     LastIdea = (ask.Who, "");
                     return r.State.Try;
                 }
-                why = why.Length > 0 ? why : "手上还有没琢磨完的";
+                why = why.Length > 0 ? why : Tongue.S("手上还有没琢磨完的");
             }
             else if (why.Length == 0)
                 made = Recipe(r, said, ask, t, true, out why);
             if (made == null)
             {
                 Remember(r, "idea.no", "", "", -.1, t);
-                CraftNote(t, Name(ask.Who) + "想" + ask.What + "，琢磨来琢磨去做不成：" + why);
+                CraftNote(t, Tongue.F($"{Name(ask.Who)}想{ask.What}，琢磨来琢磨去做不成：{why}"));
                 LastIdea = (ask.Who, why);
                 return null;
             }
             LastIdea = (ask.Who, "");
             r.State.Try = made;
-            CraftNote(t, Name(ask.Who) + "开始琢磨" + made.What + (ask.Why.Length > 0 ? "（" + ask.Why.TrimEnd('。') + "）" : ""));
+            CraftNote(t, Tongue.F($"{Name(ask.Who)}开始琢磨{made.What}{(ask.Why.Length > 0 ? Tongue.F($"（{Tongue.Bare(ask.Why)}）") : "")}"));
             return made;
         }
 
@@ -398,7 +399,7 @@ namespace GenerationGame.WorldLife
                 var old = (r != null ? MakesOf(r.State.Person).FirstOrDefault(m => m.Makes == id) : null) ?? _town.Makes.Where(m => m.Makes == id).OrderByDescending(m => m.PerHour).FirstOrDefault();
                 if (old == null)
                 {
-                    why = "没人会做" + Goods(id).Name + "，谈不上改良";
+                    why = Tongue.F($"没人会做{Goods(id).Name}，谈不上改良");
                     return null;
                 }
                 double hour = said.PerHour > 0 ? Hold("per_hour", said.PerHour, old.PerHour * Step) : old.PerHour;
@@ -415,13 +416,13 @@ namespace GenerationGame.WorldLife
                 bool gains = hour > old.PerHour * 1.01 || old.Uses.Any(u => uses.TryGetValue(u.Key, out double v) && v < u.Value * .99) || fire < old.Heat - 1;
                 if (!gains)
                 {
-                    why = "和现在的做法比，没有哪样更好";
+                    why = Tongue.S("和现在的做法比，没有哪样更好");
                     return null;
                 }
                 string craft = NewCraft(old.Id);
                 return new LifeTry
                 {
-                    What = said.Name.Length > 0 ? said.Name : ask?.What ?? "一种更好的做法", Why = ask?.Why ?? "", From = from, Craft = craft, Began = t, Days = held ? Math.Max(3, Math.Min(40, said.Days)) : said.Days,
+                    What = said.Name.Length > 0 ? said.Name : ask?.What ?? Tongue.S("一种更好的做法"), Why = ask?.Why ?? "", From = from, Craft = craft, Began = t, Days = held ? Math.Max(3, Math.Min(40, said.Days)) : said.Days,
                     Make = new LifeMake
                     {
                         Id = craft, Name = said.Name, Makes = id, PerHour = Math.Round(hour, 3), Uses = uses, Needs = needs.Count > 0 ? needs : old.Needs.ToList(), Heat = fire, At = at.Length > 0 ? at : old.At, Hard = said.Hard,
@@ -470,7 +471,7 @@ namespace GenerationGame.WorldLife
             does.Lasts = Math.Min(does.Lasts, 2000);
             if (!does.Any)
             {
-                why = "做出来也没什么用处";
+                why = Tongue.S("做出来也没什么用处");
                 return null;
             }
             // How many an hour: of what is eaten, no more meals an hour than a step past the best; of anything else, what one hand can.
@@ -484,7 +485,7 @@ namespace GenerationGame.WorldLife
             if (held)
                 price = Math.Max(cost * .9, Math.Min(cost * 2.2, price));
             double keeps = does.Food > 0 && said.Keeps > 0 ? Hold("keeps_days", said.Keeps, _town.Goods.Where(g => g.Food).Select(g => g.Keeps).DefaultIfEmpty(3).Max() * Step) : 0;
-            string name = said.Name.Length > 0 ? said.Name : ask?.What ?? "新东西";
+            string name = said.Name.Length > 0 ? said.Name : ask?.What ?? Tongue.S("新东西");
             string goods = NewGoods(said.Like);
             return new LifeTry
             {
@@ -494,7 +495,7 @@ namespace GenerationGame.WorldLife
                     Id = goods, Name = name, Price = Math.Max(.1, Math.Round(price * 10) / 10), Food = does.Food > 0, Does = does, Like = said.Like, Looks = said.Looks, Made = said.Made, Keeps = keeps,
                     Wet = said.Wet == "ruins" ? "ruins" : "", OfTheWorld = true, By = by, Since = t,
                 },
-                Make = new LifeMake { Id = goods, Name = "做" + name, Makes = goods, PerHour = Math.Round(an, 3), Uses = uses, Needs = needs, Heat = heat, At = at, Hard = said.Hard, OfTheWorld = true, By = by, Since = t },
+                Make = new LifeMake { Id = goods, Name = Tongue.F($"做{name}"), Makes = goods, PerHour = Math.Round(an, 3), Uses = uses, Needs = needs, Heat = heat, At = at, Hard = said.Hard, OfTheWorld = true, By = by, Since = t },
             };
         }
 
@@ -626,7 +627,7 @@ namespace GenerationGame.WorldLife
                 double lots = Math.Max(1, Math.Min(5, Math.Round(x.Make.PerHour)));
                 string missing = x.Make.Uses.Where(u => HaveFor(s.Stock, u.Key) + 1e-9 < u.Value * lots && (double.IsInfinity(PriceToGet(r, u.Key)) || PriceToGet(r, u.Key) * u.Value * lots > s.Money)).Select(u => Goods(u.Key)?.Name ?? u.Key).FirstOrDefault() ?? "";
                 if (missing.Length > 0)
-                    x.Lacks = "缺" + missing;
+                    x.Lacks = Tongue.F($"缺{missing}");
                 else
                 {
                     x.Lacks = "";
@@ -652,7 +653,7 @@ namespace GenerationGame.WorldLife
             // Long at it with nothing to show, or long kept from it: let go.
             double most = 2.5 * x.Days * Math.Max(.5, x.Make.Hard) / (.4 + .6 * Skill(r, x.From));
             if (x.Tried > most || (t - x.Began) / Day > 2 * most + 20)
-                GiveUp(r, t, x.Lacks.Length > 0 ? x.Lacks + "，拖了些日子，放下了" : "试了 " + x.Tried + " 回没成，放下了");
+                GiveUp(r, t, x.Lacks.Length > 0 ? Tongue.F($"{x.Lacks}，拖了些日子，放下了") : Tongue.F($"试了 {x.Tried} 回没成，放下了"));
         }
 
         void GiveUp(Resident r, double t, string how)
@@ -661,9 +662,9 @@ namespace GenerationGame.WorldLife
             r.State.Try = null;
             r.State.Mood = Math.Max(-1, r.State.Mood - .15);
             Remember(r, "try.gaveup", "", "", -.2, t);
-            CraftNote(t, Name(r.State.Person.Id) + "琢磨" + x.What + "：" + how);
+            CraftNote(t, Tongue.F($"{Name(r.State.Person.Id)}琢磨{x.What}：{how}"));
             if (r == _player)
-                PlayerCraftNote("琢磨" + x.What + "：" + how, t);
+                PlayerCraftNote(Tongue.F($"琢磨{x.What}：{how}"), t);
             LastTries.Add((r.State.Person.Id, x.What, false, how));
         }
 
@@ -688,14 +689,14 @@ namespace GenerationGame.WorldLife
             know.Peak = Math.Max(know.Peak, know.Skill);
             TakeUp(r, row.Id);
             Add(s.Stock, row.Makes, 1);
-            string days = x.Tried <= 1 ? "一试就成" : "琢磨了 " + Math.Max(1, Math.Round((t - x.Began) / Day)).ToString("0") + " 天";
-            string text = x.Copy ? name + "照着做，也做出" + goods.Name + "来了" : x.Goods != null ? name + days + "，做出了" + goods.Name + (goods.Looks.Length > 0 ? "：" + goods.Looks.TrimEnd('。') : "") : name + days + "，" + x.What + "：做" + goods.Name + "比原来强了";
+            string days = x.Tried <= 1 ? Tongue.S("一试就成") : Tongue.F($"琢磨了 {Math.Max(1, Math.Round((t - x.Began) / Day)).ToString("0")} 天");
+            string text = x.Copy ? Tongue.F($"{name}照着做，也做出{goods.Name}来了") : x.Goods != null ? Tongue.F($"{name}{days}，做出了{goods.Name}{(goods.Looks.Length > 0 ? Tongue.F($"：{Tongue.Bare(goods.Looks)}") : "")}") : Tongue.F($"{name}{days}，{x.What}：做{goods.Name}比原来强了");
             if (r == _player)
                 PlayerCraftNote(text, t);
-            CraftNote(t, text + (x.Goods != null ? "（" + goods.Does.Words(UseName) + "）" : ""));
+            CraftNote(t, text + (x.Goods != null ? Tongue.F($"（{goods.Does.Words(UseName)}）") : ""));
             if (x.Copy && _lost.Remove(row.Id))
-                CraftNote(t, "失传过的" + CraftName(row.Id) + "又有人会了");
-            SpreadCraft(who, text + "。", goods.Id, x.Copy ? .35 : .7, t);
+                CraftNote(t, Tongue.F($"失传过的{CraftName(row.Id)}又有人会了"));
+            SpreadCraft(who, Tongue.F($"{text}。"), goods.Id, x.Copy ? .35 : .7, t);
             s.Mood = Math.Min(1, s.Mood + .5);
             Remember(r, "try.done", "", "", .6, t);
             LastTries.Add((who, x.What, true, text));
@@ -749,7 +750,7 @@ namespace GenerationGame.WorldLife
             if (!same && !touches)
                 return;
             h.State.Mood = Math.Max(-1, h.State.Mood - (same ? .25 : .1));
-            React(h.State.Person.Id, "你听说" + n.Text + (same ? "你也是靠做" + g?.Name + "过活的。" : "这要抢你的生意。"), n.A, h.State.Place, t);
+            React(h.State.Person.Id, Tongue.F($"你听说{n.Text}{(same ? Tongue.F($"你也是靠做{g?.Name}过活的。") : Tongue.S("这要抢你的生意。"))}"), n.A, h.State.Place, t);
         }
 
         // ── the god ──
@@ -779,9 +780,9 @@ namespace GenerationGame.WorldLife
                     Add(r.State.Stock, x.Goods.Id, 1);
                     Offer(r, x.Goods.Id, true);
                 }
-                SpreadCraft(who, Name(who) + "会" + (x.Goods != null ? "做" + x.Goods.Name : x.What) + "了。", x.Make.Makes, .6, t);
+                SpreadCraft(who, Tongue.F($"{Name(who)}会{(x.Goods != null ? Tongue.F($"做{x.Goods.Name}") : x.What)}了。"), x.Make.Makes, .6, t);
             }
-            CraftNote(t, "上帝放进来一种做法：" + x.What + (r != null ? "，" + Name(who) + "会" : ""));
+            CraftNote(t, Tongue.F($"上帝放进来一种做法：{x.What}{(r != null ? Tongue.F($"，{Name(who)}会") : "")}"));
             Invented?.Invoke(x.Goods ?? Goods(x.Make.Makes), x.Make);
             return x.Craft;
         }
@@ -814,26 +815,26 @@ namespace GenerationGame.WorldLife
                                 lost[parts[1]] = (lost.TryGetValue(parts[1], out double n) ? n : 0) + kv.Value;
                         }
                 foreach (var kv in lost.Where(kv => kv.Value >= 1))
-                    list.Add("这几天" + (kind == "off" ? "放坏了 " : "淋雨废了 ") + kv.Value.ToString("0") + " 份" + UseName(kv.Key));
+                    list.Add(Tongue.F($"这几天{(kind == "off" ? Tongue.S("放坏了 ") : Tongue.S("淋雨废了 "))}{kv.Value.ToString("0")} 份{UseName(kv.Key)}"));
             }
             if (Sick(r, Now))
-                list.Add("病着");
+                list.Add(Tongue.S("病着"));
             else if (s.Cold > .5)
-                list.Add("屋里冷，冻得睡不好");
+                list.Add(Tongue.S("屋里冷，冻得睡不好"));
             foreach (var x in _town.Things)
                 if (x.Used(id) && _things.TryGetValue(x.Id, out var now))
-                    list.Add(x.Name + "坏了，" + (now.State == "mending" ? "还在修" : MenderOf(x) == null ? "镇上没人会修" : "还没修"));
+                    list.Add(Tongue.F($"{x.Name}坏了，{(now.State == "mending" ? Tongue.S("还在修") : MenderOf(x) == null ? Tongue.S("镇上没人会修") : Tongue.S("还没修"))}"));
             foreach (var m in MakesOf(p))
             {
                 string lacks = Lacks(r, m, _town.Place(p.Work));
                 if (lacks.Length > 0)
-                    list.Add(CraftName(m.Id) + "：" + lacks);
+                    list.Add(Tongue.F($"{CraftName(m.Id)}：{lacks}"));
                 foreach (string use in m.Uses.Keys)
                     if (HaveFor(s.Stock, use) < m.Uses[use] * m.PerHour)
-                        list.Add(UseName(use) + "快用完了，做不成" + UseName(m.Makes));
+                        list.Add(Tongue.F($"{UseName(use)}快用完了，做不成{UseName(m.Makes)}"));
             }
             if (s.Try != null && s.Try.Lacks.Length > 0)
-                list.Add("琢磨" + s.Try.What + "卡住了：" + s.Try.Lacks);
+                list.Add(Tongue.F($"琢磨{s.Try.What}卡住了：{s.Try.Lacks}"));
             return list;
         }
 
@@ -846,27 +847,27 @@ namespace GenerationGame.WorldLife
             if (!Trading || !(Find(id) is Resident r))
                 return null;
             var s = r.State;
-            string Tenths(double v) => v >= .995 ? "熟手" : Math.Max(1, Math.Round(v * 10)).ToString("0") + " 成";
+            string Tenths(double v) => v >= .995 ? Tongue.S("熟手") : Tongue.F($"{Math.Max(1, Math.Round(v * 10)).ToString("0")} 成");
             var text = new System.Text.StringBuilder();
-            text.Append("他会的手艺（id）：").Append(string.Join("；", Crafts(id).Take(6).Select(c => CraftName(c.Craft) + "（" + c.Craft + "）" + Tenths(c.Skill) + (Hides(id, c.Craft) ? "，藏着不外传" : "")))).Append('\n');
+            text.Append(Tongue.F($"他会的手艺（id）：{string.Join(Tongue.S("；"), Crafts(id).Take(6).Select(c => Tongue.F($"{CraftName(c.Craft)}（{c.Craft}）{Tenths(c.Skill)}{(Hides(id, c.Craft) ? Tongue.S("，藏着不外传") : "")}")))}\n"));
             string own = OwnWords(id);
             if (own.Length > 0)
-                text.Append("自己有的家什、衣物：").Append(own).Append('\n');
+                text.Append(Tongue.F($"自己有的家什、衣物：{own}\n"));
             var troubles = TroublesOf(id);
             if (troubles.Count > 0)
-                text.Append("他这阵子碰上的难处：").Append(string.Join("；", troubles.Take(5))).Append('\n');
+                text.Append(Tongue.F($"他这阵子碰上的难处：{string.Join(Tongue.S("；"), troubles.Take(5))}\n"));
             double mine = new[] { p(s.Person.Work), p(HomeOf(s.Person)) }.Max();
             double p(string place) => place.Length > 0 ? HeatAt(_town.Place(place)) : 0;
-            text.Append("他用得上的火最热 ").Append(mine.ToString("0")).Append(" 度，镇上最热的 ").Append(HottestFire.ToString("0")).Append(" 度\n");
+            text.Append(Tongue.F($"他用得上的火最热 {mine.ToString("0")} 度，镇上最热的 {HottestFire.ToString("0")} 度\n"));
             if (s.Try != null)
-                text.Append("他正琢磨着：").Append(s.Try.What).Append("，试了 ").Append(s.Try.Tried).Append(" 回，还没成").Append(s.Try.Lacks.Length > 0 ? "，" + s.Try.Lacks : "").Append('\n');
+                text.Append(Tongue.F($"他正琢磨着：{s.Try.What}，试了 {s.Try.Tried} 回，还没成{(s.Try.Lacks.Length > 0 ? Tongue.F($"，{s.Try.Lacks}") : "")}\n"));
             if (s.Offers.Count > 0)
-                text.Append("他自己做了在卖的：").Append(string.Join("、", s.Offers.Select(g => UseName(g) + "（" + g + "）手上 " + Math.Floor(Have(s.Stock, g)).ToString("0")))).Append('\n');
+                text.Append(Tongue.F($"他自己做了在卖的：{string.Join(Tongue.S("、"), s.Offers.Select(g => Tongue.F($"{UseName(g)}（{g}）手上 {Math.Floor(Have(s.Stock, g)).ToString("0")}")))}\n"));
             text.Append(NatureWordsOf(id));
             // New things here that others make and he does not.
             var others = _madeGoods.Where(g => !CanDo(r, g.Id) && KnowsOf(r, g, null)).ToList();
             if (others.Count > 0)
-                text.Append("镇上新有的东西（别人会做，他不会）：").Append(string.Join("；", others.Skip(Math.Max(0, others.Count - 5)).Select(g => g.Name + "（" + g.Id + "），" + g.Does.Words(UseName)))).Append('\n');
+                text.Append(Tongue.F($"镇上新有的东西（别人会做，他不会）：{string.Join(Tongue.S("；"), others.Skip(Math.Max(0, others.Count - 5)).Select(g => Tongue.F($"{g.Name}（{g.Id}），{g.Does.Words(UseName)}")))}\n"));
             return text.ToString();
         }
 
@@ -875,19 +876,17 @@ namespace GenerationGame.WorldLife
         {
             var text = new System.Text.StringBuilder();
             string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            text.Append("镇上有的货（id 名字，价）：");
-            text.Append(string.Join("；", _town.Goods.Select(g => g.Id + " " + g.Name + "，" + N(g.Price) + " 文" + (g.Food ? "，吃的" : "") + (g.Fuel ? "，烧的" : "") + (g.Keeps > 0 ? "，放 " + N(g.Keeps) + " 天" : "")
-                + (g.Does != null && g.Does.Any ? "，" + g.Does.Words(UseName) : "")))).Append('\n');
-            text.Append("镇上的做法（id 名字：做什么、一小时几个、用料）：");
-            text.Append(string.Join("；", _town.Makes.GroupBy(m => m.Id).Select(g => Craft(g.Key)).Select(m => m.Id + " " + CraftName(m.Id) + "：" + UseName(m.Makes) + "，一小时 " + N(m.PerHour)
-                + (m.Uses.Count > 0 ? "，每个用" + string.Join("、", m.Uses.Select(u => UseName(u.Key) + "（" + u.Key + "）" + N(u.Value))) : "") + (m.Heat > 0 ? "，要 " + N(m.Heat) + " 度的火" : "") + (m.Needs.Count > 0 ? "，要" + string.Join("、", m.Needs.Select(UseName)) : "")))).Append('\n');
+            text.Append(Tongue.S("镇上有的货（id 名字，价）："));
+            text.Append(string.Join(Tongue.S("；"), _town.Goods.Select(g => Tongue.F($"{g.Id} {g.Name}，{N(g.Price)} 文{(g.Food ? Tongue.S("，吃的") : "")}{(g.Fuel ? Tongue.S("，烧的") : "")}{(g.Keeps > 0 ? Tongue.F($"，放 {N(g.Keeps)} 天") : "")}{(g.Does != null && g.Does.Any ? Tongue.F($"，{g.Does.Words(UseName)}") : "")}")))).Append('\n');
+            text.Append(Tongue.S("镇上的做法（id 名字：做什么、一小时几个、用料）："));
+            text.Append(string.Join(Tongue.S("；"), _town.Makes.GroupBy(m => m.Id).Select(g => Craft(g.Key)).Select(m => Tongue.F($"{m.Id} {CraftName(m.Id)}：{UseName(m.Makes)}，一小时 {N(m.PerHour)}{(m.Uses.Count > 0 ? Tongue.F($"，每个用{string.Join(Tongue.S("、"), m.Uses.Select(u => Tongue.F($"{UseName(u.Key)}（{u.Key}）{N(u.Value)}")))}") : "")}{(m.Heat > 0 ? Tongue.F($"，要 {N(m.Heat)} 度的火") : "")}{(m.Needs.Count > 0 ? Tongue.F($"，要{string.Join(Tongue.S("、"), m.Needs.Select(UseName))}") : "")}")))).Append('\n');
             var things = _town.Things.Where(x => x.Machine == null || !x.OfTheWorld).Select(x => x.Kind).Distinct().ToList();
             if (things.Count > 0)
-                text.Append("干活用的东西（种类）：").Append(string.Join("、", things)).Append('\n');
-            text.Append("各处的火最热几度：").Append(string.Join("、", _town.Places.Where(x => x.Kind != "home" && HeatAt(x) > 0).Select(x => (x.Name.Length > 0 ? x.Name : x.Id) + " " + HeatAt(x).ToString("0")))).Append("；有炉灶的人家 700\n");
+                text.Append(Tongue.F($"干活用的东西（种类）：{string.Join(Tongue.S("、"), things)}\n"));
+            text.Append(Tongue.F($"各处的火最热几度：{string.Join(Tongue.S("、"), _town.Places.Where(x => x.Kind != "home" && HeatAt(x) > 0).Select(x => (x.Name.Length > 0 ? x.Name : x.Id) + " " + HeatAt(x).ToString("0")))}；有炉灶的人家 700\n"));
             var keeps = _town.Goods.Where(g => g.Keeps > 0).ToList();
             if (_vehicles.Count > 0)
-                text.Append("镇上有的车船（种类）：").Append(string.Join("、", _vehicles.Select(v => v.Thing.Kind).Distinct().Select(k => k + " " + (VehicleKind(k)?.Name ?? k)))).Append('\n');
+                text.Append(Tongue.F($"镇上有的车船（种类）：{string.Join(Tongue.S("、"), _vehicles.Select(v => v.Thing.Kind).Distinct().Select(k => k + " " + (VehicleKind(k)?.Name ?? k)))}\n"));
             return text.ToString();
         }
     }

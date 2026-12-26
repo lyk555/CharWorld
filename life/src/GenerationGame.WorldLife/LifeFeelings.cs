@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -164,8 +165,8 @@ namespace GenerationGame.WorldLife
             talk.Notable = true;
             foreach (var (x, other) in new[] { (a, talk.B), (b, talk.A) })
             {
-                Nudge(x, other, -.06, "不欢而散");
-                Sour(x, other, .5 + 1.5 * x.State.Person.Trait("temper"), "不欢而散", t);
+                Nudge(x, other, -.06, Tongue.S("不欢而散"));
+                Sour(x, other, .5 + 1.5 * x.State.Person.Trait("temper"), Tongue.S("不欢而散"), t);
                 x.State.Mood = Math.Max(-1, x.State.Mood - .15);
                 Remember(x, "soured", other, talk.Place, -.3, t);
             }

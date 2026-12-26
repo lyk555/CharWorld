@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GenerationGame.LifeAgent;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using GenerationGame.WorldMind;
 using Newtonsoft.Json;
@@ -120,12 +121,9 @@ namespace CharWorld.Life
         string News()
         {
             if (World == null)
-                return "（这个世界现在：没有人住，也没有时间在走。）";
-            string at = _stood == null ? "" : $"玩家站在（{R(_stood[0])}, {R(_stood[1])}, {R(_stood[2])}）{(PlaceAt(_stood) is string p && p.Length > 0 ? "，" + (_town.Place(p).Name.Length > 0 ? _town.Place(p).Name : p) : "")}。";
-            string text = $"（这个世界现在：{Built.Buildings.Count} 栋有名字的房子，有 {World.People.Count()} 个人，第 {LifeWorld.DayOf(World.Now) + 1} 天 {LifeLog.Clock(World.Now)}。{at}" +
-                          (World.RulesStopped.Any() ? "自己订的规矩里，出了错、停着的：" + string.Join("；", World.RulesStopped) + "。" : "") +
-                          (double.IsNaN(_yearsDone) ? "" : $"一口气过的那几年还在过，过了 {_yearsDone * 100:0}%。") +
-                          (_yearsNews.Length > 0 ? "一口气过的那几年过完了，镇上的事：\n" + _yearsNews + "\n" : "") + "）";
+                return Tongue.S("（这个世界现在：没有人住，也没有时间在走。）");
+            string at = _stood == null ? "" : Tongue.F($"玩家站在（{R(_stood[0])}, {R(_stood[1])}, {R(_stood[2])}）{(PlaceAt(_stood) is string p && p.Length > 0 ? Tongue.F($"，{(_town.Place(p).Name.Length > 0 ? _town.Place(p).Name : p)}") : "")}。");
+            string text = Tongue.F($"（这个世界现在：{Built.Buildings.Count} 栋有名字的房子，有 {World.People.Count()} 个人，第 {LifeWorld.DayOf(World.Now) + 1} 天 {LifeLog.Clock(World.Now)}。{at}{(World.RulesStopped.Any() ? Tongue.F($"自己订的规矩里，出了错、停着的：{string.Join(Tongue.S("；"), World.RulesStopped)}。") : "")}{(double.IsNaN(_yearsDone) ? "" : Tongue.F($"一口气过的那几年还在过，过了 {_yearsDone * 100:0}%。"))}{(_yearsNews.Length > 0 ? Tongue.F($"一口气过的那几年过完了，镇上的事：\n{_yearsNews}\n") : "")}）");
             _yearsNews = "";
             return text;
         }
@@ -381,7 +379,7 @@ namespace CharWorld.Life
                 if (File.Exists(Path.Combine(StateFolder, name)))
                     File.Copy(Path.Combine(StateFolder, name), Path.Combine(before, name), true);
             var snapshot = World.Snapshot();
-            bool minds = _ahead != null;
+            bool minds = _ahead != null, worded = Worded;
             string state = minds ? _ahead.ShownMinds.State() : _minds;
             if (minds)
                 Minds(false);
@@ -395,6 +393,7 @@ namespace CharWorld.Life
                 try
                 {
                     var bare = snapshot.Bare();
+                    bare.Worded = worded;
                     if (model != null)
                     {
                         var town = MindTown.LoadState(bare, new StringReader(state), new ModelMind(model), _thoughts, new MindOptions());
@@ -421,7 +420,7 @@ namespace CharWorld.Life
                 {
                     _yearsDone = double.NaN;
                     if (made == null)
-                        _yearsNews = "那几年没有过成（" + problem + "），世界还是原来的时候。";
+                        _yearsNews = Tongue.F($"那几年没有过成（{problem}），世界还是原来的时候。");
                     else
                     {
                         var hadCells = World.HadCells;
@@ -445,7 +444,7 @@ namespace CharWorld.Life
                         for (int y = year; y <= made.YearOf(made.Now); ++y)
                             text.AppendLine(LifeAnnals.Chapter(made, y));
                         string all = text.ToString().Trim();
-                        _yearsNews = all.Length <= 6000 ? all : all.Substring(0, 6000) + "\n……（world.lives(哪一年) 看其余的）";
+                        _yearsNews = all.Length <= 6000 ? all : Tongue.F($"{all.Substring(0, 6000)}\n……（world.lives(哪一年) 看其余的）");
                         _was = false;
                         Keep(false);
                     }

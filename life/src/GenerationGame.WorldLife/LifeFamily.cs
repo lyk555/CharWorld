@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -34,6 +35,9 @@ namespace GenerationGame.WorldLife
         public IEnumerable<string> ChildrenOf(string id, bool living = true) => !Aging ? Enumerable.Empty<string>()
             : _people.Where(x => (!living || !x.Gone) && (x.State.Mother == id || x.State.Father == id)).OrderBy(x => x.State.Born).Select(x => x.State.Person.Id);
 
+        // A parent's parent.
+        bool BloodUp(string id, string other) => _byId.TryGetValue(id, out var x) && new[] { x.State.Mother, x.State.Father }.Any(p => p.Length > 0 && _byId.TryGetValue(p, out var up) && (up.State.Mother == other || up.State.Father == other));
+
         /// <summary>What another is to someone, in a word (爹, 娘, 儿子, 女儿, 丈夫, 妻子, 兄弟, 姐妹, 孙子…); "" nothing by blood or marriage.</summary>
         public string KinWord(string id, string other)
         {
@@ -43,21 +47,21 @@ namespace GenerationGame.WorldLife
             var a = x.State;
             var b = y.State;
             if (a.Spouse == other)
-                return she ? "妻子" : "丈夫";
+                return she ? Tongue.S("妻子") : Tongue.S("丈夫");
             if (a.Mother == other)
-                return "娘";
+                return Tongue.S("娘");
             if (a.Father == other)
-                return "爹";
+                return Tongue.S("爹");
             if (b.Mother == id || b.Father == id)
-                return she ? "女儿" : "儿子";
+                return she ? Tongue.S("女儿") : Tongue.S("儿子");
             if (a.Mother.Length > 0 && a.Mother == b.Mother || a.Father.Length > 0 && a.Father == b.Father)
-                return she ? "姐妹" : "兄弟";
+                return she ? Tongue.S("姐妹") : Tongue.S("兄弟");
             foreach (string p in new[] { a.Mother, a.Father })
                 if (p.Length > 0 && _byId.TryGetValue(p, out var up) && (up.State.Mother == other || up.State.Father == other))
-                    return she ? "奶奶辈" : "爷爷辈";
+                    return she ? Tongue.S("奶奶辈") : Tongue.S("爷爷辈");
             foreach (string p in new[] { b.Mother, b.Father })
                 if (p.Length > 0 && _byId.TryGetValue(p, out var up) && (up.State.Mother == id || up.State.Father == id))
-                    return she ? "孙女" : "孙子";
+                    return she ? Tongue.S("孙女") : Tongue.S("孙子");
             return "";
         }
 
@@ -96,8 +100,8 @@ namespace GenerationGame.WorldLife
                     continue;
                 s.Due = t + .75 * year * Day * (.96 + .06 * Hash(her.Index, DayOf(t), 1, 320));
                 s.DueBy = s.Spouse;
-                LifeNote(t, Name(s.Person.Id) + "有了身孕");
-                React(s.Person.Id, "你有了身孕。", s.Spouse, s.Place, t);
+                LifeNote(t, Tongue.F($"{Name(s.Person.Id)}有了身孕"));
+                React(s.Person.Id, Tongue.S("你有了身孕。"), s.Spouse, s.Place, t);
             }
         }
 
@@ -121,7 +125,7 @@ namespace GenerationGame.WorldLife
                     s.Money -= price;
                     midwife.State.Money += price;
                 }
-                Nudge(her, midwife.State.Person.Id, .08, "给我接过生");
+                Nudge(her, midwife.State.Person.Id, .08, Tongue.S("给我接过生"));
                 Learn(midwife, HealCraft, 6, t);
             }
             var childbed = Illness("childbed");
@@ -131,9 +135,9 @@ namespace GenerationGame.WorldLife
             if (Hash(her.Index, n, 1, 321) < risk * 1.2)
             {
                 s.Mood = Math.Max(-1, s.Mood - .7);
-                Chronicled("died", mother, "", Name(mother) + "的孩子没能活着生下来" + (midwife == null ? "，镇上没人会接生" : "") + "。", t);
-                Announce("death", mother, Name(mother) + "的孩子没能活下来。", p.Home, t, .7);
-                React(mother, "你的孩子没能活着生下来。", father, p.Home, t);
+                Chronicled("died", mother, "", Tongue.F($"{Name(mother)}的孩子没能活着生下来{(midwife == null ? Tongue.S("，镇上没人会接生") : "")}。"), t);
+                Announce("death", mother, Tongue.F($"{Name(mother)}的孩子没能活下来。"), p.Home, t, .7);
+                React(mother, Tongue.S("你的孩子没能活着生下来。"), father, p.Home, t);
                 return;
             }
             string sex = Hash(her.Index, n, 2, 321) < .51 ? "m" : "f";
@@ -175,16 +179,16 @@ namespace GenerationGame.WorldLife
                 c.Bonds[x.State.Person.Id] = new LifeBond { Close = close, Base = close * .8, Why = why };
                 x.State.Bonds[id] = new LifeBond { Close = back, Base = back * .8, Why = whyBack };
             }
-            Tied(her, .85, sex == "f" ? "母女" : "母子", .9, sex == "f" ? "母女" : "母子");
-            Tied(him, .75, sex == "f" ? "父女" : "父子", .8, sex == "f" ? "父女" : "父子");
+            Tied(her, .85, sex == "f" ? Tongue.S("母女") : Tongue.S("母子"), .9, sex == "f" ? Tongue.S("母女") : Tongue.S("母子"));
+            Tied(him, .75, sex == "f" ? Tongue.S("父女") : Tongue.S("父子"), .8, sex == "f" ? Tongue.S("父女") : Tongue.S("父子"));
             foreach (var x in _people.Where(x => !x.Gone && x != r && x != her && x != him && Blood(id, x.State.Person.Id)).ToList())
-                Tied(x, .5, KinWord(id, x.State.Person.Id) is string w && w.EndsWith("辈") ? "祖孙" : "亲戚", .5, "亲戚");
+                Tied(x, .5, BloodUp(id, x.State.Person.Id) ? Tongue.S("祖孙") : Tongue.S("亲戚"), .5, Tongue.S("亲戚"));
             TradeChanged();
             Begin(r, t);
             s.Mood = Math.Min(1, s.Mood + .5);
             if (him != null)
                 him.State.Mood = Math.Min(1, him.State.Mood + .5);
-            string text = Name(mother) + (him != null ? "和" + Name(father) : "") + "得了个" + (sex == "f" ? "女儿" : "儿子") + "，叫" + child.Name + "。";
+            string text = Tongue.F($"{Name(mother)}{(him != null ? Tongue.F($"和{Name(father)}") : "")}得了个{(sex == "f" ? Tongue.S("女儿") : Tongue.S("儿子"))}，叫{child.Name}。");
             Chronicled("born", id, mother, text, t);
             Announce("born", mother, text, p.Home, t, .8);
             React(mother, text, id, p.Home, t);
@@ -216,6 +220,8 @@ namespace GenerationGame.WorldLife
             if (p.Family.Length > 0)
                 return p.Family;
             string name = p.Name;
+            if (Tongue.English && Names.Family(name) is string family)
+                return family;
             if (name.Length < 2 || !Han(name[0]))
                 return "";
             // (阿福, 石头, 秀英: what they are called, not a family.)
@@ -234,6 +240,18 @@ namespace GenerationGame.WorldLife
             for (int i = 0; i < given.Count; ++i)
                 if (given[(int)(Hash(n, 0, 0, 324) * given.Count + i) % given.Count] is string name && !used.Contains(name))
                     return name;
+            if (Tongue.English)
+            {
+                // (By their family's name; all of these taken, with a second one between.)
+                var names = sex == "f" ? GirlsNames : BoysNames;
+                string after = family.Length > 0 ? " " + family : "";
+                for (int i = 0; ; ++i)
+                {
+                    string one = names[((int)(Hash(n, 0, 1, 324) * names.Length) + i) % names.Length], name = (i < names.Length ? one : one + " " + names[(int)(Hash(n, i, 3, 324) * names.Length) % names.Length] + (i < 9 * names.Length ? "" : " " + (i / names.Length))) + after;
+                    if (!used.Contains(name))
+                        return name;
+                }
+            }
             if (family.Length == 0 && !_people.Any(x => x.State.Person.Name.Length > 0 && Han(x.State.Person.Name[0])))
             {
                 var names = sex == "f" ? GirlsNames : BoysNames;
@@ -307,14 +325,15 @@ namespace GenerationGame.WorldLife
             var of = with.State.Person;
             NewDay(r, Sober(of.Habit));
             if (of.Work.Length == 0)
-                return with.State.Person.Id == r.State.Mother ? "跟着娘操持家里" : "帮着家里干活";
+                return with.State.Person.Id == r.State.Mother ? Tongue.S("跟着娘操持家里") : Tongue.S("帮着家里干活");
             p.Work = of.Work;
             p.Wage = of.Wage;
             if (Trading && (MakesOf(of).Count > 0 || _town.Mends.Any(m => m.By == of.Id) || HealSkill(with) > 0))
                 r.State.Master = of.Id;
             TradeChanged();
-            string who = with.State.Person.Id == r.State.Father ? "他爹" : with.State.Person.Id == r.State.Mother ? "他娘" : Name(of.Id);
-            return "跟着" + (r.State.Sex == "f" ? who.Replace('他', '她') : who) + "干活" + (r.State.Master.Length > 0 && MakesOf(of).Count > 0 ? "，学" + CraftName(MakesOf(of)[0].Id) : "");
+            bool she = r.State.Sex == "f";
+            string who = with.State.Person.Id == r.State.Father ? she ? Tongue.S("她爹") : Tongue.S("他爹") : with.State.Person.Id == r.State.Mother ? she ? Tongue.S("她娘") : Tongue.S("他娘") : Name(of.Id);
+            return Tongue.F($"跟着{who}干活{(r.State.Master.Length > 0 && MakesOf(of).Count > 0 ? Tongue.F($"，学{CraftName(MakesOf(of)[0].Id)}") : "")}");
         }
 
         // Grown: what they learnt is theirs to live by; the shop's second child, or one with nothing learnt, looks for something.
@@ -335,16 +354,16 @@ namespace GenerationGame.WorldLife
                     NewDay(r, master.State.Person.Habit);
                     s.Takes.Clear();
                     TradeChanged();
-                    return "自己能干活了，跟" + Name(master.State.Person.Id) + "一样" + (MakesOf(p).Count > 0 ? CraftName(MakesOf(p)[0].Id) : "过日子");
+                    return Tongue.F($"自己能干活了，跟{Name(master.State.Person.Id)}一样{(MakesOf(p).Count > 0 ? CraftName(MakesOf(p)[0].Id) : Tongue.S("过日子"))}");
                 }
                 if (own && Kept(s.Master) != null && !_people.Any(x => x != r && !x.Gone && x.State.Stage >= LifeAges.Grown && x.State.Master == s.Master && (x.State.Mother == s.Master || x.State.Father == s.Master)))
                 {
                     NewDay(r, master.State.Person.Habit);
                     s.Graduated = MakesOf(master.State.Person).Any(m => Skill(r, m.Id) >= .5);
-                    return "在" + PlaceName(p.Work) + "给" + Name(s.Master) + "搭手";
+                    return Tongue.F($"在{PlaceName(p.Work)}给{Name(s.Master)}搭手");
                 }
                 if (!own)
-                    return "还在" + Name(s.Master) + "那儿学手艺";
+                    return Tongue.F($"还在{Name(s.Master)}那儿学手艺");
                 s.Master = "";
                 p.Work = "";
             }
@@ -355,7 +374,7 @@ namespace GenerationGame.WorldLife
                 if (p.Work.Length > 0 || s.Sex == "f")
                 {
                     NewDay(r, with.State.Person.Habit);
-                    return p.Work.Length > 0 ? "在" + PlaceName(p.Work) + "干活" : "";
+                    return p.Work.Length > 0 ? Tongue.F($"在{PlaceName(p.Work)}干活") : "";
                 }
             }
             return FindsWork(r, t);
@@ -419,7 +438,7 @@ namespace GenerationGame.WorldLife
                 if (s.Knows[m.Id].Skill < .25)
                     s.Knows[m.Id].Skill = s.Knows[m.Id].Peak = .25;
             TradeChanged();
-            return "跟着" + Name(like.State.Person.Id) + "他们去" + PlaceName(p.Work) + "讨生活";
+            return Tongue.F($"跟着{Name(like.State.Person.Id)}他们去{PlaceName(p.Work)}讨生活");
         }
 
         // Whether what someone does brings in food out of nothing bought (fish, vegetables).
@@ -461,7 +480,7 @@ namespace GenerationGame.WorldLife
                 if (s.Knows[m.Id].Skill < .25)
                     s.Knows[m.Id].Skill = s.Knows[m.Id].Peak = .25;
             TradeChanged();
-            string text = Name(p.Id) + (left.Length > 0 ? "在" + left + "挣不到饭吃，" : "家里揭不开锅，") + "改去" + PlaceName(p.Work) + "讨生活了。";
+            string text = Tongue.F($"{Name(p.Id)}{(left.Length > 0 ? Tongue.F($"在{left}挣不到饭吃，") : Tongue.S("家里揭不开锅，"))}改去{PlaceName(p.Work)}讨生活了。");
             Chronicled("work", p.Id, "", text, t);
             Spread("ties", p.Id, text, p.Work, t, .6);
         }
@@ -545,11 +564,11 @@ namespace GenerationGame.WorldLife
                     place.Keeper = "";
                     place.Shut = true;
                     _vacant[place.Id] = new LifeVacancy { Since = t, Who = id };
-                    Chronicled("shop", id, "", PlaceName(place.Id) + "没人接，关了门。", t);
+                    Chronicled("shop", id, "", Tongue.F($"{PlaceName(place.Id)}没人接，关了门。"), t);
                     continue;
                 }
                 PassShop(r, to, place, t);
-                Chronicled("shop", to.State.Person.Id, id, PlaceName(place.Id) + "由" + Name(to.State.Person.Id) + "接了过去。", t);
+                Chronicled("shop", to.State.Person.Id, id, Tongue.F($"{PlaceName(place.Id)}由{Name(to.State.Person.Id)}接了过去。"), t);
             }
             if (!kept.Any(x => x.Kind != "home"))
                 LivingPasses(r, spouse, children, t);
@@ -564,15 +583,15 @@ namespace GenerationGame.WorldLife
             if (place == null || TradeOf(p.Id) == null)
                 return;
             var to = Successor(r, spouse, children);
-            string does = string.Join("、", TradeOf(p.Id).Sells.Select(g => Goods(g)?.Name ?? g));
+            string does = string.Join(Tongue.S("、"), TradeOf(p.Id).Sells.Select(g => Goods(g)?.Name ?? g));
             if (to == null)
             {
                 _vacant["@" + p.Id] = new LifeVacancy { Since = t, Who = p.Id, At = place.Id, Day = p.Habit };
-                Chronicled("shop", p.Id, "", PlaceName(place.Id) + "卖" + does + "的摊子没人接。", t);
+                Chronicled("shop", p.Id, "", Tongue.F($"{PlaceName(place.Id)}卖{does}的摊子没人接。"), t);
                 return;
             }
             PassShop(r, to, place, t);
-            Chronicled("shop", to.State.Person.Id, p.Id, Name(p.Id) + "在" + PlaceName(place.Id) + "卖" + does + "的摊子由" + Name(to.State.Person.Id) + "接了过去。", t);
+            Chronicled("shop", to.State.Person.Id, p.Id, Tongue.F($"{Name(p.Id)}在{PlaceName(place.Id)}卖{does}的摊子由{Name(to.State.Person.Id)}接了过去。"), t);
         }
 
         /// <summary>A shop goes from one to another: who keeps it, its trade and goods, its hands; what they can make of it they live by.</summary>
@@ -645,7 +664,7 @@ namespace GenerationGame.WorldLife
             var was = trade != null && _byId.TryGetValue(trade.Who, out var x) ? x : _vacant.TryGetValue(place.Id, out var v) && _byId.TryGetValue(v.Who, out var y) ? y : null;
             bool stall = trade != null && _vacant.ContainsKey("@" + trade.Who);
             var day = stall ? _vacant["@" + trade.Who].Day : null;
-            string does = stall ? string.Join("、", trade.Sells.Select(g => Goods(g)?.Name ?? g)) : "";
+            string does = stall ? string.Join(Tongue.S("、"), trade.Sells.Select(g => Goods(g)?.Name ?? g)) : "";
             if (was != null)
             {
                 PassShop(was, r, place, t);
@@ -660,10 +679,10 @@ namespace GenerationGame.WorldLife
                 _vacant.Remove(place.Id);
                 TradeChanged();
             }
-            string text = stall ? Name(r.State.Person.Id) + "接着在" + PlaceName(place.Id) + "卖起了" + does + "。" : Name(r.State.Person.Id) + "把空着的" + PlaceName(place.Id) + "接了下来，重新开了门。";
+            string text = stall ? Tongue.F($"{Name(r.State.Person.Id)}接着在{PlaceName(place.Id)}卖起了{does}。") : Tongue.F($"{Name(r.State.Person.Id)}把空着的{PlaceName(place.Id)}接了下来，重新开了门。");
             Chronicled("shop", r.State.Person.Id, was?.State.Person.Id ?? "", text, t);
             Spread("ties", r.State.Person.Id, text, place.Id, t, .7);
-            return stall ? "在" + PlaceName(place.Id) + "卖" + does : "接下了" + PlaceName(place.Id);
+            return stall ? Tongue.F($"在{PlaceName(place.Id)}卖{does}") : Tongue.F($"接下了{PlaceName(place.Id)}");
         }
 
         // ── the generations, a night at a time ──
@@ -691,7 +710,7 @@ namespace GenerationGame.WorldLife
                     Courts(r, t);
                 MovesOut(r, t);
                 if (s.Stage >= LifeAges.Grown && !s.Retired && s.Sex != "f" && s.Person.Work.Length == 0 && s.Person.Habit.Count > 0 && s.Employer.Length == 0 && Kept(s.Person.Id) == null && SiteOf(s.Person.Id) == null && s.Person.CodeHabit != null)
-                    LifeNote(t, Name(s.Person.Id) + FindsWork(r, t));
+                    LifeNote(t, Tongue.F($"{Name(s.Person.Id)}{FindsWork(r, t)}", "work"));
                 TakesPupil(r, t);
                 if (RulesDecide)
                     TurnsTo(r, t);
@@ -737,7 +756,7 @@ namespace GenerationGame.WorldLife
                 foreach (var place in kept)
                 {
                     PassShop(r, to, place, t);
-                    string text = Name(s.Person.Id) + "老了，把" + PlaceName(place.Id) + "交给了" + Name(to.State.Person.Id) + "。";
+                    string text = Tongue.F($"{Name(s.Person.Id)}老了，把{PlaceName(place.Id)}交给了{Name(to.State.Person.Id)}。");
                     Chronicled("shop", to.State.Person.Id, s.Person.Id, text, t);
                     Spread("ties", s.Person.Id, text, place.Id, t, .8);
                 }
@@ -754,7 +773,7 @@ namespace GenerationGame.WorldLife
             NewDay(r, OldsDay());
             TradeChanged();
             if (kept.Count == 0)
-                Chronicled("work", s.Person.Id, "", Name(s.Person.Id) + "干不动了，歇了下来。", t);
+                Chronicled("work", s.Person.Id, "", Tongue.F($"{Name(s.Person.Id)}干不动了，歇了下来。"), t);
         }
 
         // By the rules: a man alone and grown looks round for someone he gets on with, near his age, not of his blood, who would have him.
@@ -825,8 +844,8 @@ namespace GenerationGame.WorldLife
             }
             // None empty: a house of their own on free land, when they have the means.
             var plot = FreePlots.FirstOrDefault();
-            if (RulesDecide && plot != null && SiteOf(p.Id) == null && s.Money >= BuildCost + 15 && house.Count >= 6 && Build(r, plot.Id, "一家人住的房子", t).Length == 0)
-                Chronicled("house", p.Id, "", Name(p.Id) + "家里住不下了，在" + (plot.Name.Length > 0 ? plot.Name : plot.Id) + "动工盖房。", t);
+            if (RulesDecide && plot != null && SiteOf(p.Id) == null && s.Money >= BuildCost + 15 && house.Count >= 6 && Build(r, plot.Id, Tongue.S("一家人住的房子"), t).Length == 0)
+                Chronicled("house", p.Id, "", Tongue.F($"{Name(p.Id)}家里住不下了，在{(plot.Name.Length > 0 ? plot.Name : plot.Id)}动工盖房。"), t);
         }
 
         void MoveTo(Resident r, LifePlace home, double t)
@@ -836,8 +855,8 @@ namespace GenerationGame.WorldLife
             foreach (var x in _people.Where(x => !x.Gone && x.State.Person.Home == was && (x == r || x.State.Person.Id == s.Spouse || x.State.Stage < LifeAges.Grown && (x.State.Mother == s.Spouse || x.State.Father == id))).ToList())
                 x.State.Person.Home = home.Id;
             home.Keeper = home.Keeper.Length > 0 ? id : "";
-            home.Name = Name(id) + "家";
-            Chronicled("moved", id, s.Spouse, Name(id) + (s.Spouse.Length > 0 ? "和" + Name(s.Spouse) : "") + "搬出来，住进了空着的一栋房子。", t);
+            home.Name = Tongue.F($"{Name(id)}家");
+            Chronicled("moved", id, s.Spouse, Tongue.F($"{Name(id)}{(s.Spouse.Length > 0 ? Tongue.F($"和{Name(s.Spouse)}") : "")}搬出来，住进了空着的一栋房子。"), t);
         }
 
         // Someone with a craft and nobody to leave it to, getting on in years, takes on a young one of another house.
@@ -861,7 +880,7 @@ namespace GenerationGame.WorldLife
             if (Agree("apprentice", id, pupil.State.Person.Id, 0, talk, t).Length == 0)
                 return;
             NewDay(pupil, Sober(s.Person.Habit));
-            Chronicled("work", pupil.State.Person.Id, id, Name(id) + "收了" + Name(pupil.State.Person.Id) + "做徒弟。", t);
+            Chronicled("work", pupil.State.Person.Id, id, Tongue.F($"{Name(id)}收了{Name(pupil.State.Person.Id)}做徒弟。"), t);
         }
 
         // Those who live alone and have nothing: their children first; without any, the town (whoever has most to spare, through the church or not).
@@ -893,8 +912,8 @@ namespace GenerationGame.WorldLife
                     continue;
                 rich.State.Money -= 4;
                 s.Money += 4;
-                Nudge(r, rich.State.Person.Id, .03, "接济过我");
-                LifeNote(t, Name(rich.State.Person.Id) + "接济了" + Name(id));
+                Nudge(r, rich.State.Person.Id, .03, Tongue.S("接济过我"));
+                LifeNote(t, Tongue.F($"{Name(rich.State.Person.Id)}接济了{Name(id)}"));
             }
         }
 

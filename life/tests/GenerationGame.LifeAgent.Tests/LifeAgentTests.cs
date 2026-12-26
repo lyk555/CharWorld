@@ -136,6 +136,13 @@ life.owes('f1', 'zhou', 12, '面包账')
 ";
 
         [Test]
+        public void InAnEnglishWorldEverythingItWritesIsEnglish()
+        {
+            Assert.That(LifeAgentContent.LanguageLine(false), Is.EqualTo("The player's language is Chinese."));
+            Assert.That(LifeAgentContent.LanguageLine(true), Does.Contain("names of people").And.Contain("never pinyin").And.Contain("life.names"));
+        }
+
+        [Test]
         public void TheAgentIsGivenItsToolsItsSkillsAndThePlayersLanguage()
         {
             using (var agent = AgentWith(new ScriptedReply[0]))

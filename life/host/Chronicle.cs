@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -109,10 +110,10 @@ namespace CharWorld.Life
 
         Happening Make(string kind, int level, string text, double t, string place, params string[] who)
         {
-            bool mine = who.Contains(LifeWorld.PlayerId) || text.Contains(LifeWorld.PlayerName);
+            bool mine = who.Contains(LifeWorld.PlayerId) || text.IndexOf(LifeWorld.PlayerName, StringComparison.OrdinalIgnoreCase) >= 0;
             if (mine)
-                text = text.Replace("那个" + LifeWorld.PlayerName, "你").Replace(LifeWorld.PlayerName, "你");
-            text = System.Text.RegularExpressions.Regex.Replace(text.Trim().TrimEnd('。'), @"(?<=[\u4e00-\u9fff])(?=\d)|(?<=\d)(?=[\u4e00-\u9fff])", " ");
+                text = Tongue.You(text, LifeWorld.PlayerName);
+            text = System.Text.RegularExpressions.Regex.Replace(Tongue.Line(Tongue.Bare(text.Trim())), @"(?<=[\u4e00-\u9fff])(?=\d)|(?<=\d)(?=[\u4e00-\u9fff])", " ");
             var folk = who.Where(w => !string.IsNullOrEmpty(w)).Distinct().ToList();
             double[] at = null;
             // (Where it was: where they are while it is fresh, else the place it was at.)
@@ -145,7 +146,7 @@ namespace CharWorld.Life
             bool none = x.Kind == "buy" && x.Outcome == "soldout";
             if (none && _heard.Concat(_journal.Skip(Math.Max(0, _journal.Count - 200))).Any(h => h.Kind == "buy" && h.Who.Contains(x.B) && LifeWorld.DayOf(h.Time) == LifeWorld.DayOf(x.Time)))
                 return;
-            string kind = x.Kind, text = none ? $"{World.Name(x.B)}那儿今天的卖完了，{World.Name(x.A)}没买着" : kind == "approach" && x.B == LifeWorld.PlayerId && x.Outcome != "ignored" && x.Outcome != "left" ? $"{World.Name(x.A)}来找你，想跟你说：{x.About}" : LifeLog.Describe(x, World, null, false);
+            string kind = x.Kind, text = none ? Tongue.F($"{World.Name(x.B)}那儿今天的卖完了，{World.Name(x.A)}没买着") : kind == "approach" && x.B == LifeWorld.PlayerId && x.Outcome != "ignored" && x.Outcome != "left" ? Tongue.F($"{World.Name(x.A)}来找你，想跟你说：{x.About}") : LifeLog.Describe(x, World, null, false);
             int level = x.Outcome == "quarrel" || x.Soured || x.Agreements.Count > 0 || kind == "approach" ? 2
                 : kind == "talk" || kind == "deed" && x.Outcome == "done" || kind == "apologise" || kind == "makeup" || kind == "confront" || kind == "borrow" ? 1 : 0;
             _heard.Add(Make(kind, level, text, x.Time, x.Place, x.A, x.B));
@@ -172,7 +173,7 @@ namespace CharWorld.Life
             for (_livesSeen = Math.Min(_livesSeen, lives.Count); _livesSeen < lives.Count; ++_livesSeen)
             {
                 var d = lives[_livesSeen];
-                if (d.Time > after && !found.Any(h => Math.Abs(h.Time - d.Time) < 1 && (h.Text == d.Text.TrimEnd('。') || h.Who.Contains(d.Who))))
+                if (d.Time > after && !found.Any(h => Math.Abs(h.Time - d.Time) < 1 && (h.Text == Tongue.Bare(d.Text) || h.Who.Contains(d.Who))))
                     found.Add(Make(d.Kind == "wed" ? "ties" : d.Kind, d.Kind == "died" ? 3 : d.Kind == "stage" ? 0 : d.Kind == "born" || d.Kind == "wed" || d.Kind == "ill" || d.Kind == "came" ? 2 : 1, d.Text, d.Time, World.StateOf(d.Who)?.Person.Home ?? "", d.Who, d.Other));
             }
             for (int day = LifeWorld.DayOf(Math.Max(_ruleSeen, World.Now - 2 * LifeWorld.Day)); day <= LifeWorld.DayOf(World.Now); ++day)
@@ -183,7 +184,7 @@ namespace CharWorld.Life
             {
                 var sky = World.WeatherAt(World.Now);
                 if (_skyWas.Length > 0 && sky.Words != _skyWas)
-                    found.Add(Make("sky", sky.Sky == LifeSky.Storm ? 1 : 0, sky.Sky == LifeSky.Clear ? "天晴了" : sky.Sky == LifeSky.Cloudy ? "天阴了下来" : sky.Sky == LifeSky.Storm ? sky.Words : sky.Words.Replace("下着", "下起了"), World.Now, ""));
+                    found.Add(Make("sky", sky.Sky == LifeSky.Storm ? 1 : 0, sky.Sky == LifeSky.Clear ? Tongue.S("天晴了") : sky.Sky == LifeSky.Cloudy ? Tongue.S("天阴了下来") : Tongue.English ? sky.Words + (sky.Words.Contains(" and ") ? " set in" : " sets in") : sky.Sky == LifeSky.Storm ? sky.Words : sky.Words.Replace("下着", "下起了"), World.Now, ""));
                 _skyWas = sky.Words;
             }
             foreach (var h in found.OrderBy(h => h.Time))
@@ -248,7 +249,7 @@ namespace CharWorld.Life
             return new JObject { ["group"] = group, ["count"] = some.Count, ["now"] = Math.Round(World.Now), ["here"] = Present(), ["all"] = JArray.FromObject(some.Skip(Math.Max(0, some.Count - most))) };
         }
 
-        string Spoken(LifeTalk t, int lines) => World.Name(t.A) + "和" + World.Name(t.B) + "：" + string.Concat(t.Lines.Where(l => l.Text.Length > 0).Take(lines).Select(l => "「" + l.Text + "」")) + (t.Lines.Count > lines ? "……" : "");
+        string Spoken(LifeTalk t, int lines) => Tongue.F($"{World.Name(t.A)}和{World.Name(t.B)}：{string.Concat(t.Lines.Where(l => l.Text.Length > 0).Take(lines).Select(l => Tongue.F($"「{l.Text}」")))}{(t.Lines.Count > lines ? Tongue.S("……") : "")}");
 
         /// <summary>What they are all at just now, in a line, and who is talking with whom.</summary>
         JObject Present()
@@ -258,13 +259,13 @@ namespace CharWorld.Life
             int walking = all.Count(s => s.Walking);
             var parts = new List<string>();
             foreach (var g in all.Where(s => !s.Walking && s.Doing.Length > 0).GroupBy(s => s.Doing).OrderByDescending(g => g.Count()).Take(5))
-                parts.Add(g.Count() + " 人" + LifeLog.Doing(g.Key));
+                parts.Add(Tongue.F($"{g.Count()} 人{LifeLog.Doing(g.Key)}"));
             if (walking > 0)
-                parts.Add(walking + " 人在路上");
+                parts.Add(Tongue.F($"{walking} 人在路上"));
             return new JObject
             {
-                ["people"] = w.People.Count(), ["doing"] = string.Join("，", parts),
-                ["talking"] = new JArray(w.Talks.Where(t => t.On(w.Now) && t.Lines.Count > 0).Take(3).Select(t => (JToken)($"{w.PlaceName(t.Place)}，" + Spoken(t, 1)))),
+                ["people"] = w.People.Count(), ["doing"] = string.Join(Tongue.S("，"), parts),
+                ["talking"] = new JArray(w.Talks.Where(t => t.On(w.Now) && t.Lines.Count > 0).Take(3).Select(t => (JToken)(Tongue.F($"{w.PlaceName(t.Place)}，{Spoken(t, 1)}")))),
             };
         }
 
@@ -272,8 +273,8 @@ namespace CharWorld.Life
         {
             string place = World.PlaceName(s.Place);
             if (s.Walking)
-                return place.Length > 0 ? "正往" + place + "去" : "在路上";
-            return (place.Length > 0 ? "在" + place : "") + LifeLog.Doing(s.Doing);
+                return place.Length > 0 ? Tongue.F($"正往{place}去") : Tongue.S("在路上");
+            return place.Length > 0 ? Tongue.F($"在{place}{LifeLog.Doing(s.Doing)}") : LifeLog.Doing(s.Doing);
         }
 
         JArray Folk() => new JArray(World.People.Select(s => (JToken)new JObject
@@ -286,10 +287,10 @@ namespace CharWorld.Life
         {
             var kind = p.Kind.Length > 0 ? _town.Kind(p.Kind) : null;
             string work = _town.Place(p.Work)?.Name ?? "";
-            return p.About.Length > 0 ? p.About : p.Who.Length > 0 ? p.Who : kind != null && kind.Name.Length > 0 ? kind.Name : work.Length > 0 ? "在" + work + "干活" : "";
+            return p.About.Length > 0 ? p.About : p.Who.Length > 0 ? p.Who : kind != null && kind.Name.Length > 0 ? kind.Name : work.Length > 0 ? Tongue.F($"在{work}干活") : "";
         }
 
-        static string Join(IEnumerable<string> some) => string.Join("、", some.Where(s => !string.IsNullOrEmpty(s)));
+        static string Join(IEnumerable<string> some) => string.Join(Tongue.S("、"), some.Where(s => !string.IsNullOrEmpty(s)));
 
         /// <summary>One of them more closely: what anybody in the town could know of them, and what lies between them and the player.</summary>
         JObject CardOf(string id)
@@ -305,23 +306,23 @@ namespace CharWorld.Life
                 if (!string.IsNullOrEmpty(text))
                     rows.Add(new JArray(label, text));
             }
-            Row("眼下", At(s));
-            Row("心情", LifeWorld.MoodWords(s.Mood) + (s.Hunger >= .6 ? "，饿着肚子" : "") + (s.Tired >= .7 ? "，很累" : "") + (w.SickDays(id) > 0 ? "，病着" : "") + (w.HurtOf(id) > 0 ? "，身上有伤" : ""));
-            Row("年纪", s.Stage >= 0 ? Math.Floor(w.AgeOf(id)) + " 岁" : "");
-            Row("住处", p.Home.Length > 0 ? w.PlaceName(p.Home) : "");
+            Row(Tongue.S("眼下"), At(s));
+            Row(Tongue.S("心情"), LifeWorld.MoodWords(s.Mood) + (s.Hunger >= .6 ? Tongue.S("，饿着肚子") : "") + (s.Tired >= .7 ? Tongue.S("，很累") : "") + (w.SickDays(id) > 0 ? Tongue.S("，病着") : "") + (w.HurtOf(id) > 0 ? Tongue.S("，身上有伤") : ""));
+            Row(Tongue.S("年纪"), s.Stage >= 0 ? Tongue.F($"{Math.Floor(w.AgeOf(id))} 岁") : "");
+            Row(Tongue.S("住处"), p.Home.Length > 0 ? w.PlaceName(p.Home) : "");
             string boss = w.EmployerOf(id), master = w.MasterOf(id);
-            Row("营生", Join(new[] { p.Work.Length > 0 ? w.PlaceName(p.Work) : "", boss.Length > 0 ? "给" + w.Name(boss) + "干活" : "", master.Length > 0 ? "跟" + w.Name(master) + "学手艺" : "" }));
+            Row(Tongue.S("营生"), Join(new[] { p.Work.Length > 0 ? w.PlaceName(p.Work) : "", boss.Length > 0 ? Tongue.F($"给{w.Name(boss)}干活", "row") : "", master.Length > 0 ? Tongue.F($"跟{w.Name(master)}学手艺") : "" }));
             if (w.Trading)
-                Row("手艺", Join(w.Crafts(id).Where(c => c.Skill >= .2 && c.Craft != LifeWorld.HomeCraft && !w.CraftName(c.Craft).StartsWith("在", StringComparison.Ordinal)).OrderByDescending(c => c.Skill).Take(5).Select(c => w.CraftName(c.Craft) + "（" + LifeWorld.SkillWords(c.Skill) + "）")));
-            Row("家里", Join(new[] { w.SpouseOf(id) is string mate && mate.Length > 0 ? "和" + w.Name(mate) + "是一家" : "", s.Stage >= 0 && w.ChildrenOf(id).ToList() is var kids && kids.Count > 0 ? "孩子：" + Join(kids.Select(w.Name)) : "" }));
-            Row("要好的", Join(s.Bonds.Where(b => b.Key != LifeWorld.PlayerId && b.Value.Close >= .3).OrderByDescending(b => b.Value.Close).Take(5).Select(b => w.Name(b.Key))));
-            Row("合不来", Join(s.Bonds.Where(b => b.Key != LifeWorld.PlayerId && b.Value.Close <= -.3).OrderBy(b => b.Value.Close).Take(5).Select(b => w.Name(b.Key))));
+                Row(Tongue.S("手艺"), Join(w.Crafts(id).Where(c => c.Skill >= .2 && c.Craft != LifeWorld.HomeCraft && !w.CraftName(c.Craft).StartsWith(Tongue.S("在", "craft"), StringComparison.Ordinal)).OrderByDescending(c => c.Skill).Take(5).Select(c => Tongue.F($"{w.CraftName(c.Craft)}（{LifeWorld.SkillWords(c.Skill)}）"))));
+            Row(Tongue.S("家里", "row"), Join(new[] { w.SpouseOf(id) is string mate && mate.Length > 0 ? Tongue.F($"和{w.Name(mate)}是一家") : "", s.Stage >= 0 && w.ChildrenOf(id).ToList() is var kids && kids.Count > 0 ? Tongue.F($"孩子：{Join(kids.Select(w.Name))}") : "" }));
+            Row(Tongue.S("要好的"), Join(s.Bonds.Where(b => b.Key != LifeWorld.PlayerId && b.Value.Close >= .3).OrderByDescending(b => b.Value.Close).Take(5).Select(b => w.Name(b.Key))));
+            Row(Tongue.S("合不来", "row"), Join(s.Bonds.Where(b => b.Key != LifeWorld.PlayerId && b.Value.Close <= -.3).OrderBy(b => b.Value.Close).Take(5).Select(b => w.Name(b.Key))));
             double close = s.Bonds.TryGetValue(LifeWorld.PlayerId, out var mine) ? mine.Close : 0;
-            Row("跟你", w.Known.ContainsKey(id) ? LifeWorld.CloseWords(close) : "还不认识");
-            Row("账", Join(w.Debts.Where(d => d.Amount > 0 && (d.Debtor == id && d.Creditor == LifeWorld.PlayerId || d.Creditor == id && d.Debtor == LifeWorld.PlayerId)).Select(d => (d.Debtor == id ? "欠你 " : "你欠 ") + d.Amount.ToString("0") + " 文")));
+            Row(Tongue.S("跟你"), w.Known.ContainsKey(id) ? LifeWorld.CloseWords(close) : Tongue.S("还不认识"));
+            Row(Tongue.S("账"), Join(w.Debts.Where(d => d.Amount > 0 && (d.Debtor == id && d.Creditor == LifeWorld.PlayerId || d.Creditor == id && d.Debtor == LifeWorld.PlayerId)).Select(d => Tongue.F($"{(d.Debtor == id ? Tongue.S("欠你 ") : Tongue.S("你欠 "))}{d.Amount.ToString("0")} 文"))));
             return new JObject
             {
-                ["id"] = id, ["name"] = p.Name, ["who"] = WhoIs(p), ["close"] = w.Known.ContainsKey(id) ? LifeWorld.CloseWords(close) : "还不认识", ["doing"] = At(s), ["mood"] = LifeWorld.MoodWords(s.Mood),
+                ["id"] = id, ["name"] = p.Name, ["who"] = WhoIs(p), ["close"] = w.Known.ContainsKey(id) ? LifeWorld.CloseWords(close) : Tongue.S("还不认识"), ["doing"] = At(s), ["mood"] = LifeWorld.MoodWords(s.Mood),
                 ["at"] = new JArray(Shown(s.Where(w.Now)).Select(v => (JToken)v)), ["rows"] = rows,
                 ["last"] = JArray.FromObject(_journal.Where(h => h.Who.Contains(id)).Reverse().Take(8)),
             };
@@ -339,12 +340,12 @@ namespace CharWorld.Life
                 if (much >= .6)
                     body.Add(new JArray(much >= .85 ? more : some, much >= .85 ? 2 : 1));
             }
-            Feels(w.PlayerHunger, "饿了", "饿得发慌");
-            Feels(w.PlayerTiredness, "累了", "困得撑不住");
-            Feels(w.Player.Cold, "冷", "冻坏了");
-            Feels(w.Player.Soaked, "淋湿了", "湿透了");
+            Feels(w.PlayerHunger, Tongue.S("饿了"), Tongue.S("饿得发慌"));
+            Feels(w.PlayerTiredness, Tongue.S("累了"), Tongue.S("困得撑不住"));
+            Feels(w.Player.Cold, Tongue.S("冷"), Tongue.S("冻坏了"));
+            Feels(w.Player.Soaked, Tongue.S("淋湿了"), Tongue.S("湿透了"));
             if (w.HurtOf(LifeWorld.PlayerId) > 0)
-                body.Add(new JArray("有伤", 2));
+                body.Add(new JArray(Tongue.S("有伤"), 2));
             var o = new JObject { ["body"] = body, ["money"] = w.PlayerLives && w.Trading ? (JToken)Math.Floor(w.Player.Money) : null, ["waiting"] = new JArray(w.PlayerCalls.Select(c => (JToken)w.Name(c.Who))) };
             string said = o.ToString(Formatting.None);
             if (!all && said == _selfSaid)
@@ -359,31 +360,31 @@ namespace CharWorld.Life
             var rows = new JArray();
             void Row(string label, string text) => rows.Add(new JArray(label, text));
             var feels = new List<string>();
-            feels.Add(w.PlayerHunger >= .85 ? "饿得发慌" : w.PlayerHunger >= .6 ? "饿了" : w.PlayerHunger >= .3 ? "有点想吃东西" : "不饿");
-            feels.Add(w.PlayerTiredness >= .85 ? "困得撑不住" : w.PlayerTiredness >= .6 ? "累了" : w.PlayerTiredness >= .3 ? "有点乏" : "有精神");
+            feels.Add(w.PlayerHunger >= .85 ? Tongue.S("饿得发慌") : w.PlayerHunger >= .6 ? Tongue.S("饿了") : w.PlayerHunger >= .3 ? Tongue.S("有点想吃东西") : Tongue.S("不饿"));
+            feels.Add(w.PlayerTiredness >= .85 ? Tongue.S("困得撑不住") : w.PlayerTiredness >= .6 ? Tongue.S("累了") : w.PlayerTiredness >= .3 ? Tongue.S("有点乏") : Tongue.S("有精神"));
             if (w.Player.Cold >= .3)
-                feels.Add("身上冷");
+                feels.Add(Tongue.S("身上冷"));
             if (w.Player.Soaked >= .3)
-                feels.Add("衣服湿着");
+                feels.Add(Tongue.S("衣服湿着"));
             if (w.HurtOf(LifeWorld.PlayerId) > 0)
-                feels.Add("有伤");
-            Row("身体", string.Join("，", feels));
+                feels.Add(Tongue.S("有伤"));
+            Row(Tongue.S("身体"), string.Join(Tongue.S("，"), feels));
             if (w.Trading)
-                Row("钱", Math.Floor(w.Player.Money) + " 文");
+                Row(Tongue.S("钱"), Tongue.F($"{Math.Floor(w.Player.Money)} 文"));
             var stock = w.Player.Stock.Where(x => x.Value > 0).Select(x => (w.Goods(x.Key)?.Name ?? x.Key) + (x.Value > 1 ? " " + x.Value.ToString("0.#") : "")).ToList();
-            Row("带着", stock.Count > 0 ? Join(stock) : "没带什么");
+            Row(Tongue.S("带着"), stock.Count > 0 ? Join(stock) : Tongue.S("没带什么"));
             if (w.PlayerSkills() is var skills && skills.Count > 0)
-                Row("会的", Join(skills));
+                Row(Tongue.S("会的"), Join(skills));
             if (w.EmployerOf(LifeWorld.PlayerId) is string boss && boss.Length > 0)
-                Row("活计", "给" + w.Name(boss) + "干活");
+                Row(Tongue.S("活计"), Tongue.F($"给{w.Name(boss)}干活", "row"));
             var debts = w.Debts.Where(d => d.Amount > 0 && (d.Debtor == LifeWorld.PlayerId || d.Creditor == LifeWorld.PlayerId))
-                .Select(d => d.Debtor == LifeWorld.PlayerId ? $"欠{w.Name(d.Creditor)} {d.Amount:0} 文" : $"{w.Name(d.Debtor)}欠你 {d.Amount:0} 文").ToList();
+                .Select(d => d.Debtor == LifeWorld.PlayerId ? Tongue.F($"欠{w.Name(d.Creditor)} {d.Amount:0} 文") : Tongue.F($"{w.Name(d.Debtor)}欠你 {d.Amount:0} 文")).ToList();
             if (debts.Count > 0)
-                Row("账", Join(debts));
+                Row(Tongue.S("账"), Join(debts));
             if (w.PlayerCalls.Any())
-                Row("等你回话", string.Join("；", w.PlayerCalls.Select(c => w.Name(c.Who) + (c.About.Length > 0 ? "：" + c.About : ""))));
+                Row(Tongue.S("等你回话"), string.Join(Tongue.S("；"), w.PlayerCalls.Select(c => w.Name(c.Who) + (c.About.Length > 0 ? Tongue.F($"：{c.About}") : ""))));
             var known = w.Known.Keys.Select(k => (k, w.StateOf(k))).Where(k => k.Item2 != null).Select(k => (k.k, close: k.Item2.Bonds.TryGetValue(LifeWorld.PlayerId, out var b) ? b.Close : 0)).ToList();
-            Row("认识的人", known.Count == 0 ? "还没有" : $"{known.Count} 个" + (known.Any(k => k.close >= .1) ? "，处得来的有" + Join(known.Where(k => k.close >= .1).OrderByDescending(k => k.close).Take(6).Select(k => w.Name(k.k))) : ""));
+            Row(Tongue.S("认识的人"), known.Count == 0 ? Tongue.S("还没有") : Tongue.F($"{known.Count} 个{(known.Any(k => k.close >= .1) ? Tongue.F($"，处得来的有{Join(known.Where(k => k.close >= .1).OrderByDescending(k => k.close).Take(6).Select(k => w.Name(k.k)))}") : "")}"));
             int today = LifeWorld.DayOf(w.Now);
             var days = new JArray();
             for (int day = today; day >= Math.Max(0, today - 1); --day)

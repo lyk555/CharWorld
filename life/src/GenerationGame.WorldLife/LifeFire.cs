@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using System.Runtime.CompilerServices;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 using GenerationGame.WorldMachines;
 
@@ -478,7 +479,7 @@ namespace GenerationGame.WorldLife
         // Where whoever comes to its fire is said to be: its own place, else the nearest.
         LifePlace PlaceBy(Building b) => PlaceOf(b) ?? b.Near;
 
-        string NameOf(Building b) => PlaceOf(b) is LifePlace p ? PlaceName(p.Id) : b.Id[0] != '@' && b.Id[0] != '#' ? b.Id : b.Near != null ? PlaceName(b.Near.Id) + "边上" : "路边";
+        string NameOf(Building b) => PlaceOf(b) is LifePlace p ? PlaceName(p.Id) : b.Id[0] != '@' && b.Id[0] != '#' ? b.Id : b.Near != null ? Tongue.F($"{PlaceName(b.Near.Id)}边上") : Tongue.S("路边");
 
         /// <summary>What people call what burns (LifeBlaze.Building).</summary>
         public string FireName(string building) => _buildings != null && _buildings.TryGetValue(building ?? "", out var b) ? NameOf(b) : building ?? "";
@@ -511,24 +512,23 @@ namespace GenerationGame.WorldLife
                 bool sees = far <= (s.Inside ? 25 : 60) || !s.Inside && far <= PlumeReach && Plume(pair.Value);
                 if (!sees && (blaze == null || !blaze.Seen.Contains(s.Person.Id)))
                     continue;
-                string text = (b != null ? NameOf(b) : "近旁有东西") + "着火了，" + (sees ? "你看得见，" + (far <= 12 ? "就在跟前" : $"离你 {Math.Round(far / 5) * 5:0} 米") : "你看见过，这会儿还没灭")
-                    + (pair.Value.Count >= 30 ? "，火很大" : pair.Value.Count <= 3 ? "，火刚起来，还小" : "，烧得正旺");
+                string text = Tongue.F($"{(b != null ? NameOf(b) : Tongue.S("近旁有东西"))}着火了，{(sees ? Tongue.F($"你看得见，{(far <= 12 ? Tongue.S("就在跟前") : Tongue.F($"离你 {Math.Round(far / 5) * 5:0} 米"))}") : Tongue.S("你看见过，这会儿还没灭"))}{(pair.Value.Count >= 30 ? Tongue.S("，火很大") : pair.Value.Count <= 3 ? Tongue.S("，火刚起来，还小") : Tongue.S("，烧得正旺"))}");
                 if (blaze != null)
-                    text += $"，烧了 {Math.Max(1, Math.Round((Now - blaze.Began) / Minute)):0} 分钟" + (blaze.Helpers.Count > 0 ? $"，有 {blaze.Helpers.Count} 个人去救" : "");
+                    text += Tongue.F($"，烧了 {Math.Max(1, Math.Round((Now - blaze.Began) / Minute)):0} 分钟{(blaze.Helpers.Count > 0 ? Tongue.F($"，有 {blaze.Helpers.Count} 个人去救") : "")}");
                 if (b != null && Of(r, b))
-                    text += "，那儿是你住或干活的地方";
+                    text += Tongue.S("，那儿是你住或干活的地方");
                 if (blaze != null && r.FireDuty == blaze.Building)
-                    text += "，你正要去提水救火";
+                    text += Tongue.S("，你正要去提水救火");
                 else if (blaze != null && r.Watching == blaze.Building)
-                    text += "，你是来看火的";
+                    text += Tongue.S("，你是来看火的");
                 seen.Add((far, text));
             }
             var text_ = new System.Text.StringBuilder();
             if (seen.Count > 0)
-                text_.Append("眼下正着着火：" + string.Join("；", seen.OrderBy(x => x.Far).ThenBy(x => x.Text, StringComparer.Ordinal).Take(3).Select(x => x.Text)) + "。这是此刻最要紧的事，你心里清楚；他问出了什么事、这里怎么了，说的就是它。起火的缘故你不知道就说不知道。\n");
+                text_.Append(Tongue.F($"眼下正着着火：{string.Join(Tongue.S("；"), seen.OrderBy(x => x.Far).ThenBy(x => x.Text, StringComparer.Ordinal).Take(3).Select(x => x.Text))}。这是此刻最要紧的事，你心里清楚；他问出了什么事、这里怎么了，说的就是它。起火的缘故你不知道就说不知道。\n"));
             var over = _blazes.Where(x => !x.Open && Now - x.Ended < Day / 2 && x.Seen.Contains(s.Person.Id)).OrderByDescending(x => x.Ended).Take(2).ToList();
             if (over.Count > 0)
-                text_.Append("你亲眼见过的：" + string.Join("；", over.Select(x => FireName(x.Building) + $"着过火，{Math.Max(1, Math.Round((Now - x.Ended) / Minute)):0} 分钟前灭的")) + "。\n");
+                text_.Append(Tongue.F($"你亲眼见过的：{string.Join(Tongue.S("；"), over.Select(x => Tongue.F($"{FireName(x.Building)}着过火，{Math.Max(1, Math.Round((Now - x.Ended) / Minute)):0} 分钟前灭的")))}。\n"));
             return text_.ToString();
         }
 
@@ -600,7 +600,7 @@ namespace GenerationGame.WorldLife
             }
             _blazes.Add(blaze);
             Comes("fire", () => new JObject { ["building"] = blaze.Building, ["place"] = blaze.Place, ["by"] = blaze.How });
-            string text = NameOf(b) + "着火了" + (blaze.How == "caught" && _buildings.TryGetValue(blaze.From, out var fb) ? "（" + NameOf(fb) + "的火烧过来的）" : "") + "。";
+            string text = Tongue.F($"{NameOf(b)}着火了{(blaze.How == "caught" && _buildings.TryGetValue(blaze.From, out var fb) ? Tongue.F($"（{NameOf(fb)}的火烧过来的）") : "")}。");
             var news = NewNews("fire", blaze.Who, OwnerOf(b), PlaceBy(b)?.Id ?? "", t, 0, .9, blaze.Who.Length > 0, text);
             blaze.News = news.Id;
         }
@@ -700,7 +700,7 @@ namespace GenerationGame.WorldLife
                         if (now >= 2)
                         {
                             mine.Dead.Add(s.Person.Id);
-                            Die(r, "没能从" + PlaceName(here.Id) + "的火里逃出来", t);
+                            Die(r, Tongue.F($"没能从{PlaceName(here.Id)}的火里逃出来"), t);
                             continue;
                         }
                         if (now >= 1 && was < 1)
@@ -1009,24 +1009,23 @@ namespace GenerationGame.WorldLife
             var place0 = PlaceBy(b);
             string name = NameOf(b);
             string owner = OwnerOf(b);
-            string what = blaze.Unlivable ? b.Places.Count > 0 ? "烧得住不了人了" : "烧得不成样子了" : blaze.Share >= .1 ? "烧坏了一些" : "火扑灭了，没烧着多少";
+            string what = blaze.Unlivable ? b.Places.Count > 0 ? Tongue.S("烧得住不了人了") : Tongue.S("烧得不成样子了") : blaze.Share >= .1 ? Tongue.S("烧坏了一些") : Tongue.S("火扑灭了，没烧着多少");
             if (blaze.Unlivable && b.Places.Count > 0)
             {
                 _unlivable[b.Id] = true;
                 Lodge(b, t);
             }
-            Announce("fire", owner, name + "的火灭了，" + what + (blaze.Helpers.Count > 0 ? "，" + blaze.Helpers.Count + "个人提水救的火" : "") + "。", place0?.Id ?? "", t, .8);
+            Announce("fire", owner, Tongue.F($"{name}的火灭了，{what}{(blaze.Helpers.Count > 0 ? Tongue.F($"，{blaze.Helpers.Count}个人提水救的火") : "")}。"), place0?.Id ?? "", t, .8);
             foreach (var r in _people.Where(x => !x.Gone && Of(x, b)).ToList())
             {
                 r.State.Mood = Math.Max(-1, r.State.Mood - (blaze.Unlivable ? .6 : .3 * blaze.Share));
-                React(r.State.Person.Id, "你家（" + name + "）着的火灭了，" + what + (blaze.GoodsLost > .5 ? "，里头的货烧掉了" + blaze.GoodsLost.ToString("0") + "件" : "")
-                    + (blaze.Share >= .05 ? "，修好要 " + RepairCost(blaze.Share).ToString("0") + " 文" : "") + "。", blaze.Who, place0?.Id ?? "", t);
+                React(r.State.Person.Id, Tongue.F($"你家（{name}）着的火灭了，{what}{(blaze.GoodsLost > .5 ? Tongue.F($"，里头的货烧掉了{blaze.GoodsLost.ToString("0")}件") : "")}{(blaze.Share >= .05 ? Tongue.F($"，修好要 {RepairCost(blaze.Share).ToString("0")} 文") : "")}。"), blaze.Who, place0?.Id ?? "", t);
             }
             foreach (string id in blaze.Helpers)
                 if (_byId.TryGetValue(id, out var h) && !h.Gone)
                     foreach (string o in _people.Where(x => !x.Gone && Of(x, b)).Select(x => x.State.Person.Id).ToList())
                         if (o != id && _byId.TryGetValue(o, out var theirs))
-                            Nudge(theirs, id, .1, "救过火");
+                            Nudge(theirs, id, .1, Tongue.S("救过火"));
         }
 
         /// <summary>What repairing a building costs (coins): its materials, for how much of it burnt.</summary>
@@ -1087,7 +1086,7 @@ namespace GenerationGame.WorldLife
             if (Aging)
                 r.State.Health = Math.Max(.05, r.State.Health - .3);
             Comes("ill", () => new JObject { ["who"] = id });
-            Announce("fire", id, Name(id) + "在火里烧伤了，得躺几天。", blaze.Place, t, .7);
+            Announce("fire", id, Tongue.F($"{Name(id)}在火里烧伤了，得躺几天。"), blaze.Place, t, .7);
         }
 
         /// <summary>
@@ -1120,15 +1119,15 @@ namespace GenerationGame.WorldLife
             if (Aging)
             {
                 Buries(r, mourners.Where(x => x.State.Stage >= LifeAges.HalfGrown && !Sick(x, t)).ToList(), t);
-                Chronicled("died", id, "", Name(id) + why + "，人没了。", t);
+                Chronicled("died", id, "", Tongue.F($"{Name(id)}{why}，人没了。"), t);
             }
             Leave(id);
-            Announce("death", "", Name(id) + why + "，人没了。", place, t, 1);
+            Announce("death", "", Tongue.F($"{Name(id)}{why}，人没了。"), place, t, 1);
             foreach (var x in mourners)
             {
                 x.State.Mood = Math.Max(-1, x.State.Mood - .6);
                 Remember(x, "death", id, place, -.9, t);
-                React(x.State.Person.Id, Name(id) + why + "，人没了。", id, place, t);
+                React(x.State.Person.Id, Tongue.F($"{Name(id)}{why}，人没了。"), id, place, t);
             }
         }
 
@@ -1152,8 +1151,8 @@ namespace GenerationGame.WorldLife
                     continue;
                 r.State.Money -= cost;
                 var place = PlaceOf(b);
-                _sites.Add(new LifeSite { Plot = "", Owner = r.State.Person.Id, What = "修烧坏的" + PlaceName(place.Id), Place = place.Id, Stage = 1, Began = t, Repair = b.Id, Scale = Math.Max(.1, pair.Value) });
-                Spread("build", r.State.Person.Id, Name(r.State.Person.Id) + "买了料，动手修烧坏的" + PlaceName(place.Id) + "了。", place.Id, t, .6);
+                _sites.Add(new LifeSite { Plot = "", Owner = r.State.Person.Id, What = Tongue.F($"修烧坏的{PlaceName(place.Id)}"), Place = place.Id, Stage = 1, Began = t, Repair = b.Id, Scale = Math.Max(.1, pair.Value) });
+                Spread("build", r.State.Person.Id, Tongue.F($"{Name(r.State.Person.Id)}买了料，动手修烧坏的{PlaceName(place.Id)}了。"), place.Id, t, .6);
             }
         }
 
@@ -1176,7 +1175,7 @@ namespace GenerationGame.WorldLife
             var homes = new HashSet<string>(b.Places.Select(p => p.Id), StringComparer.Ordinal);
             foreach (var r in _people.Where(x => !x.Gone && homes.Contains(x.State.Person.Home)))
                 _lodging.Remove(r.State.Person.Id);
-            Spread("build", site.Owner, PlaceName(site.Place) + "修好了，" + Name(site.Owner) + "家搬回去了。", site.Place, t, .6);
+            Spread("build", site.Owner, Tongue.F($"{PlaceName(site.Place)}修好了，{Name(site.Owner)}家搬回去了。"), site.Place, t, .6);
         }
 
         // Free in the day and their house being repaired: they go and work at it. A house going up by the rules (nobody has a mind to plan

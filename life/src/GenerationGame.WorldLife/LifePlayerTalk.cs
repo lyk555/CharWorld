@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -40,30 +41,30 @@ namespace GenerationGame.WorldLife
             string id = r.State.Person.Id;
             var text = new StringBuilder();
             if (Kept(id) is LifePlace shop)
-                text.Append($"你开着{PlaceName(shop.Id)}，缺人手可以雇人（一天几文由你定）。");
+                text.Append(Tongue.F($"你开着{PlaceName(shop.Id)}，缺人手可以雇人（一天几文由你定）。"));
             var me = _player.State;
             if (me.Employer == id)
-                text.Append($"他在你这儿干活，一天 {me.Person.Wage * WorkingHours:0.#} 文。");
+                text.Append(Tongue.F($"他在你这儿干活，一天 {me.Person.Wage * WorkingHours:0.#} 文。"));
             else if (me.Employer.Length > 0)
-                text.Append($"他在{Name(me.Employer)}那儿干活。");
+                text.Append(Tongue.F($"他在{Name(me.Employer)}那儿干活。"));
             if (me.Master == id)
-                text.Append("他是你的徒弟。");
+                text.Append(Tongue.S("他是你的徒弟。"));
             var promised = r.State.Plans.Where(p => p.Kind == "promised" && p.Who == PlayerId && Now < p.Before).Select(p => p.Why).ToList();
             if (promised.Count > 0)
-                text.Append("他答应过你：" + string.Join("；", promised) + "。");
+                text.Append(Tongue.F($"他答应过你：{string.Join(Tongue.S("；"), promised)}。"));
             var promise = r.State.Plans.Where(p => p.Kind == "promise" && p.Who == PlayerId && Now < p.Before).Select(p => p.Why).ToList();
             if (promise.Count > 0)
-                text.Append("你答应过他：" + string.Join("；", promise) + "。");
+                text.Append(Tongue.F($"你答应过他：{string.Join(Tongue.S("；"), promise)}。"));
             if (Trading && _town.Makes.Count > 0)
             {
-                var crafts = Crafts(id).Where(c => c.Skill >= .2 && c.Craft != HomeCraft).Take(5).Select(c => CraftName(c.Craft) + "（" + SkillWords(c.Skill) + (Hides(id, c.Craft) ? "，不外传" : "") + "）").ToList();
+                var crafts = Crafts(id).Where(c => c.Skill >= .2 && c.Craft != HomeCraft).Take(5).Select(c => Tongue.F($"{CraftName(c.Craft)}（{SkillWords(c.Skill)}{(Hides(id, c.Craft) ? Tongue.S("，不外传") : "")}）")).ToList();
                 if (crafts.Count > 0)
-                    text.Append("你会的手艺：" + string.Join("、", crafts) + "。");
+                    text.Append(Tongue.F($"你会的手艺：{string.Join(Tongue.S("、"), crafts)}。"));
                 if (r.State.Try != null)
-                    text.Append("你这阵子在琢磨" + r.State.Try.What + "。");
+                    text.Append(Tongue.F($"你这阵子在琢磨{r.State.Try.What}。"));
             }
             if (PlayerOffer is LifeOffer offer && offer.By == id)
-                text.Append("你先前向他提过：" + OfferWords(offer) + "，他还没应。");
+                text.Append(Tongue.F($"你先前向他提过：{OfferWords(offer)}，他还没应。"));
             return text.Length > 0 ? text.Append('\n').ToString() : "";
         }
 
@@ -74,9 +75,9 @@ namespace GenerationGame.WorldLife
             bool mine = o.Doer == PlayerId;
             switch (o.What)
             {
-                case "hire": return mine ? $"{other}雇我，一天 {o.Amount:0.#} 文" : $"我雇{other}，一天 {o.Amount:0.#} 文";
-                case "lend": return mine ? $"我借给{other} {o.Amount:0} 文" : $"{other}借给我 {o.Amount:0} 文{(o.Days > 0 ? $"，{o.Days:0} 天还" : "")}";
-                case "apprentice": return mine ? $"我拜{other}为师" : $"{other}拜我为师";
+                case "hire": return mine ? Tongue.F($"{other}雇我，一天 {o.Amount:0.#} 文") : Tongue.F($"我雇{other}，一天 {o.Amount:0.#} 文");
+                case "lend": return mine ? Tongue.F($"我借给{other} {o.Amount:0} 文") : Tongue.F($"{other}借给我 {o.Amount:0} 文{(o.Days > 0 ? Tongue.F($"，{o.Days:0} 天还") : "")}");
+                case "apprentice": return mine ? Tongue.F($"我拜{other}为师") : Tongue.F($"{other}拜我为师");
                 default: return o.What;
             }
         }
@@ -87,9 +88,9 @@ namespace GenerationGame.WorldLife
             bool his = o.Doer == PlayerId;
             switch (o.What)
             {
-                case "hire": return his ? $"雇他，一天 {o.Amount:0.#} 文" : $"给他干活，一天 {o.Amount:0.#} 文";
-                case "lend": return his ? $"让他借给你 {o.Amount:0} 文" : $"借给他 {o.Amount:0} 文{(o.Days > 0 ? $"，{o.Days:0} 天还" : "")}";
-                case "apprentice": return his ? "收他做徒弟" : "拜他为师";
+                case "hire": return his ? Tongue.F($"雇他，一天 {o.Amount:0.#} 文") : Tongue.F($"给他干活，一天 {o.Amount:0.#} 文");
+                case "lend": return his ? Tongue.F($"让他借给你 {o.Amount:0} 文") : Tongue.F($"借给他 {o.Amount:0} 文{(o.Days > 0 ? Tongue.F($"，{o.Days:0} 天还") : "")}");
+                case "apprentice": return his ? Tongue.S("收他做徒弟") : Tongue.S("拜他为师");
                 default: return o.What;
             }
         }
@@ -110,7 +111,7 @@ namespace GenerationGame.WorldLife
             double n = Math.Min(Math.Max(1, Math.Round(act.Amount)), Math.Floor(have));
             if (goods == null || n < 1)
             {
-                talk.Problems.Add(Name(who) + "手上没有" + (goods?.Name ?? act.What) + "，没给成");
+                talk.Problems.Add(Tongue.F($"{Name(who)}手上没有{(goods?.Name ?? act.What)}，没给成"));
                 return;
             }
             double worth = Math.Round(PriceOf(who, goods.Id) * n * 10) / 10;
@@ -119,16 +120,16 @@ namespace GenerationGame.WorldLife
             Handed(to, goods.Id);
             if (act.Kind != "credit")
             {
-                talk.Agreements.Add($"{Name(who)}给了{Name(other)}{n:0} 个{goods.Name}");
+                talk.Agreements.Add(Tongue.F($"{Name(who)}给了{Name(other)}{n:0} 个{goods.Name}"));
                 return;
             }
             var debt = Debt(other, who);
             if (debt == null)
-                _debts.Add(debt = new LifeDebt { Debtor = other, Creditor = who, Since = t, Why = "赊的" + goods.Name });
+                _debts.Add(debt = new LifeDebt { Debtor = other, Creditor = who, Since = t, Why = Tongue.F($"赊的{goods.Name}") });
             debt.Amount += worth;
             debt.Promised = Math.Max(debt.Promised, t + Math.Max(1, Math.Min(30, act.Days > 0 ? act.Days : 3)) * Day);
             debt.Asked = debt.Promised - 1.5 * Day;
-            talk.Agreements.Add($"{Name(who)}赊给{Name(other)}{n:0} 个{goods.Name}，记账 {worth:0.#} 文");
+            talk.Agreements.Add(Tongue.F($"{Name(who)}赊给{Name(other)}{n:0} 个{goods.Name}，记账 {worth:0.#} 文"));
         }
 
         /// <summary>What was done in a talk with the player, as the other took it (Spoken): done as far as it can be; what came of it on the talk.</summary>
@@ -147,7 +148,7 @@ namespace GenerationGame.WorldLife
                         double n = Math.Floor(Math.Min(act.Amount, from.State.Money) * 10) / 10;
                         if (n <= 0)
                         {
-                            talk.Problems.Add(Name(who) + "身上没那么多钱，没给成");
+                            talk.Problems.Add(Tongue.F($"{Name(who)}身上没那么多钱，没给成"));
                             break;
                         }
                         from.State.Money -= n;
@@ -160,7 +161,7 @@ namespace GenerationGame.WorldLife
                             PlayerDayOf(t).Spent += n;
                         else
                             PlayerDayOf(t).Earned += n;
-                        talk.Agreements.Add($"{Name(who)}给了{Name(other)} {n:0.#} 文");
+                        talk.Agreements.Add(Tongue.F($"{Name(who)}给了{Name(other)} {n:0.#} 文"));
                         break;
                     }
                     case "give":
@@ -180,7 +181,7 @@ namespace GenerationGame.WorldLife
                         if (made.Length > 0)
                             talk.Agreements.Add(made);
                         else if (!Already(act.What, doer, them))
-                            talk.Problems.Add(AgreeWords(act.What, doer, them, act.Amount) + "：办不成");
+                            talk.Problems.Add(Tongue.F($"{AgreeWords(act.What, doer, them, act.Amount)}：办不成"));
                         break;
                     }
                     case "offer":
@@ -192,11 +193,11 @@ namespace GenerationGame.WorldLife
                         if (who != id || act.What.Length == 0)
                             break;
                         if (!MindDeeds)
-                            talk.Agreements.Add(Name(id) + "说会想想");
-                        else if (TakeIdea(id, new LifeIdea { Do = "try", What = act.What, Why = "听了" + PlayerName + "的主意" }, out string wanting))
-                            talk.Agreements.Add(Name(id) + "打算试着" + Phrase(act.What));
+                            talk.Agreements.Add(Tongue.F($"{Name(id)}说会想想"));
+                        else if (TakeIdea(id, new LifeIdea { Do = "try", What = act.What, Why = Tongue.F($"听了{PlayerName}的主意") }, out string wanting))
+                            talk.Agreements.Add(Tongue.F($"{Name(id)}打算试着{Phrase(act.What)}"));
                         else
-                            talk.Problems.Add(Name(id) + "眼下试不了：" + wanting);
+                            talk.Problems.Add(Tongue.F($"{Name(id)}眼下试不了：{wanting}"));
                         break;
                     }
                     case "do":
@@ -207,7 +208,7 @@ namespace GenerationGame.WorldLife
                             break;
                         if (!MindDeeds)
                         {
-                            talk.Agreements.Add(Name(id) + "说会去做");
+                            talk.Agreements.Add(Tongue.F($"{Name(id)}说会去做"));
                             break;
                         }
                         string at = _town.Places.FirstOrDefault(p => p.Id == act.At || p.Name.Length > 0 && p.Name == act.At)?.Id ?? _town.Plots.FirstOrDefault(p => p.Id == act.At || p.Name.Length > 0 && p.Name == act.At)?.Id ?? "";
@@ -221,7 +222,7 @@ namespace GenerationGame.WorldLife
                         if (r.State.Plans.Count(p => p.Kind == "deed" && p.From == "said" && t <= p.Before) >= 3)
                             break;
                         if (PlanDeed(id, "", at, due, act.What, out string cannot, "said"))
-                            talk.Agreements.Add(Name(id) + "拿定了主意" + (DayOf(due) > DayOf(t) ? "，" + (DayOf(due) == DayOf(t) + 1 ? "明天" : DayOf(due) - DayOf(t) + " 天后") : "，这就") + "去" + Phrase(act.What));
+                            talk.Agreements.Add(Tongue.F($"{Name(id)}拿定了主意{(DayOf(due) > DayOf(t) ? Tongue.F($"，{(DayOf(due) == DayOf(t) + 1 ? Tongue.S("明天") : Tongue.F($"{DayOf(due) - DayOf(t)} 天后"))}") : Tongue.S("，这就"))}去{Phrase(act.What)}"));
                         else
                             talk.Problems.Add(cannot);
                         break;
@@ -234,7 +235,7 @@ namespace GenerationGame.WorldLife
                             break;
                         string boss = hand == _player ? id : PlayerId;
                         EndWork(hand);
-                        talk.Agreements.Add(Name(hand.State.Person.Id) + "不在" + Name(boss) + "那儿干了");
+                        talk.Agreements.Add(Tongue.F($"{Name(hand.State.Person.Id)}不在{Name(boss)}那儿干了"));
                         break;
                     }
                 }
@@ -245,7 +246,7 @@ namespace GenerationGame.WorldLife
                 // Heard by whoever was by (what was agreed goes round as anything done in front of people does).
                 if (talk.News == null && talk.Saw.Count > 0)
                 {
-                    talk.News = NewNews("ties", PlayerId, id, talk.Place, t, talk.Amount, .4, false, PlayerName + "和" + Name(id) + "：" + string.Join("，", talk.Agreements) + "。");
+                    talk.News = NewNews("ties", PlayerId, id, talk.Place, t, talk.Amount, .4, false, Tongue.F($"{PlayerName}和{Name(id)}：{string.Join(Tongue.S("，"), talk.Agreements)}。"));
                     Witnessed(talk, t);
                 }
             }
@@ -262,26 +263,26 @@ namespace GenerationGame.WorldLife
             if (x == null || y == null)
                 return;
             days = Math.Max(1, Math.Min(30, days > 0 ? days : 3));
-            string about = (what ?? "").Trim().Length > 0 ? what.Trim() : "说定的事";
+            string about = (what ?? "").Trim().Length > 0 ? what.Trim() : Tongue.S("说定的事");
             if (amount > 0)
             {
                 var debt = PromisedDebt(who, to, amount, about, t);
                 debt.Promised = t + days * Day;
                 // Asked for on its day (not a day and a half after it).
                 debt.Asked = debt.Promised - 1.5 * Day;
-                talk.Agreements.Add($"{Name(who)}答应 {days:0} 天里给{Name(to)} {amount:0} 文");
+                talk.Agreements.Add(Tongue.F($"{Name(who)}答应 {days:0} 天里给{Name(to)} {amount:0} 文"));
                 return;
             }
             x.State.Plans.RemoveAll(p => p.Kind == "promise" && p.Who == to && p.Why == about);
             y.State.Plans.RemoveAll(p => p.Kind == "promised" && p.Who == who && p.Why == about);
             x.State.Plans.Add(new LifePlan { Kind = "promise", Who = to, Why = about, After = t, Before = t + days * Day });
             y.State.Plans.Add(new LifePlan { Kind = "promised", Who = who, Why = about, After = t, Before = t + days * Day });
-            talk.Agreements.Add($"{Name(who)}答应{Name(to)} {days:0} 天里{about}");
+            talk.Agreements.Add(Tongue.F($"{Name(who)}答应{Name(to)} {days:0} 天里{about}"));
         }
 
         /// <summary>What can be agreed, in the log's words.</summary>
         string AgreeWords(string what, string doer, string other, double amount) =>
-            what == "hire" ? $"{Name(other)}雇{Name(doer)}，一天 {amount:0.#} 文" : what == "lend" ? $"{Name(doer)}借给{Name(other)} {amount:0} 文" : $"{Name(doer)}拜{Name(other)}为师";
+            what == "hire" ? Tongue.F($"{Name(other)}雇{Name(doer)}，一天 {amount:0.#} 文") : what == "lend" ? Tongue.F($"{Name(doer)}借给{Name(other)} {amount:0} 文") : Tongue.F($"{Name(doer)}拜{Name(other)}为师");
 
         // Already so (the same said agreed again): nothing to do and nothing wrong.
         bool Already(string what, string doer, string other) =>
@@ -318,13 +319,13 @@ namespace GenerationGame.WorldLife
                     days = Math.Max(1, Math.Min(30, days > 0 ? days : 7));
                     var debt = Debt(other, doer);
                     if (debt == null)
-                        _debts.Add(debt = new LifeDebt { Debtor = other, Creditor = doer, Since = t, Why = "借的钱" });
+                        _debts.Add(debt = new LifeDebt { Debtor = other, Creditor = doer, Since = t, Why = Tongue.S("借的钱") });
                     debt.Amount += n;
                     debt.Promised = t + days * Day;
                     debt.Asked = debt.Promised - 1.5 * Day;
                     talk.Amount += n;
                     _playerLoan = new KeyValuePair<string, double>(doer + ">" + other, t);
-                    return $"{Name(other)}向{Name(doer)}借了 {n:0} 文，{days:0} 天还";
+                    return Tongue.F($"{Name(other)}向{Name(doer)}借了 {n:0} 文，{days:0} 天还");
                 }
             }
             return "";
@@ -336,11 +337,11 @@ namespace GenerationGame.WorldLife
         void PlayerAsks(Resident r, List<LifeChoice> list)
         {
             string id = r.State.Person.Id;
-            list.Add(new LifeChoice { Kind = "borrow", Label = "借点钱", Detail = id, Amount = Math.Min(10, Math.Floor(Math.Max(0, r.State.Money) / 4)) });
+            list.Add(new LifeChoice { Kind = "borrow", Label = Tongue.S("借点钱"), Detail = id, Amount = Math.Min(10, Math.Floor(Math.Max(0, r.State.Money) / 4)) });
             if (Kept(id) != null && _player.State.Employer.Length == 0 && _player.State.Master.Length == 0)
-                list.Add(new LifeChoice { Kind = "askwork", Label = "问有没有活", Detail = id, Amount = DailyFor(r) });
+                list.Add(new LifeChoice { Kind = "askwork", Label = Tongue.S("问有没有活"), Detail = id, Amount = DailyFor(r) });
             if (_player.State.Employer == id || _player.State.Master == id)
-                list.Add(new LifeChoice { Kind = "quit", Label = "不在这儿干了", Detail = id });
+                list.Add(new LifeChoice { Kind = "quit", Label = Tongue.S("不在这儿干了"), Detail = id });
         }
 
         /// <summary>What someone keeping a shop would give the player a day: half what a day of their own work is worth (two coins at least).</summary>
@@ -393,7 +394,7 @@ namespace GenerationGame.WorldLife
                     if (_player.State.Employer == id || _player.State.Master == id)
                     {
                         EndWork(_player);
-                        talk.Agreements.Add(PlayerName + "不在" + Name(id) + "那儿干了");
+                        talk.Agreements.Add(Tongue.F($"{PlayerName}不在{Name(id)}那儿干了"));
                     }
                     break;
             }
@@ -467,9 +468,9 @@ namespace GenerationGame.WorldLife
         {
             PlayerWage(t);
             if (PlayerBoss.Length == 0 || PlayerPlace != _player.State.Person.Work)
-                return "不干了";
+                return Tongue.S("不干了");
             if (HourOf(t) >= 20 - 1e-6 || HourOf(t) < 6)
-                return "收工了";
+                return Tongue.S("收工了");
             PlayerQueue(Math.Min(t + 30 * Minute, DayOf(t) * Day + 20 * Hour));
             return null;
         }

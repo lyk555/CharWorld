@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using GenerationGame.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
@@ -34,7 +35,7 @@ namespace GenerationGame.WorldLife
         public bool PlayerNowhere => _last.ContainsKey(NowhereKey);
 
         /// <summary>Why the player cannot go over now, in words ("": they can; also sitting in what goes over the border itself).</summary>
-        public string PlayerBound => _playerLine.Length > 0 && !PlayerAtBorder ? "坐在" + LineName(_playerLine) + "上" : "";
+        public string PlayerBound => _playerLine.Length > 0 && !PlayerAtBorder ? Tongue.F($"坐在{LineName(_playerLine)}上") : "";
 
         /// <summary>A town of a land begun while the player is in another: there is nothing of theirs here.</summary>
         public void PlayerElsewhere()
@@ -51,7 +52,7 @@ namespace GenerationGame.WorldLife
         public JObject PlayerCrosses(long n, out string why, bool anyhow = false)
         {
             // (Gone over already, or never here: an empty parcel would be taken for all they have.)
-            why = PlayerNowhere ? n <= PlayerCrossed || _last[NowhereKey] == 0 ? "不在这儿" : "" : n <= PlayerCrossed ? "已经走了" : anyhow ? "" : PlayerBound;
+            why = PlayerNowhere ? n <= PlayerCrossed || _last[NowhereKey] == 0 ? Tongue.S("不在这儿") : "" : n <= PlayerCrossed ? Tongue.S("已经走了") : anyhow ? "" : PlayerBound;
             if (why.Length > 0)
                 return null;
             if (!PlayerNowhere)

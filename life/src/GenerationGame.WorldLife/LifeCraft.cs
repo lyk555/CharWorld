@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -176,17 +177,17 @@ namespace GenerationGame.WorldLife
         {
             var m = Craft(id);
             if (m != null)
-                return m.Name.Length > 0 ? m.Name : "做" + (Goods(m.Makes)?.Name ?? m.Makes);
+                return m.Name.Length > 0 ? m.Name : Tongue.F($"做{(Goods(m.Makes)?.Name ?? m.Makes)}");
             if (id.StartsWith("mend.", StringComparison.Ordinal))
             {
                 string kind = id.Substring(5);
-                return "修" + (kind == "boat" ? "船" : kind == "tool" ? "家什" : kind == LifeNamedThing.MachineKind ? "机器" : VehicleKind(kind)?.Name ?? kind);
+                return Tongue.F($"修{(kind == "boat" ? Tongue.S("船", "mended") : kind == "tool" ? Tongue.S("家什") : kind == LifeNamedThing.MachineKind ? Tongue.S("机器") : VehicleKind(kind)?.Name ?? kind)}");
             }
             if (id.StartsWith("work.", StringComparison.Ordinal))
-                return "在" + (_town.Places.FirstOrDefault(p => p.Kind == id.Substring(5))?.Name ?? id.Substring(5)) + "干活的手艺";
+                return Tongue.F($"在{(_town.Places.FirstOrDefault(p => p.Kind == id.Substring(5))?.Name ?? id.Substring(5))}干活的手艺");
             if (id == HealCraft)
-                return "看病";
-            return id == HomeCraft ? "过日子的手艺（做饭、缝补、腌晒、修修补补）" : id;
+                return Tongue.S("看病");
+            return id == HomeCraft ? Tongue.S("过日子的手艺（做饭、缝补、腌晒、修修补补）") : id;
         }
 
         public const string HomeCraft = "home";
@@ -278,7 +279,7 @@ namespace GenerationGame.WorldLife
             }
             know.Peak = Math.Max(know.Peak, know.Skill);
             if (_lost.Count > 0 && know.Skill >= .2 && _lost.Remove(craft))
-                CraftNote(t, Name(r.State.Person.Id) + "又会" + CraftName(craft) + "了，这手艺在镇上失传过");
+                CraftNote(t, Tongue.F($"{Name(r.State.Person.Id)}又会{CraftName(craft)}了，这手艺在镇上失传过"));
         }
 
         /// <summary>Someone knows a craft this well from now (the god teaches, a newcomer brings it) and does it.</summary>
@@ -383,17 +384,17 @@ namespace GenerationGame.WorldLife
         string Lacks(Resident r, LifeMake m, LifePlace place)
         {
             if (m.Ground.Length > 0 && (place == null || GroundOf(m) == null || PlaceOf(GroundOf(m)) != place))
-                return "得到" + (GroundOf(m)?.Name ?? "那儿") + "才弄得着";
+                return Tongue.F($"得到{(GroundOf(m)?.Name ?? Tongue.S("那儿"))}才弄得着");
             if (m.At.Length > 0 && (place == null || place.Id != m.At && place.Kind != m.At))
-                return "得在" + (_town.Place(m.At)?.Name ?? _town.Places.FirstOrDefault(p => p.Kind == m.At)?.Name ?? m.At) + "才做得了";
+                return Tongue.F($"得在{(_town.Place(m.At)?.Name ?? _town.Places.FirstOrDefault(p => p.Kind == m.At)?.Name ?? m.At)}才做得了");
             if (m.Heat > 0 && HeatAt(place) < m.Heat)
-                return "得有烧到 " + m.Heat.ToString("0") + " 度的火";
+                return Tongue.F($"得有烧到 {m.Heat.ToString("0")} 度的火");
             foreach (string need in m.Needs)
             {
                 bool there = _town.Things.Any(x => (x.Id == need || x.Kind == need || x.Of == need) && ThingState(x.Id) == "good" && (Outfit(r).Any(o => x.Used(o.State.Person.Id)) || place != null && x.At == place.Id))
                              || Goods(need) != null && Outfit(r).Any(o => Have(o.State.Stock, need) >= 1 || o.State.Own.ContainsKey(need));
                 if (!there)
-                    return "缺" + (Goods(need)?.Name ?? _town.Things.FirstOrDefault(x => x.Id == need || x.Kind == need)?.Name ?? need);
+                    return Tongue.F($"缺{(Goods(need)?.Name ?? _town.Things.FirstOrDefault(x => x.Id == need || x.Kind == need)?.Name ?? need)}");
             }
             return "";
         }
@@ -574,7 +575,7 @@ namespace GenerationGame.WorldLife
                             if (!knew && Skill(pupil, craft) >= .2 && Craft(craft) != null)
                             {
                                 TakeUp(pupil, craft);
-                                CraftNote(t, Name(pupil.State.Person.Id) + "跟" + Name(p.Id) + "学会了" + CraftName(craft));
+                                CraftNote(t, Tongue.F($"{Name(pupil.State.Person.Id)}跟{Name(p.Id)}学会了{CraftName(craft)}"));
                             }
                         }
                     }
@@ -609,7 +610,7 @@ namespace GenerationGame.WorldLife
                 if (Skill(r, craft) >= .2 && !_lost.ContainsKey(craft) && !_people.Any(x => x != r && !x.Gone && Skill(x, craft) >= .2))
                 {
                     _lost[craft] = t;
-                    CraftNote(t, "镇上没人会" + CraftName(craft) + "了：" + Name(p.Id) + "是最后一个会的");
+                    CraftNote(t, Tongue.F($"镇上没人会{CraftName(craft)}了：{Name(p.Id)}是最后一个会的"));
                 }
         }
 

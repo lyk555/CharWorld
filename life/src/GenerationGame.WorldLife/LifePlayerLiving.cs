@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -131,28 +132,28 @@ namespace GenerationGame.WorldLife
             {
                 foreach (string g in trade.Sells)
                     if (Have(r.State.Stock, g) >= 1 && Goods(g) is LifeGoods goods)
-                        list.Add(new LifeChoice { Kind = "buy", Label = "买" + goods.Name, Detail = g, Amount = PriceOf(id, g) });
+                        list.Add(new LifeChoice { Kind = "buy", Label = Tongue.F($"买{goods.Name}"), Detail = g, Amount = PriceOf(id, g) });
                 if ((Feeds(place) || SellsFood(place)) && Wanted(r, "eat") != null)
-                    list.Add(new LifeChoice { Kind = "eat", Label = "在这儿吃一顿", Detail = "eat", Amount = Charge(place, "eat") });
+                    list.Add(new LifeChoice { Kind = "eat", Label = Tongue.S("在这儿吃一顿"), Detail = "eat", Amount = Charge(place, "eat") });
                 if (place.Kind == "tavern" && Wanted(r, "drink") != null)
-                    list.Add(new LifeChoice { Kind = "drink", Label = "喝一杯", Detail = "drink", Amount = Charge(place, "drink") });
+                    list.Add(new LifeChoice { Kind = "drink", Label = Tongue.S("喝一杯", "deal"), Detail = "drink", Amount = Charge(place, "drink") });
                 // What they carry that this one buys (wholesale, as from anyone who does not trade in it), while they want it and can pay.
                 foreach (string g in Goodsfor(r, trade))
                     if (Have(_player.State.Stock, g) >= 1 && SellPrice(r, g) is double price && price > 0)
-                        list.Add(new LifeChoice { Kind = "sell", Label = "卖" + (Goods(g)?.Name ?? g), Detail = g, Amount = price });
+                        list.Add(new LifeChoice { Kind = "sell", Label = Tongue.F($"卖{(Goods(g)?.Name ?? g)}"), Detail = g, Amount = price });
             }
             // Something made in this town that they have a use for themselves.
             foreach (string g in _player.State.Stock.Where(kv => kv.Value >= 1).Select(kv => kv.Key))
                 if (list.All(c => c.Kind != "sell" || c.Detail != g) && UsefulPrice(r, g) is double worth && worth > 0)
-                    list.Add(new LifeChoice { Kind = "sell", Label = "卖" + (Goods(g)?.Name ?? g), Detail = g, Amount = worth });
+                    list.Add(new LifeChoice { Kind = "sell", Label = Tongue.F($"卖{(Goods(g)?.Name ?? g)}"), Detail = g, Amount = worth });
             if (place.Kind == "tavern" && place.Keeper == id && PlayerBed != place.Id)
-                list.Add(new LifeChoice { Kind = "lodge", Label = "租个铺位过夜", Detail = place.Id, Amount = Lodging(place) });
+                list.Add(new LifeChoice { Kind = "lodge", Label = Tongue.S("租个铺位过夜"), Detail = place.Id, Amount = Lodging(place) });
             var owed = Debt(PlayerId, id);
             if (owed != null && _player.State.Money >= 1)
-                list.Add(new LifeChoice { Kind = "repay", Label = "还账", Detail = id, Amount = Math.Min(owed.Amount, Math.Floor(_player.State.Money)) });
+                list.Add(new LifeChoice { Kind = "repay", Label = Tongue.S("还账"), Detail = id, Amount = Math.Min(owed.Amount, Math.Floor(_player.State.Money)) });
             var theirs = Debt(id, PlayerId);
             if (theirs != null)
-                list.Add(new LifeChoice { Kind = "collect", Label = "讨账", Detail = id, Amount = theirs.Amount });
+                list.Add(new LifeChoice { Kind = "collect", Label = Tongue.S("讨账"), Detail = id, Amount = theirs.Amount });
         }
 
         /// <summary>What a trader gives the player for one of it: what they pay anyone who does not trade in it (six tenths of their own price), while
@@ -256,7 +257,7 @@ namespace GenerationGame.WorldLife
                     day.Spent += pay;
                     talk.Amount = pay;
                     talk.Outcome = debt.Amount <= 1e-9 ? "paid" : "part";
-                    Nudge(r, PlayerId, .05, debt.Amount <= 1e-9 ? "账还清了" : null);
+                    Nudge(r, PlayerId, .05, debt.Amount <= 1e-9 ? Tongue.S("账还清了") : null);
                     break;
                 }
                 case "collect":
@@ -311,7 +312,7 @@ namespace GenerationGame.WorldLife
             if (owed + price <= CreditLimit(seller, PlayerId))
             {
                 if (debt == null)
-                    _debts.Add(debt = new LifeDebt { Debtor = PlayerId, Creditor = seller.State.Person.Id, Since = t, Why = talk.Kind == "lodge" ? "赊的铺位钱" : Why(place) });
+                    _debts.Add(debt = new LifeDebt { Debtor = PlayerId, Creditor = seller.State.Person.Id, Since = t, Why = talk.Kind == "lodge" ? Tongue.S("赊的铺位钱") : Why(place) });
                 debt.Amount += price;
                 talk.Notable = owed == 0;
                 return true;
@@ -437,7 +438,7 @@ namespace GenerationGame.WorldLife
             {
                 var debt = Debt(owner.State.Person.Id, PlayerId);
                 if (debt == null)
-                    _debts.Add(debt = new LifeDebt { Debtor = owner.State.Person.Id, Creditor = PlayerId, Since = t, Why = "扛货的钱" });
+                    _debts.Add(debt = new LifeDebt { Debtor = owner.State.Person.Id, Creditor = PlayerId, Since = t, Why = Tongue.S("扛货的钱") });
                 debt.Amount += due - pay;
             }
             var day = PlayerDayOf(t);
@@ -494,7 +495,7 @@ namespace GenerationGame.WorldLife
                 PlayerQueue(t + 10 * Minute);
                 return null;
             }
-            return !CarryHours(t) ? (WeatherAt(t).Sky == LifeSky.Storm ? "起了风浪，收工" : "天黑了，收工") : "货扛完了，收工";
+            return !CarryHours(t) ? (WeatherAt(t).Sky == LifeSky.Storm ? Tongue.S("起了风浪，收工") : Tongue.S("天黑了，收工")) : Tongue.S("货扛完了，收工");
         }
 
         // Stopped in the middle of a trip: the load is put back where they are (not paid).

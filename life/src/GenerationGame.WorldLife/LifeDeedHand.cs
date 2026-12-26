@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -60,7 +61,7 @@ namespace GenerationGame.WorldLife
                 else if (PendingReaction != null)
                     FinishReaction(new LifeReaction());
                 else if (PendingDeed != null)
-                    FinishDeed(new LifeRuling { Ok = false, Why = "没判下来" });
+                    FinishDeed(new LifeRuling { Ok = false, Why = Tongue.S("没判下来") });
                 else
                     Finish(new LifeTalkSaid());
             Minded = null;
@@ -181,7 +182,7 @@ namespace GenerationGame.WorldLife
                 talk.Seconds = 2 * Minute;
                 Remember(a, "deed.failed", ask.With, ask.Place, -.1, t);
                 // It did not go: what now (another way, someone to talk to first)?
-                React(ask.Who, "你想" + ask.What + "，没成：" + talk.Ruling, ask.With, ask.Place, t);
+                React(ask.Who, Tongue.F($"你想{ask.What}，没成：{talk.Ruling}"), ask.With, ask.Place, t);
             }
             else
             {
@@ -191,12 +192,12 @@ namespace GenerationGame.WorldLife
                 {
                     string problem = Apply(op, talk, a, t);
                     if (problem.Length > 0)
-                        talk.Problems.Add(op.Op + "：" + problem);
+                        talk.Problems.Add(Tongue.F($"{op.Op}：{problem}"));
                 }
                 Remember(a, "deed.done", ask.With, ask.Place, .1, t);
                 // Done to someone who is there: they have something to say to it, or do.
                 if (ask.With.Length > 0 && _byId.TryGetValue(ask.With, out var to) && to.State.Place == ask.Place && !to.State.Walking)
-                    React(ask.With, Name(ask.Who) + ask.What + (talk.News != null ? "（" + talk.News.Text + "）" : ""), ask.Who, ask.Place, t);
+                    React(ask.With, Tongue.F($"{Name(ask.Who)}{ask.What}{(talk.News != null ? Tongue.F($"（{talk.News.Text}）") : "")}", "deed"), ask.Who, ask.Place, t);
             }
             // The doer (and whoever was kept busy with them) stay to the end of it.
             a.State.Talk = talk;
@@ -222,11 +223,11 @@ namespace GenerationGame.WorldLife
             if (who == null || to == null || to == who)
                 return "";
             if (op.Op == "money")
-                return op.Amount > 0 && who.State.Money < .5 ? Name(who.State.Person.Id) + "身上一文钱也没有" : "";
+                return op.Amount > 0 && who.State.Money < .5 ? Tongue.F($"{Name(who.State.Person.Id)}身上一文钱也没有") : "";
             var goods = _town.Goods.FirstOrDefault(g => g.Id == (op.What ?? ""));
             if (goods == null || op.Amount <= 0)
                 return "";
-            return (who.State.Stock.TryGetValue(goods.Id, out double n) ? n : 0) <= 0 ? Name(who.State.Person.Id) + "手上没有" + (goods.Name.Length > 0 ? goods.Name : goods.Id) : "";
+            return (who.State.Stock.TryGetValue(goods.Id, out double n) ? n : 0) <= 0 ? Tongue.F($"{Name(who.State.Person.Id)}手上没有{(goods.Name.Length > 0 ? goods.Name : goods.Id)}") : "";
         }
 
         /// <summary>Whom an operation names: the doer when none, a resident, or the player once they are in the town (P4).</summary>

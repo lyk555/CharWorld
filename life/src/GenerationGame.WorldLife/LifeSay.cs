@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using GenerationGame.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -289,65 +290,65 @@ namespace GenerationGame.WorldLife
             string name = Name(id);
             var ask = new LifeAsk { Person = id, User = words.Trim() };
             var text = new StringBuilder();
-            text.Append($"这是一个模拟小镇生活的游戏。{(_town.About.Length > 0 ? "镇子：" + _town.About + "。" : "")}\n");
-            text.Append($"你扮演镇上的{name}。");
+            text.Append(Tongue.F($"这是一个模拟小镇生活的游戏。{(_town.About.Length > 0 ? Tongue.F($"镇子：{_town.About}。") : "")}\n"));
+            text.Append(Tongue.F($"你扮演镇上的{name}。"));
             string about = p.About.Length > 0 ? p.About : kind?.Who ?? "";
             if (about.Length > 0)
-                text.Append(about.TrimEnd('。') + "。");
+                text.Append(Tongue.F($"{Tongue.Bare(about)}。"));
             if (p.Work.Length > 0 && _town.Place(p.Work) != null)
-                text.Append($"平时在{PlaceName(p.Work)}干活。");
+                text.Append(Tongue.F($"平时在{PlaceName(p.Work)}干活。"));
             string nature = NatureWords(p);
             if (nature.Length > 0)
-                text.Append($"性子：{nature}。");
+                text.Append(Tongue.F($"性子：{nature}。"));
             string voice = p.Voice.Length > 0 ? p.Voice : kind?.Voice ?? "";
             string wants = p.Wants.Length > 0 ? p.Wants : kind?.Wants ?? "";
             string never = p.Never.Length > 0 ? p.Never : kind?.Never ?? "";
             if (voice.Length > 0)
-                text.Append($"说话的样子：{voice.TrimEnd('。')}。");
+                text.Append(Tongue.F($"说话的样子：{Tongue.Bare(voice)}。"));
             if (wants.Length > 0)
-                text.Append($"想要：{wants.TrimEnd('。')}。");
+                text.Append(Tongue.F($"想要：{Tongue.Bare(wants)}。"));
             if (never.Length > 0)
-                text.Append($"绝不：{never.TrimEnd('。')}。");
+                text.Append(Tongue.F($"绝不：{Tongue.Bare(never)}。"));
             text.Append('\n');
 
-            text.Append($"现在是第 {DayOf(Now) + 1} 天 {LifeLog.Clock(Now)}{(HasWeather ? "，外头" + WeatherAt(Now).Words.Replace("晴", "晴着").Replace("阴", "阴着") : "")}，你在{PlaceName(s.Place)}，{DoingWords(s.Doing)}。");
-            text.Append($"心情{MoodWords(s.Mood)}；身上有 {s.Money:0} 文{(s.Short > .5 ? "，手头很紧" : s.Short > .2 ? "，手头有点紧" : "")}。\n");
+            text.Append(Tongue.F($"现在是第 {DayOf(Now) + 1} 天 {LifeLog.Clock(Now)}{(HasWeather ? Tongue.F($"，外头{(Tongue.English ? WeatherAt(Now).Words : WeatherAt(Now).Words.Replace("晴", "晴着").Replace("阴", "阴着"))}") : "")}，你在{PlaceName(s.Place)}，{DoingWords(s.Doing)}。"));
+            text.Append(Tongue.F($"心情{MoodWords(s.Mood)}；身上有 {s.Money:0} 文{(s.Short > .5 ? Tongue.S("，手头很紧") : s.Short > .2 ? Tongue.S("，手头有点紧") : "")}。\n"));
             text.Append(FireWords(r));
 
             var people = s.Bonds.Where(b => b.Key != PlayerId && _byId.ContainsKey(b.Key) && Math.Abs(b.Value.Close) >= .2)
                 .OrderByDescending(b => Math.Abs(b.Value.Close)).Take(6).ToList();
             if (people.Count > 0)
-                text.Append("你和镇上的人：" + string.Join("；", people.Select(b => $"{Name(b.Key)}，{CloseWords(b.Value.Close)}{(b.Value.Why.Length > 0 ? "（" + b.Value.Why + "）" : "")}")) + "。\n");
+                text.Append(Tongue.F($"你和镇上的人：{string.Join(Tongue.S("；"), people.Select(b => Tongue.F($"{Name(b.Key)}，{CloseWords(b.Value.Close)}{(b.Value.Why.Length > 0 ? Tongue.F($"（{b.Value.Why}）") : "")}")))}。\n"));
             // What they have in hand to sell or give (P3: words can give it).
             var goods = s.Stock.Where(kv => kv.Value >= 1 && Goods(kv.Key) != null).Select(kv => $"{Goods(kv.Key).Name} {Math.Floor(kv.Value):0}").ToList();
             if (TradeOf(id) is LifeTrade trade)
-                goods.AddRange(trade.Sells.Where(g => Have(s.Stock, g) < 1 && Goods(g) != null).Select(g => Goods(g).Name + " 卖完了"));
+                goods.AddRange(trade.Sells.Where(g => Have(s.Stock, g) < 1 && Goods(g) != null).Select(g => Tongue.F($"{Goods(g).Name} 卖完了")));
             if (goods.Count > 0)
-                text.Append("你手上的货：" + string.Join("、", goods) + "。\n");
+                text.Append(Tongue.F($"你手上的货：{string.Join(Tongue.S("、"), goods)}。\n"));
             var debts = _debts.Where(d => d.Amount > 0 && (d.Debtor == id || d.Creditor == id)).ToList();
             if (debts.Count > 0)
-                text.Append("账：" + string.Join("；", debts.Select(d => d.Debtor == id ? $"你欠{Name(d.Creditor)} {d.Amount:0} 文" : $"{Name(d.Debtor)}欠你 {d.Amount:0} 文")) + "。\n");
+                text.Append(Tongue.F($"账：{string.Join(Tongue.S("；"), debts.Select(d => d.Debtor == id ? Tongue.F($"你欠{Name(d.Creditor)} {d.Amount:0} 文") : Tongue.F($"{Name(d.Debtor)}欠你 {d.Amount:0} 文")))}。\n"));
             var plans = s.Plans.Where(x => Now < x.Before).Select(PlanWords).Where(x => x.Length > 0).ToList();
             if (plans.Count > 0)
-                text.Append("你心里打算：" + string.Join("；", plans) + "。\n");
+                text.Append(Tongue.F($"你心里打算：{string.Join(Tongue.S("；"), plans)}。\n"));
 
-            text.Append($"跟你说话的是一个外乡人，镇上的人叫他{PlayerName}。");
+            text.Append(Tongue.F($"跟你说话的是一个外乡人，镇上的人叫他{PlayerName}。"));
             if (s.Bonds.TryGetValue(PlayerId, out var bond))
-                text.Append($"你对他：{CloseWords(bond.Close)}{(bond.Why.Length > 0 ? "（" + bond.Why + "）" : "")}。");
+                text.Append(Tongue.F($"你对他：{CloseWords(bond.Close)}{(bond.Why.Length > 0 ? Tongue.F($"（{bond.Why}）") : "")}。"));
             else
-                text.Append("你以前没跟他打过交道。");
+                text.Append(Tongue.S("你以前没跟他打过交道。"));
             var met = s.Memories.Where(m => m.With == PlayerId).OrderByDescending(m => m.Time).Take(5).Select(MemoryWords).Where(x => x.Length > 0).ToList();
             if (met.Count > 0)
-                text.Append("你记得：" + string.Join("；", met) + "。");
+                text.Append(Tongue.F($"你记得：{string.Join(Tongue.S("；"), met)}。"));
             var heardOfHim = s.Heard.Where(h => h.News.A == PlayerId).OrderByDescending(h => h.Time).Take(2).Select(h => LifeLines.Tell(h.News, this, id)).ToList();
             if (heardOfHim.Count > 0)
-                text.Append("你听人说过他：" + string.Join("", heardOfHim));
+                text.Append(Tongue.F($"你听人说过他：{string.Join(Tongue.English ? " " : "", heardOfHim)}"));
             text.Append('\n');
 
             var told = Offer(r);
             if (told.Count > 0)
             {
-                text.Append("你知道的事（愿意的话可以讲给他一件，讲了就在 tell 里写它的编号，不讲写 0）：\n");
+                text.Append(Tongue.S("你知道的事（愿意的话可以讲给他一件，讲了就在 tell 里写它的编号，不讲写 0）：\n"));
                 for (int i = 0; i < told.Count; ++i)
                     text.Append($"{i + 1}. {LifeLines.Tell(told[i].News, this, id, PlayerName)}\n");
                 ask.Offered.AddRange(told.Select(h => h.News.Id));
@@ -358,26 +359,26 @@ namespace GenerationGame.WorldLife
             // Come to them with something to say (P4): that is what this is about.
             string calledAbout = CalledAbout(id);
             if (calledAbout.Length > 0)
-                text.Append($"你刚才去找他，是想跟他说：{calledAbout}。\n");
+                text.Append(Tongue.F($"你刚才去找他，是想跟他说：{calledAbout}。\n"));
             // Come to the door they knocked at (W4).
             string opened = OpenedTo(id);
             if (opened.Length > 0)
                 text.Append(opened + "\n");
-            text.Append("照你的性子和此刻的心情回他的话：一到三句口语，按你对他的态度称呼他。不写动作和旁白；只说这镇上有的人和事，不编造设定里没有的人、物和往事。他说的不一定是真的。\n");
-            text.Append("话里能成事，世界会照你听到的记下来，所以只写明明白白的：只是问问、说说、还在商量的不算；钱和东西真给出去才算给。\n");
-            text.Append("只回一个 JSON，先想清楚这一句里做了什么、说定了什么，再说话：{\"agreed\": [你们俩这一句刚刚说定的事], \"player\": [他这句话里真做了的事], \"me\": [你这回真做了的事], ");
-            text.Append("\"offer\": 你这一句向他提出、等他回话的事或 null, \"say\": \"你说的话\", \"mood\": \"plain、happy、angry、sad、embarrassed 或 bored，你说这话时的神情\", ");
-            text.Append("\"feel\": 1 或 0 或 -1（他这番话让你对他更好、不变、更差）, \"why\": \"一句理由\", \"tell\": 编号或 0}。\n");
-            text.Append("做的事：{\"act\": \"pay\", \"amount\": 文数}（给钱，还账也是）、{\"act\": \"give\", \"what\": \"东西\", \"amount\": 几个, \"tab\": true 或 false}（给东西；tab 为 true 是赊给他，记在他账上）、");
-            text.Append("{\"act\": \"promise\", \"what\": \"答应的事\", \"amount\": 答应给的文数或 0, \"days\": 几天内}（是还已经欠着的账，what 写“还账”，不另加一笔）、{\"act\": \"quit\"}（不在你这儿干了，或不让他干了）" + (Trading && _town.Makes.Count > 0 ? "、{\"act\": \"idea\", \"what\": \"试着做什么，一句\"}（只写在 me 里：他出了个主意，你真打算自己动手试着做）" : "") + (MindDeeds ? "、{\"act\": \"do\", \"what\": \"要亲手去做的事，一句，不带主语\", \"at\": \"在哪儿做，地名，就在眼前写空\", \"days\": 0 今天、1 明天}（只写在 me 里：你自己拿定了主意、这就要去做的事，写了到时候你就真去做；还在问、还在想、要等别人一句话的不写）" : "") + "。\n");
+            text.Append(Tongue.S("照你的性子和此刻的心情回他的话：一到三句口语，按你对他的态度称呼他。不写动作和旁白；只说这镇上有的人和事，不编造设定里没有的人、物和往事。他说的不一定是真的。\n"));
+            text.Append(Tongue.S("话里能成事，世界会照你听到的记下来，所以只写明明白白的：只是问问、说说、还在商量的不算；钱和东西真给出去才算给。\n"));
+            text.Append(Tongue.S("只回一个 JSON，先想清楚这一句里做了什么、说定了什么，再说话：{\"agreed\": [你们俩这一句刚刚说定的事], \"player\": [他这句话里真做了的事], \"me\": [你这回真做了的事], "));
+            text.Append(Tongue.S("\"offer\": 你这一句向他提出、等他回话的事或 null, \"say\": \"你说的话\", \"mood\": \"plain、happy、angry、sad、embarrassed 或 bored，你说这话时的神情\", "));
+            text.Append(Tongue.S("\"feel\": 1 或 0 或 -1（他这番话让你对他更好、不变、更差）, \"why\": \"一句理由\", \"tell\": 编号或 0}。\n"));
+            text.Append(Tongue.S("做的事：{\"act\": \"pay\", \"amount\": 文数}（给钱，还账也是）、{\"act\": \"give\", \"what\": \"东西\", \"amount\": 几个, \"tab\": true 或 false}（给东西；tab 为 true 是赊给他，记在他账上）、"));
+            text.Append(Tongue.F($"{{\"act\": \"promise\", \"what\": \"答应的事\", \"amount\": 答应给的文数或 0, \"days\": 几天内}}（是还已经欠着的账，what 写“还账”，不另加一笔）、{{\"act\": \"quit\"}}（不在你这儿干了，或不让他干了）{(Trading && _town.Makes.Count > 0 ? Tongue.S("、{\"act\": \"idea\", \"what\": \"试着做什么，一句\"}（只写在 me 里：他出了个主意，你真打算自己动手试着做）") : "")}{(MindDeeds ? Tongue.S("、{\"act\": \"do\", \"what\": \"要亲手去做的事，一句，不带主语\", \"at\": \"在哪儿做，地名，就在眼前写空\", \"days\": 0 今天、1 明天}（只写在 me 里：你自己拿定了主意、这就要去做的事，写了到时候你就真去做；还在问、还在想、要等别人一句话的不写）") : "")}。\n"));
             // (Free land: what a house of one's own costs, for whoever they talk of it with; as the night's ask has it.)
             if (MindDeeds && FreePlots.ToList() is List<LifePlot> plots && plots.Count > 0)
-                text.Append($"镇上能盖房的空地：{string.Join("、", plots.Select(x => x.Name.Length > 0 ? x.Name : x.Id))}。没有主，谁先动工归谁；付料钱 {BuildCost:0} 文就动工（料随船运来，不用找谁买、不用谁点头），之后自己和家里人去工地上干活，雨天停工，盖好了一家搬进去。\n");
-            text.Append("说定的事（两边都应下了才算，先前已经说定的不再写）和提出的事：{\"what\": \"hire\", \"who\": \"he 或 me，谁干活\", \"amount\": 一天几文}、");
-            text.Append("{\"what\": \"lend\", \"who\": \"he 或 me，谁借出钱\", \"amount\": 多少文, \"days\": 几天还}、{\"what\": \"apprentice\", \"who\": \"he 或 me，谁拜师学艺\"}。");
-            text.Append("比如他说“我给你干活，一天三文”，你回“行，明天来”，这一句就是说定了：\"agreed\": [{\"what\": \"hire\", \"who\": \"he\", \"amount\": 3}]；");
-            text.Append("你说“我先借你五文，三天还”，还等他点头，就是 \"offer\": {\"what\": \"lend\", \"who\": \"me\", \"amount\": 5, \"days\": 3}，他下一句说“好”就写进 agreed；");
-            text.Append("你把两个面包赊给他，就是 \"me\": [{\"act\": \"give\", \"what\": \"面包\", \"amount\": 2, \"tab\": true}]。手上没有的东西给不了。" + (MindDeeds ? "你说“成，我今晚就去把地占下动工”，这就是自己拿定了主意，要写 \"me\": [{\"act\": \"do\", \"what\": \"付料钱，在那块空地上动工盖房\", \"at\": \"那块空地的名字\", \"days\": 0}]：嘴上说了要去做而 me 里不写，这件事就不会发生。料钱是动工时付给货船的，到时候自己会扣，不是给他，别写成 pay。" : "") + "没有的写 [] 或 null。");
+                text.Append(Tongue.F($"镇上能盖房的空地：{string.Join(Tongue.S("、"), plots.Select(x => x.Name.Length > 0 ? x.Name : x.Id))}。没有主，谁先动工归谁；付料钱 {BuildCost:0} 文就动工（料随船运来，不用找谁买、不用谁点头），之后自己和家里人去工地上干活，雨天停工，盖好了一家搬进去。\n"));
+            text.Append(Tongue.S("说定的事（两边都应下了才算，先前已经说定的不再写）和提出的事：{\"what\": \"hire\", \"who\": \"he 或 me，谁干活\", \"amount\": 一天几文}、"));
+            text.Append(Tongue.S("{\"what\": \"lend\", \"who\": \"he 或 me，谁借出钱\", \"amount\": 多少文, \"days\": 几天还}、{\"what\": \"apprentice\", \"who\": \"he 或 me，谁拜师学艺\"}。"));
+            text.Append(Tongue.S("比如他说“我给你干活，一天三文”，你回“行，明天来”，这一句就是说定了：\"agreed\": [{\"what\": \"hire\", \"who\": \"he\", \"amount\": 3}]；"));
+            text.Append(Tongue.S("你说“我先借你五文，三天还”，还等他点头，就是 \"offer\": {\"what\": \"lend\", \"who\": \"me\", \"amount\": 5, \"days\": 3}，他下一句说“好”就写进 agreed；"));
+            text.Append(Tongue.F($"你把两个面包赊给他，就是 \"me\": [{{\"act\": \"give\", \"what\": \"面包\", \"amount\": 2, \"tab\": true}}]。手上没有的东西给不了。{(MindDeeds ? Tongue.S("你说“成，我今晚就去把地占下动工”，这就是自己拿定了主意，要写 \"me\": [{\"act\": \"do\", \"what\": \"付料钱，在那块空地上动工盖房\", \"at\": \"那块空地的名字\", \"days\": 0}]：嘴上说了要去做而 me 里不写，这件事就不会发生。料钱是动工时付给货船的，到时候自己会扣，不是给他，别写成 pay。") : "")}没有的写 [] 或 null。"));
 
             ask.System = text.ToString();
             foreach (var d in _deeds.Where(d => d.Kind == "say" && d.Who == id && d.Time <= Now && d.Reply.Length > 0).Skip(Math.Max(0, _deeds.Count(d => d.Kind == "say" && d.Who == id && d.Time <= Now && d.Reply.Length > 0) - TalkTurns)))
@@ -466,65 +467,65 @@ namespace GenerationGame.WorldLife
                 else if (v <= .3)
                     words.Add(low);
             }
-            Of("social", "爱跟人打交道", "不爱跟人来往");
-            Of("talkative", "话多", "话少");
-            Of("warm", "热心肠", "待人冷淡");
-            Of("proud", "要面子", "不怎么要面子");
-            Of("tact", "说话有分寸", "说话直，不给人留情面");
-            Of("temper", "脾气急", "脾气好");
-            Of("curious", "好打听事", "不爱管闲事");
-            Of("diligent", "干活勤快", "有点懒散");
-            return string.Join("，", words);
+            Of("social", Tongue.S("爱跟人打交道"), Tongue.S("不爱跟人来往"));
+            Of("talkative", Tongue.S("话多"), Tongue.S("话少"));
+            Of("warm", Tongue.S("热心肠"), Tongue.S("待人冷淡"));
+            Of("proud", Tongue.S("要面子"), Tongue.S("不怎么要面子"));
+            Of("tact", Tongue.S("说话有分寸"), Tongue.S("说话直，不给人留情面"));
+            Of("temper", Tongue.S("脾气急"), Tongue.S("脾气好"));
+            Of("curious", Tongue.S("好打听事"), Tongue.S("不爱管闲事"));
+            Of("diligent", Tongue.S("干活勤快"), Tongue.S("有点懒散"));
+            return string.Join(Tongue.S("，"), words);
         }
 
         static string DoingWords(string doing)
         {
             switch (doing)
             {
-                case "work": return "正在干活";
-                case "eat": return "正在吃东西";
-                case "drink": return "正在喝酒";
-                case "rest": return "歇着";
-                case "chat": return "跟人闲聊";
-                case "walk": return "随便走走";
-                case "pray": return "在做祷告";
-                case "water": return "正提水救火";
-                case "watch": return "正看着火";
-                case "look": return "正看热闹";
-                default: return "站着";
+                case "work": return Tongue.S("正在干活");
+                case "eat": return Tongue.S("正在吃东西");
+                case "drink": return Tongue.S("正在喝酒");
+                case "rest": return Tongue.S("歇着");
+                case "chat": return Tongue.S("跟人闲聊");
+                case "walk": return Tongue.S("随便走走");
+                case "pray": return Tongue.S("在做祷告");
+                case "water": return Tongue.S("正提水救火");
+                case "watch": return Tongue.S("正看着火");
+                case "look": return Tongue.S("正看热闹");
+                default: return Tongue.S("站着");
             }
         }
 
-        public static string MoodWords(double mood) => mood >= .5 ? "很好" : mood >= .15 ? "不错" : mood > -.15 ? "平常" : mood > -.5 ? "不太好" : "很坏";
+        public static string MoodWords(double mood) => mood >= .5 ? Tongue.S("很好") : mood >= .15 ? Tongue.S("不错") : mood > -.15 ? Tongue.S("平常") : mood > -.5 ? Tongue.S("不太好") : Tongue.S("很坏");
 
         public static string CloseWords(double close) =>
-            close >= .6 ? "很亲近" : close >= .3 ? "处得不错" : close >= .1 ? "还算熟" : close > -.1 ? "不远不近" : close > -.35 ? "有点看不惯" : close > -.65 ? "合不来" : "恨透了";
+            close >= .6 ? Tongue.S("很亲近") : close >= .3 ? Tongue.S("处得不错") : close >= .1 ? Tongue.S("还算熟") : close > -.1 ? Tongue.S("不远不近") : close > -.35 ? Tongue.S("有点看不惯") : close > -.65 ? Tongue.S("合不来") : Tongue.S("恨透了");
 
         string PlanWords(LifePlan plan)
         {
             string who = plan.Who.Length > 0 ? Name(plan.Who) : "";
             switch (plan.Kind)
             {
-                case "collect": return $"找{who}把账要回来";
-                case "avoid": return $"躲着{who}";
-                case "apologise": return $"去给{who}赔个不是";
-                case "makeup": return $"去{who}那儿替{Name(plan.Other)}说和";
-                case "confront": return $"找{who}把话说清楚{(plan.Why.Length > 0 ? "（" + plan.Why + "）" : "")}";
-                case "talk": return plan.Why.Length > 0 ? $"找{who}谈“{plan.Why}”" : "";
-                case "deed": return plan.Why.Length > 0 ? (plan.After > Now + Hour ? (DayOf(plan.After) > DayOf(Now) ? "明天" : "晚些") : "这就") + Phrase(plan.Why) : "";
+                case "collect": return Tongue.F($"找{who}把账要回来");
+                case "avoid": return Tongue.F($"躲着{who}");
+                case "apologise": return Tongue.F($"去给{who}赔个不是");
+                case "makeup": return Tongue.F($"去{who}那儿替{Name(plan.Other)}说和");
+                case "confront": return Tongue.F($"找{who}把话说清楚{(plan.Why.Length > 0 ? Tongue.F($"（{plan.Why}）") : "")}");
+                case "talk": return plan.Why.Length > 0 ? Tongue.F($"找{who}谈“{plan.Why}”") : "";
+                case "deed": return plan.Why.Length > 0 ? plan.After > Now + Hour ? DayOf(plan.After) > DayOf(Now) ? Tongue.F($"明天{Phrase(plan.Why)}") : Tongue.F($"晚些{Phrase(plan.Why)}") : Tongue.F($"这就{Phrase(plan.Why)}") : "";
                 default: return "";
             }
         }
 
         string MemoryWords(LifeMemory m)
         {
-            string when = DayOf(m.Time) == DayOf(Now) ? "今天" : DayOf(Now) - DayOf(m.Time) == 1 ? "昨天" : $"{DayOf(Now) - DayOf(m.Time)} 天前";
-            string at = m.Place.Length > 0 ? "在" + PlaceName(m.Place) : "";
+            string when = DayOf(m.Time) == DayOf(Now) ? Tongue.S("今天") : DayOf(Now) - DayOf(m.Time) == 1 ? Tongue.S("昨天") : Tongue.F($"{DayOf(Now) - DayOf(m.Time)} 天前");
+            string at = m.Place.Length > 0 ? Tongue.F($"在{PlaceName(m.Place)}") : "";
             switch (m.Kind)
             {
-                case "bump": return $"{when}他{at}撞了你";
-                case "payfor": return $"{when}他{at}替你还过账";
-                case "say": return m.Feel > 0 ? $"{when}他{at}跟你说过话，说得你爱听" : m.Feel < 0 ? $"{when}他{at}跟你说过话，说得你不爱听" : $"{when}他{at}跟你说过话";
+                case "bump": return Tongue.F($"{when}他{at}撞了你");
+                case "payfor": return Tongue.F($"{when}他{at}替你还过账");
+                case "say": return m.Feel > 0 ? Tongue.F($"{when}他{at}跟你说过话，说得你爱听") : m.Feel < 0 ? Tongue.F($"{when}他{at}跟你说过话，说得你不爱听") : Tongue.F($"{when}他{at}跟你说过话");
                 default: return "";
             }
         }

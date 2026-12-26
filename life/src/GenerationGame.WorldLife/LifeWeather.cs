@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -84,9 +85,9 @@ namespace GenerationGame.WorldLife
         public bool Wet => Sky == LifeSky.Rain || Sky == LifeSky.Storm;
 
         /// <summary>In words, for the town log and for what a resident is told: 晴, 阴, 下着小雨, 下着大雨, 起了大风浪 (in winter 下着小雪, 下着大雪, 起了大风雪).</summary>
-        public string Words => Sky == LifeSky.Clear ? "晴" : Sky == LifeSky.Cloudy ? "阴"
-            : Snow ? (Sky == LifeSky.Storm ? "起了大风雪" : Rain < .6 ? "下着小雪" : "下着大雪")
-            : Sky == LifeSky.Storm ? "起了大风浪，下着暴雨" : Rain < .6 ? "下着小雨" : "下着大雨";
+        public string Words => Sky == LifeSky.Clear ? Tongue.S("晴") : Sky == LifeSky.Cloudy ? Tongue.S("阴")
+            : Snow ? (Sky == LifeSky.Storm ? Tongue.S("起了大风雪") : Rain < .6 ? Tongue.S("下着小雪") : Tongue.S("下着大雪"))
+            : Sky == LifeSky.Storm ? Tongue.S("起了大风浪，下着暴雨") : Rain < .6 ? Tongue.S("下着小雨") : Tongue.S("下着大雨");
     }
 
     /// <summary>The weather as it shows (for the picture): drifting from the stretch before into this one over an hour, the ground
@@ -327,7 +328,7 @@ namespace GenerationGame.WorldLife
         public int SeasonOf(long day) => SeasonAt(day).Season;
 
         /// <summary>The season in words (春天, 夏天, 秋天, 冬天); "" in a town without seasons.</summary>
-        public string SeasonName(long day) => SeasonOf(day) is int s && s >= 0 ? "春夏秋冬"[s] + "天" : "";
+        public string SeasonName(long day) => SeasonOf(day) switch { 0 => Tongue.S("春天"), 1 => Tongue.S("夏天"), 2 => Tongue.S("秋天"), 3 => Tongue.S("冬天"), _ => "" };
 
         /// <summary>How far into its season a day is: 1 the first day, up to the season's days; 0 without seasons.</summary>
         public int DayOfSeason(long day) => SeasonAt(day) is var at && at.Season >= 0 ? (int)at.Into + 1 : 0;

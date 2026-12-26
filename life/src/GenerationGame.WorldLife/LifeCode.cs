@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -1165,7 +1166,7 @@ function life.save() end
         public static string Write(LifeTown town)
         {
             var text = new StringBuilder();
-            text.Append("-- 上帝放进来的人（who 是他说的样子）、请走的人、改过样子的人（life.look，程序写的）。at 是场景里的位置（米，Z 朝上），face 是朝向（度，从 +X 逆时针），code 是这个人的人物代码所在的文件夹。\n");
+            text.Append(Tongue.S("-- 上帝放进来的人（who 是他说的样子）、请走的人、改过样子的人（life.look，程序写的）。at 是场景里的位置（米，Z 朝上），face 是朝向（度，从 +X 逆时针），code 是这个人的人物代码所在的文件夹。\n"));
             foreach (var p in town.People.Where(p => p.Placed))
                 text.Append("life.person{ id = ").Append(Quote(p.Id))
                     .Append(p.Name.Length > 0 ? ", name = " + Quote(p.Name) : "")

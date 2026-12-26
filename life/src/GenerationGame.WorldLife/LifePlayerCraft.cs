@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -42,12 +43,12 @@ namespace GenerationGame.WorldLife
                 return list;
             var x = _player.State.Try;
             if (x != null)
-                list.Add(("", x.What, x.Today >= TryHours - .1 ? "今天试够了" : Lacks(_player, x.Make, place)));
+                list.Add(("", x.What, x.Today >= TryHours - .1 ? Tongue.S("今天试够了") : Lacks(_player, x.Make, place)));
             foreach (var m in _town.Makes.Where(m => m.PerHour > 0 && _player.State.Knows.ContainsKey(m.Id) && Skill(_player, m.Id) >= .2).GroupBy(m => m.Id).Select(g => g.FirstOrDefault(m => Lacks(_player, m, place).Length == 0) ?? g.First()))
             {
                 string lacks = Lacks(_player, m, place);
                 if (lacks.Length == 0 && HoursOfStuff(m) <= 0)
-                    lacks = "缺" + string.Join("、", m.Uses.Where(u => HaveFor(_player.State.Stock, u.Key) <= 0).Select(u => Goods(u.Key)?.Name ?? u.Key));
+                    lacks = Tongue.F($"缺{string.Join(Tongue.S("、"), m.Uses.Where(u => HaveFor(_player.State.Stock, u.Key) <= 0).Select(u => Goods(u.Key)?.Name ?? u.Key))}");
                 list.Add((m.Id, CraftName(m.Id), lacks));
             }
             return list;
@@ -57,7 +58,7 @@ namespace GenerationGame.WorldLife
         public List<string> PlayerSkills() => _player.State.Knows.Where(k => k.Value.Skill >= .02).OrderByDescending(k => k.Value.Skill)
             .Select(k => CraftName(k.Key) + " " + SkillWords(k.Value.Skill)).ToList();
 
-        public static string SkillWords(double skill) => skill >= .95 ? "精了" : skill >= .7 ? "熟了" : skill >= .4 ? "上手了" : skill >= .2 ? "会一点" : "才看了几眼";
+        public static string SkillWords(double skill) => skill >= .95 ? Tongue.S("精了") : skill >= .7 ? Tongue.S("熟了") : skill >= .4 ? Tongue.S("上手了") : skill >= .2 ? Tongue.S("会一点") : Tongue.S("才看了几眼");
 
         // How long what they carry of its stuff lasts (hours, two at the most).
         double HoursOfStuff(LifeMake m) => m.Uses.Where(u => u.Value > 0).Select(u => HaveFor(_player.State.Stock, u.Key) / (u.Value * m.PerHour)).Concat(new[] { 2.0 }).Min();
@@ -85,23 +86,23 @@ namespace GenerationGame.WorldLife
                         (said.Join.What, said.Join.Why) = (ask.What, ask.Why);
                         bool goes = Join(_player, said.Join, t, out why);
                         LastIdea = (PlayerId, goes ? "" : why);
-                        PlayerCraftNote(goes ? "想好了，动手做" + _player.State.Try.What : "想" + Phrase(deed.Detail) + "，做不成：" + why, t);
+                        PlayerCraftNote(goes ? Tongue.F($"想好了，动手做{_player.State.Try.What}") : Tongue.F($"想{Phrase(deed.Detail)}，做不成：{why}"), t);
                         return true;
                     }
                     var made = ask == null ? null : said == null || !said.Can ? null : Recipe(_player, said, ask, t, true, out why);
                     if (made == null && why.Length == 0)
-                        why = said != null && said.Why.Length > 0 ? said.Why : "说不清是个什么东西";
+                        why = said != null && said.Why.Length > 0 ? said.Why : Tongue.S("说不清是个什么东西");
                     LastIdea = (PlayerId, made == null ? why : "");
                     if (made != null)
                         _player.State.Try = made;
-                    string text = made != null ? "想好了，试着做" + made.What : "想" + Phrase(deed.Detail) + "，做不成：" + why;
-                    CraftNote(t, PlayerName + (made != null ? "开始琢磨" + made.What : text));
+                    string text = made != null ? Tongue.F($"想好了，试着做{made.What}") : Tongue.F($"想{Phrase(deed.Detail)}，做不成：{why}");
+                    CraftNote(t, Tongue.F($"{PlayerName}{(made != null ? Tongue.F($"开始琢磨{made.What}") : text)}"));
                     PlayerCraftNote(text, t);
                     return true;
                 }
                 case LetGoDeed:
                     if (_player.State.Try != null)
-                        GiveUp(_player, t, "不琢磨了");
+                        GiveUp(_player, t, Tongue.S("不琢磨了"));
                     return true;
                 case TinkerDeed:
                 {
@@ -137,7 +138,7 @@ namespace GenerationGame.WorldLife
             Learn(_player, m.Id, hours, t);
             double made = Math.Floor(Have(_player.State.Stock, m.Makes) + 1e-6) - had;
             if (made >= 1)
-                PlayerCraftNote("做出了 " + made.ToString("0") + " 个" + UseName(m.Makes), t);
+                PlayerCraftNote(Tongue.F($"做出了 {made.ToString("0")} 个{UseName(m.Makes)}"), t);
         }
 
         // A line in the player's own day.

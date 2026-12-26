@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -26,6 +27,8 @@ namespace GenerationGame.WorldMind
         public int Older = 6;
         /// <summary>The talks of 5 (collect, confront, apologise, makeup, a talk someone meant to have) are said by the two minds.</summary>
         public bool Talks = true;
+        /// <summary>Puts the other talks into words, ahead of the world that is shown (MindAhead's lead); null: nobody does here.</summary>
+        public MindWords Words;
     }
 
     /// <summary>
@@ -94,6 +97,8 @@ namespace GenerationGame.WorldMind
             if (Awake)
                 return;
             Awake = true;
+            if (Options.Words != null)
+                World.Worded = true;
             if (Options.Talks)
                 World.Minded = (kind, a, b) => Minds.ContainsKey(a) && Minds.ContainsKey(b);
             // With minds, the world keeps grudges and the pace of making up (LifeFeelings), and the deeds they plan go to the referee.
@@ -109,18 +114,20 @@ namespace GenerationGame.WorldMind
             if (e.Kind != LifeEvent.Kinds.Talk || e.Talk == null)
                 return;
             var talk = e.Talk;
+            if (Awake && LifeWorld.Wordless(talk))
+                Options.Words?.Prepare(World, talk, Minds);
             // Said by the minds: taken in with its words when the world has finished it (Spoken).
             // (A bunk for the night is the player buying something, as a meal is.)
             if (talk.Spoken || talk.Kind == "greet" || (talk.Kind == "buy" || talk.Kind == "lodge" || talk.Kind == "door" || talk.Kind == "knock") && !talk.Notable)
                 return;
             // A chat is a line of its own (the log has none for it): who talked, and what was passed on, if anything.
-            string text = talk.Kind == "chat" ? World.Name(talk.A) + "和" + World.Name(talk.B) + "聊了一阵" + (talk.News != null ? "，说起：" + LifeLines.Tell(talk.News, World, talk.A, talk.B) : "")
+            string text = talk.Kind == "chat" ? Tongue.F($"{World.Name(talk.A)}和{World.Name(talk.B)}聊了一阵{(talk.News != null ? Tongue.F($"，说起：{LifeLines.Tell(talk.News, World, talk.A, talk.B)}") : "")}")
                 : LifeLog.Describe(talk, World);
             // The player's words, and what they answered (P3, P4).
             if (talk.Kind == "say" && talk.Lines.Count > 0)
-                text += "，" + World.Name(talk.B) + "回：“" + talk.Lines[0].Text + "”";
+                text += Tongue.F($"，{World.Name(talk.B)}回：“{talk.Lines[0].Text}”");
             if (talk.Agreements.Count > 0)
-                text += "；" + string.Join("，", talk.Agreements);
+                text += Tongue.F($"；{string.Join(Tongue.S("，"), talk.Agreements)}");
             var with = new List<string> { talk.A };
             if (talk.B.Length > 0)
                 with.Add(talk.B);
@@ -130,7 +137,7 @@ namespace GenerationGame.WorldMind
             if (talk.Notable)
                 foreach (var id in talk.Saw)
                     if (Minds.TryGetValue(id, out var mind))
-                        mind.Remember(new MindMemory { Time = talk.Time, Kind = "saw", Text = "看见" + text, Place = World.PlaceName(talk.Place), With = with, Weight = .35 + .4 * Cares(id, with) });
+                        mind.Remember(new MindMemory { Time = talk.Time, Kind = "saw", Text = Tongue.F($"看见{text}"), Place = World.PlaceName(talk.Place), With = with, Weight = .35 + .4 * Cares(id, with) });
         }
 
         /// <summary>How much someone cares about what happens to these people (0 to 1): how close, or how set against, they are to the
@@ -156,7 +163,7 @@ namespace GenerationGame.WorldMind
                     mind.Remember(new MindMemory
                     {
                         Time = h.Time, Kind = "heard", From = h.From, With = with,
-                        Text = (h.From.Length > 0 ? "听" + World.Name(h.From) + "说：" : "") + LifeLines.Tell(h.News, World, h.From, mind.Id),
+                        Text = (h.From.Length > 0 ? Tongue.F($"听{World.Name(h.From)}说：") : "") + LifeLines.Tell(h.News, World, h.From, mind.Id),
                         Weight = mine ? .8 : .2 + .2 * h.News.Weight + .4 * Cares(mind.Id, with),
                     });
                 }
@@ -174,7 +181,7 @@ namespace GenerationGame.WorldMind
             {
                 var answers = MindAnswers.Voice(thought.Answer);
                 if (answers.Count > 0)
-                    Minds[ask.Who].Voice = string.Join("\n", MindAsks.VoiceQuestions.Zip(answers, (q, a) => "问：" + q + " 答：" + a));
+                    Minds[ask.Who].Voice = string.Join("\n", MindAsks.VoiceQuestions.Zip(answers, (q, a) => Tongue.F($"问：{q} 答：{a}")));
             }
         }
 
@@ -363,7 +370,7 @@ namespace GenerationGame.WorldMind
             var a = MindAnswers.Night(thought.Answer);
             if (a == null)
             {
-                d.Failed = "读不出回答";
+                d.Failed = Tongue.S("读不出回答");
                 return;
             }
             ++mind.Thought;
@@ -408,12 +415,12 @@ namespace GenerationGame.WorldMind
             {
                 string what = a.Craft.Do + " " + (a.Craft.What.Length > 0 ? a.Craft.What : World.UseName(a.Craft.Of)) + (a.Craft.Who.Length > 0 ? " " + World.Name(a.Craft.Who) : "");
                 if (World.TakeIdea(mind.Id, a.Craft, out string problem))
-                    d.Crafts.Add(what + (a.Craft.Why.Length > 0 ? "（" + a.Craft.Why + "）" : ""));
+                    d.Crafts.Add(what + (a.Craft.Why.Length > 0 ? Tongue.F($"（{a.Craft.Why}）") : ""));
                 else
                 {
                     d.Left.Add("craft \"" + what + "\": " + problem);
                     if (problem.Length > 0 && (a.Craft.Do == "try" || a.Craft.Do == "join" || a.Craft.Do == "look"))
-                        mind.Remember(new MindMemory { Time = World.Now, Kind = "thought", Text = (a.Craft.Do == "join" ? "想把几样接成" + (a.Craft.What.Length > 0 ? a.Craft.What : "一台机器") + "，没成：" : a.Craft.Do == "look" ? "想拿料试试，没试成：" : "想" + a.Craft.What + "，眼下试不了：") + problem, Weight = .55 });
+                        mind.Remember(new MindMemory { Time = World.Now, Kind = "thought", Text = (a.Craft.Do == "join" ? Tongue.F($"想把几样接成{(a.Craft.What.Length > 0 ? a.Craft.What : Tongue.S("一台机器"))}，没成：") : a.Craft.Do == "look" ? Tongue.S("想拿料试试，没试成：") : Tongue.F($"想{a.Craft.What}，眼下试不了：")) + problem, Weight = .55 });
                 }
             }
             if (a.Day.Count > 0)
@@ -449,7 +456,7 @@ namespace GenerationGame.WorldMind
             if (day > 0)
             {
                 double from = (day - 1) * LifeWorld.Day + Options.NightHour * LifeWorld.Hour;
-                f.Lived = LifeLog.DayOf(World, p.Id, day - 1).Select(s => LifeLog.Clock(s.Time) + " " + (s.Place == p.Home ? "家" : World.PlaceName(s.Place)) + (s.Doing.Length > 0 ? " " + LifeLog.Doing(s.Doing) : "")).ToList();
+                f.Lived = LifeLog.DayOf(World, p.Id, day - 1).Select(s => LifeLog.Clock(s.Time) + " " + (s.Place == p.Home ? Tongue.S("家") : World.PlaceName(s.Place)) + (s.Doing.Length > 0 ? " " + LifeLog.Doing(s.Doing) : "")).ToList();
                 f.Today = mind.Memories.Where(m => m.Time >= from && m.Time <= World.Now).OrderBy(m => m.Time).ToList();
                 f.Older = mind.Memories.Where(m => m.Time < from && m.Weight >= .5).OrderByDescending(m => m.Weight - (World.Now - m.Time) / (30 * LifeWorld.Day))
                     .Take(Options.Older).OrderBy(m => m.Time).ToList();
@@ -477,7 +484,7 @@ namespace GenerationGame.WorldMind
         public string Diary(int day)
         {
             var text = new StringBuilder();
-            text.Append("第 ").Append(day + 1).Append(" 天前夜，各人想的：\n");
+            text.Append(Tongue.F($"第 {day + 1} 天前夜，各人想的：\n"));
             var quiet = new List<string>();
             foreach (var mind in Minds.Values)
             {
@@ -490,37 +497,35 @@ namespace GenerationGame.WorldMind
                     quiet.Add(name);
                     continue;
                 }
-                text.Append("  ").Append(name).Append("：");
+                text.Append(Tongue.F($"  {name}："));
                 if (d.Failed.Length > 0)
                 {
-                    text.Append("（没想成：").Append(d.Failed).Append("，照习惯）\n");
+                    text.Append(Tongue.F($"（没想成：{d.Failed}，照习惯）\n"));
                     continue;
                 }
                 text.Append(d.Self).Append('\n');
                 if (d.Plan.Length > 0)
-                    text.Append("    明天：").Append(d.Plan).Append('\n');
+                    text.Append(Tongue.F($"    明天：{d.Plan}\n"));
                 if (d.Steps.Count > 0)
-                    text.Append("    安排：").Append(string.Join(" · ", d.Steps.Select(s => MindAsks.Clock(s.From) + " " + Where(s.At, mind.Id) + " " + LifeLog.Doing(s.Doing) + (s.Why.Length > 0 ? "（" + s.Why + "）" : "")))).Append('\n');
+                    text.Append(Tongue.F($"    安排：{string.Join(" · ", d.Steps.Select(s => MindAsks.Clock(s.From) + " " + Where(s.At, mind.Id) + " " + LifeLog.Doing(s.Doing) + (s.Why.Length > 0 ? Tongue.F($"（{s.Why}）") : "")))}\n"));
                 foreach (var (who, about) in d.Talks)
-                    text.Append("    想找").Append(World.Name(who)).Append("谈：").Append(about).Append('\n');
+                    text.Append(Tongue.F($"    想找{World.Name(who)}谈：{about}\n"));
                 foreach (var (what, who, at, from) in d.Deeds)
-                    text.Append("    要做：").Append(what).Append(who.Length > 0 ? "（对" + World.Name(who) + "）" : "").Append(at.Length > 0 ? "，在" + Where(at, mind.Id) : "")
-                        .Append("，").Append(MindAsks.Clock(from)).Append(" 以后\n");
+                    text.Append(Tongue.F($"    要做：{what}{(who.Length > 0 ? Tongue.F($"（对{World.Name(who)}）") : "")}{(at.Length > 0 ? Tongue.F($"，在{Where(at, mind.Id)}") : "")}，{MindAsks.Clock(from)} 以后\n"));
                 foreach (string craft in d.Crafts)
-                    text.Append("    手艺：").Append(craft).Append('\n');
+                    text.Append(Tongue.F($"    手艺：{craft}\n"));
                 foreach (var (who, toward, words) in d.Views)
-                    text.Append("    对").Append(World.Name(who)).Append("：").Append(toward > 0 ? "近了" : toward < 0 ? "远了" : "").Append(toward != 0 && words.Length > 0 ? "，" : "").Append(words).Append('\n');
+                    text.Append(Tongue.F($"    对{World.Name(who)}：{(toward > 0 ? Tongue.S("近了") : toward < 0 ? Tongue.S("远了") : "")}{(toward != 0 && words.Length > 0 ? Tongue.S("，") : "")}{words}\n"));
                 if (d.Left.Count > 0)
-                    text.Append("    世界没接的：").Append(string.Join("；", d.Left)).Append('\n');
+                    text.Append(Tongue.F($"    世界没接的：{string.Join(Tongue.S("；"), d.Left)}\n"));
             }
             if (quiet.Count > 0)
-                text.Append("  没出事、心里也没搁着事，没想（照习惯）：").Append(string.Join("、", quiet)).Append('\n');
+                text.Append(Tongue.F($"  没出事、心里也没搁着事，没想（照习惯）：{string.Join(Tongue.S("、"), quiet)}\n"));
             // The day's reactions (3.2): what happened, what they thought, what they did about it.
             foreach (var (time, who, what, think, act) in Reacted.Where(x => LifeWorld.DayOf(x.Time) == day))
-                text.Append("  当场 ").Append(LifeLog.Clock(time)).Append(" ").Append(World.Name(who)).Append("：").Append(what).Append(" → ").Append(think)
-                    .Append(act.Act == "talk" ? "；去找" + World.Name(act.Who) + "谈：" + act.About : act.Act == "deed" ? "；去做：" + act.What : "").Append('\n');
+                text.Append(Tongue.F($"  当场 {LifeLog.Clock(time)} {World.Name(who)}：{what} → {think}{(act.Act == "talk" ? Tongue.F($"；去找{World.Name(act.Who)}谈：{act.About}") : act.Act == "deed" ? Tongue.F($"；去做：{act.What}") : "")}\n"));
             foreach (var (time, who, what, making, why) in Ideas.Where(x => LifeWorld.DayOf(x.Time) == day))
-                text.Append("  念头 ").Append(LifeLog.Clock(time)).Append(" ").Append(World.Name(who)).Append("：").Append(what).Append(making.Length > 0 ? " → 开始琢磨" + making : " → 做不成：" + why).Append('\n');
+                text.Append(Tongue.F($"  念头 {LifeLog.Clock(time)} {World.Name(who)}：{what}{(making.Length > 0 ? Tongue.F($" → 开始琢磨{making}") : Tongue.F($" → 做不成：{why}"))}\n"));
             return text.ToString();
         }
 

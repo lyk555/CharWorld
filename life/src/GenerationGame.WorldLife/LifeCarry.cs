@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -298,8 +299,8 @@ namespace GenerationGame.WorldLife
         void GoOff(int day)
         {
             if (_piles.Count > 0)
-                GoodsDay(day * Day + Hour * 23.99).Left = string.Join("、", _piles.GroupBy(x => (x.Owner, x.Goods)).Select(g =>
-                    $"{Goods(g.Key.Goods)?.Name ?? g.Key.Goods} {Packs(g.Key.Goods, g.Sum(x => x.Count))}（{Name(g.Key.Owner)}的）"));
+                GoodsDay(day * Day + Hour * 23.99).Left = string.Join(Tongue.S("、"), _piles.GroupBy(x => (x.Owner, x.Goods)).Select(g =>
+                    Tongue.F($"{Goods(g.Key.Goods)?.Name ?? g.Key.Goods} {Packs(g.Key.Goods, g.Sum(x => x.Count))}（{Name(g.Key.Owner)}的）")));
             var perishable = _town.Goods.Where(g => g.Keeps > 0).ToList();
             if (perishable.Count == 0)
                 return;
@@ -441,42 +442,29 @@ namespace GenerationGame.WorldLife
             var text = new System.Text.StringBuilder();
             if (d.Landed.Count > 0 || d.Trips.Count > 0)
             {
-                text.Append("  码头上：");
+                text.Append(Tongue.S("  码头上："));
                 if (d.Landed.Count > 0)
-                    text.Append("卸下 ").Append(string.Join("、", d.Landed.Select(kv =>
-                    {
-                        var parts = kv.Key.Split('|');
-                        return $"{Goods(parts[1])?.Name ?? parts[1]} {Packs(parts[1], kv.Value)}（{Name(parts[0])}的）";
-                    })));
+                    text.Append(Tongue.F($"卸下 {string.Join(Tongue.S("、"), d.Landed.Select(kv => { var parts = kv.Key.Split('|'); return Tongue.F($"{Goods(parts[1])?.Name ?? parts[1]} {Packs(parts[1], kv.Value)}（{Name(parts[0])}的）"); }))}"));
                 if (d.Trips.Count > 0)
-                    text.Append(d.Landed.Count > 0 ? "；" : "").Append("扛了 ").Append(d.Trips.Values.Sum()).Append(" 趟（")
-                        .Append(string.Join("、", d.Trips.Select(kv => Name(kv.Key) + " " + kv.Value))).Append('）');
+                    text.Append(Tongue.F($"{(d.Landed.Count > 0 ? Tongue.S("；") : "")}扛了 {d.Trips.Values.Sum()} 趟（{string.Join(Tongue.S("、"), d.Trips.Select(kv => Name(kv.Key) + " " + kv.Value))}）"));
                 if (d.Cleared >= 0)
-                    text.Append("；").Append(Clock(d.Cleared)).Append(" 搬完");
+                    text.Append(Tongue.F($"；{Clock(d.Cleared)} 搬完"));
                 text.Append('\n');
             }
             if (d.Left.Length > 0)
-                text.Append("  天黑还堆着：").Append(d.Left).Append('\n');
+                text.Append(Tongue.F($"  天黑还堆着：{d.Left}\n"));
             if (d.Ruined.Count > 0)
-                text.Append("  淋了雨废了：").Append(string.Join("、", d.Ruined.Select(kv =>
-                {
-                    var parts = kv.Key.Split('|');
-                    return $"{Goods(parts[1])?.Name ?? parts[1]} {kv.Value:0}（{Name(parts[0])}的）";
-                }))).Append('\n');
+                text.Append(Tongue.F($"  淋了雨废了：{string.Join(Tongue.S("、"), d.Ruined.Select(kv => { var parts = kv.Key.Split('|'); return Tongue.F($"{Goods(parts[1])?.Name ?? parts[1]} {kv.Value:0}（{Name(parts[0])}的）"); }))}\n"));
             if (d.Things.Count > 0)
-                text.Append("  东西：").Append(string.Join("；", d.Things)).Append('\n');
+                text.Append(Tongue.F($"  东西：{string.Join(Tongue.S("；"), d.Things)}\n"));
             if (d.Machines.Count > 0)
                 text.Append(MachineLines(d));
             if (d.Crafts.Count > 0)
-                text.Append("  手艺：").Append(string.Join("；", d.Crafts)).Append('\n');
+                text.Append(Tongue.F($"  手艺：{string.Join(Tongue.S("；"), d.Crafts)}\n"));
             // What went off, by goods: how many, and who lost one or more.
             var off = d.Spoiled.GroupBy(kv => kv.Key.Split('|')[1]).Where(g => g.Sum(kv => kv.Value) >= .5).ToList();
             if (off.Count > 0)
-                text.Append("  坏了：").Append(string.Join("、", off.Select(g =>
-                {
-                    var who = g.Where(kv => kv.Value >= .5).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key.Split('|')[0]} {kv.Value:0}").ToList();
-                    return $"{Goods(g.Key)?.Name ?? g.Key} {g.Sum(kv => kv.Value):0}" + (who.Count > 0 ? "（" + string.Join("、", who) + "）" : "");
-                }))).Append('\n');
+                text.Append(Tongue.F($"  坏了：{string.Join(Tongue.S("、"), off.Select(g => { var who = g.Where(kv => kv.Value >= .5).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key.Split('|')[0]} {kv.Value:0}").ToList(); return $"{Goods(g.Key)?.Name ?? g.Key} {g.Sum(kv => kv.Value):0}" + (who.Count > 0 ? Tongue.F($"（{string.Join(Tongue.S("、"), who)}）") : ""); }))}\n"));
             return text.ToString();
         }
 

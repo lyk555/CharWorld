@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using GenerationGame.Text;
 using GenerationGame.WorldMachines;
 
 namespace GenerationGame.WorldLife
@@ -353,7 +354,7 @@ namespace GenerationGame.WorldLife
             if (Seat != null)
                 Seat = new[] { half - Seat[0], -Seat[1], Seat[2] };
             (Long, Wide, High) = (length, wide + (goes ? .24 : 0), high);
-            var lua = new StringBuilder("-- 程序照机器的部件写的（世界状态表里的一台机器），不要改：前头朝 +x，底在 z = 0。\nlocal T = {}\n");
+            var lua = new StringBuilder(Tongue.S("-- 程序照机器的部件写的（世界状态表里的一台机器），不要改：前头朝 +x，底在 z = 0。\nlocal T = {}\n"));
             lua.Append(Helpers).Append("function T.build(ID)\n  start(ID, ").Append(N(half)).Append(")\n");
             foreach (var m in _mats)
                 lua.Append($"  mat('{m.Key}', {m.Value})\n");

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -234,32 +235,32 @@ namespace GenerationGame.WorldLife
 
         static LifeSpecies()
         {
-            Common("horse", "马", "quadruped", "grass hay grain", 3, "day", 1.55, 3, 1.6, 9, 150, 40, 120, "wolf fire storm engine", tame: true, young: .5, lasts: 12, carries: 1, pulls: true, call: "嘶——",
-                who: "一匹干活的马，结实，毛色普通", gives: ("meat", 0, 60));
-            Common("donkey", "驴", "quadruped", "grass hay grain", 2, "day", 1.1, 1.5, 1.3, 6, 120, 40, 300, "wolf fire", tame: true, young: .5, lasts: 14, carries: 1, pulls: true, call: "昂——昂——", who: "一头灰驴，大耳朵", gives: ("meat", 0, 35));
-            Common("camel", "骆驼", "quadruped", "grass hay grain", 3, "day", 1.9, 3, 1.4, 8, 200, 60, 100, "fire", herd: true, tame: true, young: .3, lasts: 25, carries: 1, pulls: true, call: "嗷——", who: "一匹单峰骆驼", gait: "pace", gives: ("meat", 0, 70));
-            Common("cow", "牛", "quadruped", "grass hay", 4, "day", 1.35, 3, 1.1, 6, 100, 40, 200, "wolf fire", herd: true, tame: true, young: .7, lasts: 12, pulls: true, call: "哞——", who: "一头奶牛，花的",
+            Common("horse", Tongue.S("马"), "quadruped", "grass hay grain", 3, "day", 1.55, 3, 1.6, 9, 150, 40, 120, "wolf fire storm engine", tame: true, young: .5, lasts: 12, carries: 1, pulls: true, call: Tongue.S("嘶——"),
+                who: Tongue.S("一匹干活的马，结实，毛色普通"), gives: ("meat", 0, 60));
+            Common("donkey", Tongue.S("驴"), "quadruped", "grass hay grain", 2, "day", 1.1, 1.5, 1.3, 6, 120, 40, 300, "wolf fire", tame: true, young: .5, lasts: 14, carries: 1, pulls: true, call: Tongue.S("昂——昂——"), who: Tongue.S("一头灰驴，大耳朵"), gives: ("meat", 0, 35));
+            Common("camel", Tongue.S("骆驼"), "quadruped", "grass hay grain", 3, "day", 1.9, 3, 1.4, 8, 200, 60, 100, "fire", herd: true, tame: true, young: .3, lasts: 25, carries: 1, pulls: true, call: Tongue.S("嗷——"), who: Tongue.S("一匹单峰骆驼"), gait: "pace", gives: ("meat", 0, 70));
+            Common("cow", Tongue.S("牛"), "quadruped", "grass hay", 4, "day", 1.35, 3, 1.1, 6, 100, 40, 200, "wolf fire", herd: true, tame: true, young: .7, lasts: 12, pulls: true, call: Tongue.S("哞——"), who: Tongue.S("一头奶牛，花的"),
                 gives: new[] { ("milk", 1.0, 6.0), ("meat", 0.0, 80.0) });
-            Common("sheep", "羊", "quadruped", "grass hay", 1.2, "day", .7, .5, .9, 5.5, 100, 40, 60, "wolf dog fire", herd: true, tame: true, young: 1.2, lasts: 10, call: "咩——", who: "绵羊，毛厚，黑脸或白脸",
+            Common("sheep", Tongue.S("羊"), "quadruped", "grass hay", 1.2, "day", .7, .5, .9, 5.5, 100, 40, 60, "wolf dog fire", herd: true, tame: true, young: 1.2, lasts: 10, call: Tongue.S("咩——"), who: Tongue.S("绵羊，毛厚，黑脸或白脸"),
                 gives: new[] { ("wool", 28.0, 3.0), ("meat", 0.0, 12.0) });
-            Common("goat", "山羊", "quadruped", "grass hay scraps", 1, "day", .7, .5, 1, 5.5, 100, 40, 60, "wolf fire", herd: true, tame: true, young: 1.5, lasts: 10, call: "咩咩", who: "山羊，有角有胡子",
+            Common("goat", Tongue.S("山羊"), "quadruped", "grass hay scraps", 1, "day", .7, .5, 1, 5.5, 100, 40, 60, "wolf fire", herd: true, tame: true, young: 1.5, lasts: 10, call: Tongue.S("咩咩"), who: Tongue.S("山羊，有角有胡子"),
                 gives: new[] { ("milk", 1.0, 2.0), ("meat", 0.0, 10.0) });
-            Common("pig", "猪", "quadruped", "scraps grain grass", 2, "day", .75, 1, .9, 4.5, 40, 100, 80, "wolf fire", tame: true, young: 6, lasts: 12, call: "哼哼", who: "一头家猪，粉的带黑斑", gives: ("meat", 0, 40));
-            Common("dog", "狗", "quadruped", "meat fish scraps bread", 1, "any", .55, .35, 1.4, 8, 80, 150, 120, "fire", tame: true, young: 2, lasts: 12, call: "汪！汪！", who: "一条看家的土狗");
-            Common("cat", "猫", "quadruped", "fish rat meat scraps", .5, "night", .25, .05, .9, 8, 60, 40, 25, "dog fire", tame: true, young: 4, lasts: 12, call: "喵——", who: "一只家猫");
-            Common("hen", "鸡", "bird", "grain scraps grass", .3, "day", .3, .03, .5, 3, 30, 5, 40, "cat dog wolf fire", herd: true, tame: true, young: 8, lasts: 8, call: "咯咯", who: "家鸡，有母鸡也有公鸡",
+            Common("pig", Tongue.S("猪"), "quadruped", "scraps grain grass", 2, "day", .75, 1, .9, 4.5, 40, 100, 80, "wolf fire", tame: true, young: 6, lasts: 12, call: Tongue.S("哼哼"), who: Tongue.S("一头家猪，粉的带黑斑"), gives: ("meat", 0, 40));
+            Common("dog", Tongue.S("狗"), "quadruped", "meat fish scraps bread", 1, "any", .55, .35, 1.4, 8, 80, 150, 120, "fire", tame: true, young: 2, lasts: 12, call: Tongue.S("汪！汪！"), who: Tongue.S("一条看家的土狗"));
+            Common("cat", Tongue.S("猫"), "quadruped", "fish rat meat scraps", .5, "night", .25, .05, .9, 8, 60, 40, 25, "dog fire", tame: true, young: 4, lasts: 12, call: Tongue.S("喵——"), who: Tongue.S("一只家猫"));
+            Common("hen", Tongue.S("鸡"), "bird", "grain scraps grass", .3, "day", .3, .03, .5, 3, 30, 5, 40, "cat dog wolf fire", herd: true, tame: true, young: 8, lasts: 8, call: Tongue.S("咯咯"), who: Tongue.S("家鸡，有母鸡也有公鸡"),
                 gives: new[] { ("egg", 2.0, 1.0), ("meat", 0.0, 2.0) });
-            Common("duck", "鸭", "bird", "grain scraps grass fish", .3, "day", .3, .03, .45, 2, 30, 5, 50, "cat dog wolf fire", herd: true, tame: true, young: 8, lasts: 8, call: "嘎嘎", who: "家鸭",
+            Common("duck", Tongue.S("鸭"), "bird", "grain scraps grass fish", .3, "day", .3, .03, .45, 2, 30, 5, 50, "cat dog wolf fire", herd: true, tame: true, young: 8, lasts: 8, call: Tongue.S("嘎嘎"), who: Tongue.S("家鸭"),
                 gives: new[] { ("egg", 2.5, 1.0), ("meat", 0.0, 2.0) });
-            Common("gull", "海鸥", "bird", "fish scraps", .3, "day", .3, .04, .6, 11, 250, 10, 120, "person dog cat", herd: true, flies: true, young: 1.5, lasts: 8, call: "嘎——", who: "银鸥，灰背白身，黄嘴");
-            Common("crow", "乌鸦", "bird", "grain scraps meat", .2, "day", .25, .03, .5, 11, 250, 10, 120, "cat fire", herd: true, flies: true, young: 2, lasts: 8, call: "呀——呀——", who: "乌鸦，通体黑亮");
-            Common("owl", "猫头鹰", "bird", "rat rabbit", .2, "night", .3, .05, .4, 9, 200, 5, 150, "person fire", flies: true, young: 2, lasts: 10, call: "咕——呜——", who: "仓鸮，白心形脸");
-            Common("hawk", "鹰", "bird", "rabbit rat hen", .3, "day", .4, .1, .5, 18, 400, 5, 200, "person fire", flies: true, young: 1, lasts: 10, call: "唳——", who: "一只苍鹰");
-            Common("cod", "鳕鱼", "fish", "", .1, "any", .2, .01, .8, 3, 10, 20, 0, "person", herd: true, young: 30, lasts: 30, who: "鳕鱼，橄榄色，肚皮白", gives: ("fish", 0, 1));
-            Common("rabbit", "兔子", "quadruped", "grass", .15, "any", .2, .02, .6, 9, 60, 30, 5, "person dog wolf cat hawk fire", young: 12, lasts: 6, who: "野兔，灰褐", gives: ("meat", 0, 2));
-            Common("rat", "老鼠", "quadruped", "grain bread scraps", .05, "night", .08, .005, .5, 3, 15, 30, 3, "cat person owl", young: 20, lasts: 5, call: "吱", who: "灰老鼠");
-            Common("deer", "鹿", "quadruped", "grass", 1.5, "any", 1, 1, 1.3, 13, 150, 200, 60, "person dog wolf fire", herd: true, young: .8, lasts: 14, who: "赤鹿", gives: ("meat", 0, 30));
-            Common("wolf", "狼", "quadruped", "sheep goat deer rabbit hen pig meat", 2, "night", .8, .8, 1.6, 11, 120, 500, 1500, "fire", herd: true, young: 2, lasts: 14, call: "嗷呜——", who: "灰狼，瘦，毛乱");
+            Common("gull", Tongue.S("海鸥"), "bird", "fish scraps", .3, "day", .3, .04, .6, 11, 250, 10, 120, "person dog cat", herd: true, flies: true, young: 1.5, lasts: 8, call: Tongue.S("嘎——"), who: Tongue.S("银鸥，灰背白身，黄嘴"));
+            Common("crow", Tongue.S("乌鸦"), "bird", "grain scraps meat", .2, "day", .25, .03, .5, 11, 250, 10, 120, "cat fire", herd: true, flies: true, young: 2, lasts: 8, call: Tongue.S("呀——呀——"), who: Tongue.S("乌鸦，通体黑亮"));
+            Common("owl", Tongue.S("猫头鹰"), "bird", "rat rabbit", .2, "night", .3, .05, .4, 9, 200, 5, 150, "person fire", flies: true, young: 2, lasts: 10, call: Tongue.S("咕——呜——"), who: Tongue.S("仓鸮，白心形脸"));
+            Common("hawk", Tongue.S("鹰"), "bird", "rabbit rat hen", .3, "day", .4, .1, .5, 18, 400, 5, 200, "person fire", flies: true, young: 1, lasts: 10, call: Tongue.S("唳——"), who: Tongue.S("一只苍鹰"));
+            Common("cod", Tongue.S("鳕鱼"), "fish", "", .1, "any", .2, .01, .8, 3, 10, 20, 0, "person", herd: true, young: 30, lasts: 30, who: Tongue.S("鳕鱼，橄榄色，肚皮白"), gives: ("fish", 0, 1));
+            Common("rabbit", Tongue.S("兔子"), "quadruped", "grass", .15, "any", .2, .02, .6, 9, 60, 30, 5, "person dog wolf cat hawk fire", young: 12, lasts: 6, who: Tongue.S("野兔，灰褐"), gives: ("meat", 0, 2));
+            Common("rat", Tongue.S("老鼠"), "quadruped", "grain bread scraps", .05, "night", .08, .005, .5, 3, 15, 30, 3, "cat person owl", young: 20, lasts: 5, call: Tongue.S("吱"), who: Tongue.S("灰老鼠"));
+            Common("deer", Tongue.S("鹿"), "quadruped", "grass", 1.5, "any", 1, 1, 1.3, 13, 150, 200, 60, "person dog wolf fire", herd: true, young: .8, lasts: 14, who: Tongue.S("赤鹿"), gives: ("meat", 0, 30));
+            Common("wolf", Tongue.S("狼"), "quadruped", "sheep goat deer rabbit hen pig meat", 2, "night", .8, .8, 1.6, 11, 120, 500, 1500, "fire", herd: true, young: 2, lasts: 14, call: Tongue.S("嗷呜——"), who: Tongue.S("灰狼，瘦，毛乱"));
         }
 
         /// <summary>The common animals the program knows, in order.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -70,7 +71,7 @@ namespace GenerationGame.WorldLife
             if (error != null)
             {
                 StopDeciding(species, code, error);
-                Beast(c, "code", $"{kind.Name}自己的习性停了：{error}", t);
+                Beast(c, "code", Tongue.F($"{kind.Name}自己的习性停了：{error}"), t);
                 return;
             }
             c.Keep = Sorted(back["keep"]);

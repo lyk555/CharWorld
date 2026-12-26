@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -144,29 +145,29 @@ namespace GenerationGame.WorldLife
 
         static LifeVehicleKind()
         {
-            Common("handcart", "手推车", "wheels", "rider", "narrow", 1, 3, 1.1, 1, 1.5, 1.8, .9, 1);
-            Common("wheelbarrow", "独轮车", "wheels", "rider", "narrow", 1, 2, 1.1, 1, 1, 1.5, .7, .8);
-            Common("wagon", "货运马车", "wheels", "draught", "wide", 2, 10, 2.5, .8, 5, 3.2, 1.5, 1.8, 40, "horse=1");
-            Common("carriage", "马车", "wheels", "draught", "wide", 5, 2, 3.5, 1, 6, 3.4, 1.6, 2.3, 40, "horse=2");
-            Common("oxcart", "牛车", "wheels", "draught", "wide", 2, 14, 1.2, .5, 5, 3, 1.5, 1.6, 30, "cow=1");
-            Common("sledge", "雪橇", "wheels", "draught", "wide", 2, 6, 3, .8, 5, 2.6, 1.2, 1, 10, "horse=1");
-            Common("bicycle", "自行车", "wheels", "rider", "narrow", 1, .5, 4.5, 1.5, 2.2, 1.75, .6, 1.05, 3, leans: true);
-            Common("tricycle", "三轮车", "wheels", "rider", "narrow", 2, 3, 3.2, 1, 2.5, 2.3, .95, 1.1, 3);
-            Common("motorbike", "摩托车", "wheels", "engine", "narrow", 2, 1, 14, 4, 3.5, 2.1, .8, 1.2, 150, fuel: "petrol", burns: .3, tank: 12, leans: true);
-            Common("car", "汽车", "wheels", "engine", "wide", 4, 3, 14, 3, 5.5, 4.2, 1.8, 1.5, 120, fuel: "petrol", burns: .7, tank: 40);
-            Common("truck", "卡车", "wheels", "engine", "wide", 3, 60, 11, 1.8, 8, 7, 2.3, 2.9, 160, fuel: "petrol", burns: 2, tank: 100);
-            Common("bus", "公共汽车", "wheels", "engine", "wide", 40, 5, 11, 1.5, 9, 10, 2.5, 3, 160, fuel: "petrol", burns: 2.5, tank: 150);
-            Common("train", "火车", "rail", "engine", "rail", 80, 400, 14, .4, 60, 40, 2.8, 3.8, 400, fuel: "coal", burns: 12, tank: 1000);
-            Common("tram", "电车", "rail", "engine", "rail", 40, 5, 7, .8, 18, 10, 2.3, 3.3, 80);
-            Common("rowboat", "划艇", "water", "rider", "water", 3, 3, 1.4, .6, 3, 3.8, 1.4, .8, 5);
-            Common("boat", "渔船", "water", "wind", "water", 4, 12, 2.6, .4, 9, 8, 2.6, 7, 8);
-            Common("sailboat", "单桅船", "water", "wind", "water", 4, 20, 3.2, .4, 11, 10, 3, 11, 8);
-            Common("ship", "大帆船", "water", "wind", "water", 30, 800, 4, .15, 60, 34, 8, 28, 30);
-            Common("ferry", "渡船", "water", "engine", "water", 40, 40, 4, .3, 25, 16, 5, 6, 120, fuel: "coal", burns: 6, tank: 200);
-            Common("steamer", "轮船", "water", "engine", "water", 100, 2000, 6, .15, 90, 50, 9, 18, 400, fuel: "coal", burns: 40, tank: 5000);
-            Common("balloon", "热气球", "air", "engine", "air", 3, 2, 3, .5, 6, 12, 12, 18, 60, fuel: "coal", burns: 1, tank: 20);
-            Common("airship", "飞艇", "air", "engine", "air", 20, 60, 14, .5, 60, 60, 16, 20, 250, fuel: "petrol", burns: 5, tank: 400);
-            Common("aeroplane", "飞机", "air", "engine", "air", 2, 2, 40, 6, 60, 8, 10, 2.8, 500, fuel: "petrol", burns: 1.5, tank: 120, lifts: "runway", runway: 120);
+            Common("handcart", Tongue.S("手推车"), "wheels", "rider", "narrow", 1, 3, 1.1, 1, 1.5, 1.8, .9, 1);
+            Common("wheelbarrow", Tongue.S("独轮车"), "wheels", "rider", "narrow", 1, 2, 1.1, 1, 1, 1.5, .7, .8);
+            Common("wagon", Tongue.S("货运马车"), "wheels", "draught", "wide", 2, 10, 2.5, .8, 5, 3.2, 1.5, 1.8, 40, "horse=1");
+            Common("carriage", Tongue.S("马车"), "wheels", "draught", "wide", 5, 2, 3.5, 1, 6, 3.4, 1.6, 2.3, 40, "horse=2");
+            Common("oxcart", Tongue.S("牛车"), "wheels", "draught", "wide", 2, 14, 1.2, .5, 5, 3, 1.5, 1.6, 30, "cow=1");
+            Common("sledge", Tongue.S("雪橇"), "wheels", "draught", "wide", 2, 6, 3, .8, 5, 2.6, 1.2, 1, 10, "horse=1");
+            Common("bicycle", Tongue.S("自行车"), "wheels", "rider", "narrow", 1, .5, 4.5, 1.5, 2.2, 1.75, .6, 1.05, 3, leans: true);
+            Common("tricycle", Tongue.S("三轮车"), "wheels", "rider", "narrow", 2, 3, 3.2, 1, 2.5, 2.3, .95, 1.1, 3);
+            Common("motorbike", Tongue.S("摩托车"), "wheels", "engine", "narrow", 2, 1, 14, 4, 3.5, 2.1, .8, 1.2, 150, fuel: "petrol", burns: .3, tank: 12, leans: true);
+            Common("car", Tongue.S("汽车"), "wheels", "engine", "wide", 4, 3, 14, 3, 5.5, 4.2, 1.8, 1.5, 120, fuel: "petrol", burns: .7, tank: 40);
+            Common("truck", Tongue.S("卡车"), "wheels", "engine", "wide", 3, 60, 11, 1.8, 8, 7, 2.3, 2.9, 160, fuel: "petrol", burns: 2, tank: 100);
+            Common("bus", Tongue.S("公共汽车"), "wheels", "engine", "wide", 40, 5, 11, 1.5, 9, 10, 2.5, 3, 160, fuel: "petrol", burns: 2.5, tank: 150);
+            Common("train", Tongue.S("火车"), "rail", "engine", "rail", 80, 400, 14, .4, 60, 40, 2.8, 3.8, 400, fuel: "coal", burns: 12, tank: 1000);
+            Common("tram", Tongue.S("电车"), "rail", "engine", "rail", 40, 5, 7, .8, 18, 10, 2.3, 3.3, 80);
+            Common("rowboat", Tongue.S("划艇"), "water", "rider", "water", 3, 3, 1.4, .6, 3, 3.8, 1.4, .8, 5);
+            Common("boat", Tongue.S("渔船"), "water", "wind", "water", 4, 12, 2.6, .4, 9, 8, 2.6, 7, 8);
+            Common("sailboat", Tongue.S("单桅船"), "water", "wind", "water", 4, 20, 3.2, .4, 11, 10, 3, 11, 8);
+            Common("ship", Tongue.S("大帆船"), "water", "wind", "water", 30, 800, 4, .15, 60, 34, 8, 28, 30);
+            Common("ferry", Tongue.S("渡船"), "water", "engine", "water", 40, 40, 4, .3, 25, 16, 5, 6, 120, fuel: "coal", burns: 6, tank: 200);
+            Common("steamer", Tongue.S("轮船"), "water", "engine", "water", 100, 2000, 6, .15, 90, 50, 9, 18, 400, fuel: "coal", burns: 40, tank: 5000);
+            Common("balloon", Tongue.S("热气球"), "air", "engine", "air", 3, 2, 3, .5, 6, 12, 12, 18, 60, fuel: "coal", burns: 1, tank: 20);
+            Common("airship", Tongue.S("飞艇"), "air", "engine", "air", 20, 60, 14, .5, 60, 60, 16, 20, 250, fuel: "petrol", burns: 5, tank: 400);
+            Common("aeroplane", Tongue.S("飞机"), "air", "engine", "air", 2, 2, 40, 6, 60, 8, 10, 2.8, 500, fuel: "petrol", burns: 1.5, tank: 120, lifts: "runway", runway: 120);
         }
 
         public static IReadOnlyList<string> CommonIds => Order;

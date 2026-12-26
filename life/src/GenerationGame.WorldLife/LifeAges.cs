@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -162,6 +163,10 @@ namespace GenerationGame.WorldLife
         static readonly string[] SpouseWords = { "两口子", "夫妻", "夫妇" };
         static readonly string[] ParentWords = { "父女", "母女", "父子", "母子" };
 
+        static bool SpouseTie(string why) => SpouseWords.Any(w => why.Contains(w)) || Tongue.English && Names.Married(why);
+        // Whose parent, whose child, as one of ParentWords; null: no such tie.
+        static string ParentTie(string why) => ParentWords.FirstOrDefault(w => why.Contains(w)) ?? (Tongue.English ? Names.Parent(why) : null);
+
         // Their birthday, sex, strength: as the code says, else by their kind, else somewhere in the middle of life.
         void Lives(Resident r, double t)
         {
@@ -188,7 +193,7 @@ namespace GenerationGame.WorldLife
             foreach (var b in _town.Bonds)
                 if (b.From == p.Id && _byId.TryGetValue(b.To, out var other))
                 {
-                    if (s.Spouse.Length == 0 && other.State.Spouse.Length == 0 && SpouseWords.Any(w => b.Why.Contains(w)))
+                    if (s.Spouse.Length == 0 && other.State.Spouse.Length == 0 && SpouseTie(b.Why))
                     {
                         s.Spouse = b.To;
                         other.State.Spouse = p.Id;
@@ -206,7 +211,7 @@ namespace GenerationGame.WorldLife
             {
                 if (!_byId.TryGetValue(b.From, out var x) || !_byId.TryGetValue(b.To, out var y))
                     continue;
-                if (SpouseWords.Any(w => b.Why.Contains(w)))
+                if (SpouseTie(b.Why))
                 {
                     var (fits, to) = Said(x) || !Said(y) && x.Index < y.Index ? (y, x) : (x, y);
                     if (!Said(fits))
@@ -214,7 +219,7 @@ namespace GenerationGame.WorldLife
                     if (x.State.Sex == y.State.Sex && x.State.Person.Sex.Length == 0 && y.State.Person.Sex.Length == 0)
                         (x.State.Sex, y.State.Sex) = SexScore(x) >= SexScore(y) ? ("f", "m") : ("m", "f");
                 }
-                string word = ParentWords.FirstOrDefault(w => b.Why.Contains(w));
+                string word = ParentTie(b.Why);
                 if (word != null)
                 {
                     // (The parent: the one of the sex the word says, else the elder.)
@@ -250,6 +255,8 @@ namespace GenerationGame.WorldLife
             score += 2 * WomanWords.Count(w => look.Contains(w)) - 2 * ManWords.Count(w => look.Contains(w));
             int she = p.About.Count(c => c == '她'), he = p.About.Count(c => c == '他');
             score += she > he ? 1 : he > she ? -1 : 0;
+            if (Tongue.English)
+                score += Names.Sex(p.Name, look, p.About);
             // (阿某, 小某, 老某, 大某 with nothing else said: more of them men.)
             score -= p.Name.Length > 0 && "老大".IndexOf(p.Name[0]) >= 0 ? .5 : 0;
             return score;
@@ -342,23 +349,23 @@ namespace GenerationGame.WorldLife
                     s.Mood = Math.Max(0, s.Mood);
                     Begin(r, t);
                     Queue(r, Math.Max(t + Minute, Math.Min(s.Until, t + 6 * Hour)));
-                    Chronicled("stage", id, "", name + "会走会跑了，成天在外头玩。", t);
+                    Chronicled("stage", id, "", Tongue.F($"{name}会走会跑了，成天在外头玩。"), t);
                     break;
                 }
                 case LifeAges.HalfGrown:
                 {
                     string how = HelpsAt(r, t);
-                    Chronicled("stage", id, "", name + " " + age + " 岁了" + (how.Length > 0 ? "，" + how : "") + "。", t);
+                    Chronicled("stage", id, "", Tongue.F($"{name} {age} 岁了{(how.Length > 0 ? Tongue.F($"，{how}") : "")}。"), t);
                     break;
                 }
                 case LifeAges.Grown:
                 {
                     string how = ComesOfAge(r, t);
-                    Chronicled("stage", id, "", name + "长大成人了" + (how.Length > 0 ? "，" + how : "") + "。", t);
+                    Chronicled("stage", id, "", Tongue.F($"{name}长大成人了{(how.Length > 0 ? Tongue.F($"，{how}") : "")}。"), t);
                     break;
                 }
                 case LifeAges.AnOld:
-                    Chronicled("stage", id, "", name + " " + age + " 岁，上了年纪。", t);
+                    Chronicled("stage", id, "", Tongue.F($"{name} {age} 岁，上了年纪。"), t);
                     break;
             }
             if (was >= 0)

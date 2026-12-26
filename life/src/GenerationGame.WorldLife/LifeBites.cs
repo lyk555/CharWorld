@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -58,13 +59,13 @@ namespace GenerationGame.WorldLife
             prey.Hurt += harm;
             if (q <= .72 && prey.Hurt < 1)
             {
-                Beast(c, "bit", $"{name}扑{CreatureName(prey)}，没得手", t);
+                Beast(c, "bit", Tongue.F($"{name}扑{CreatureName(prey)}，没得手"), t);
                 c.Beaten[id] = t + 3 * Hour;
                 Frighten(prey, c.Id, .8, t);
                 return;
             }
             double feast = Math.Max(kind.ADay, against.Strength * 8);
-            CreatureDies(prey, "被" + name + "咬死了", c.Id, t);
+            CreatureDies(prey, Tongue.F($"被{name}咬死了"), c.Id, t);
             foreach (var x in pack)
                 if (Of(x).Eats.Contains(prey.Animal.Species))
                     Eats(x, Of(x), ref feast);
@@ -80,10 +81,10 @@ namespace GenerationGame.WorldLife
             _bitten[id] = now;
             _bittenAt[id] = t;
             bool bad = harm >= .35;
-            string pack = many > 1 ? $"{many} 只{kind.Name}" : beast, how = harm < .12 ? "抓伤了" : harm < .35 ? "咬了" : "狠狠咬伤了";
+            string pack = many > 1 ? Tongue.F($"{many} 只{kind.Name}") : beast, how = harm < .12 ? Tongue.S("抓伤了") : harm < .35 ? Tongue.S("咬了") : Tongue.S("狠狠咬伤了");
             if (r == _player)
             {
-                Beast(c, "bit", $"{pack}{how}{PlayerName}", t);
+                Beast(c, "bit", Tongue.F($"{pack}{how}{PlayerName}"), t);
                 r.State.Mood = Math.Max(-1, r.State.Mood - .15 - .3 * Math.Min(1, harm));
                 // The player's own consequences are soft: laid up, not dead.
                 if (now >= 1)
@@ -91,22 +92,22 @@ namespace GenerationGame.WorldLife
                     _bitten[id] = .9;
                     r.State.Tired = 1.2;
                 }
-                PlayerStir(t, "被" + pack + "咬了");
+                PlayerStir(t, Tongue.F($"被{pack}咬了"));
             }
             else if (now >= 2 || now >= 1.4 && q > .7)
             {
                 bool eaten = kind.Eats.Contains("person");
-                Beast(c, "killed", $"{who}被{pack}咬死了{(eaten ? "，吃掉了" : "")}", t);
+                Beast(c, "killed", Tongue.F($"{who}被{pack}咬死了{(eaten ? Tongue.S("，吃掉了") : "")}"), t);
                 if (eaten)
                     foreach (var x in _creatures.Where(x => !x.Gone && x.Animal.Species == c.Animal.Species && (x == c || x.Target == id)))
                         x.Body.Hunger = 0;
                 Comes("eaten", () => new JObject { ["who"] = id, ["by"] = c.Id, ["species"] = c.Animal.Species });
-                Die(r, "被" + pack + (eaten ? "吃了" : "咬死了"), t);
+                Die(r, Tongue.F($"被{pack}{(eaten ? Tongue.S("吃了") : Tongue.S("咬死了"))}"), t);
                 Wary(.9, t);
             }
             else
             {
-                Beast(c, "bit", $"{pack}{how}{who}", t);
+                Beast(c, "bit", Tongue.F($"{pack}{how}{who}"), t);
                 r.State.Mood = Math.Max(-1, r.State.Mood - .1 - .4 * Math.Min(1, harm));
                 if (now >= 1 && was < 1 || bad && !Sick(r, t))
                 {
@@ -114,13 +115,13 @@ namespace GenerationGame.WorldLife
                     Comes("ill", () => new JObject { ["who"] = id });
                 }
                 Remember(r, "beast.bit", "", r.State.Place, -.3 - .4 * Math.Min(1, harm), t);
-                React(id, "你被" + pack + (harm < .12 ? "抓伤了" : "咬了") + "。", c.Animal.Owner, r.State.Place, t);
+                React(id, Tongue.F($"你被{pack}{(harm < .12 ? Tongue.S("抓伤了", "by") : Tongue.S("咬了", "by"))}。"), c.Animal.Owner, r.State.Place, t);
                 if (r.State.Doing == "sleep" || !r.State.Walking && r.Next > t + 2 * Minute)
                     Queue(r, t + 2 * Minute);
             }
             // Told of: a scratch between neighbours, a mauling all over the town.
             if (harm >= .12)
-                Announce("beast", FolkOf(id) == r && r != _player ? id : "", $"{who}被{pack}{(bad ? "咬成重伤" : "咬了")}。", r.State.Place, t, bad ? .8 : .4);
+                Announce("beast", FolkOf(id) == r && r != _player ? id : "", Tongue.F($"{who}被{pack}{(bad ? Tongue.S("咬成重伤") : Tongue.S("咬了", "by"))}。"), r.State.Place, t, bad ? .8 : .4);
             if (bad)
                 Wary(.45, t);
             Blame(id, c, Math.Min(.5, .06 + harm * .5), t);
@@ -131,12 +132,12 @@ namespace GenerationGame.WorldLife
             if (q < .45)
             {
                 if (r != _player && Draw(c, 41) < .5)
-                    Beast(c, "beaten", $"{who}把{beast}打跑了", t);
+                    Beast(c, "beaten", Tongue.F($"{who}把{beast}打跑了"), t);
                 c.Hurt += .12;
                 Frighten(c, id, 1, t);
             }
             if (!c.Gone && c.Hurt >= 1)
-                CreatureDies(c, "被" + who + "打死了", id, t);
+                CreatureDies(c, Tongue.F($"被{who}打死了"), id, t);
         }
 
         void Wary(double more, double t)
@@ -153,7 +154,7 @@ namespace GenerationGame.WorldLife
                 return;
             if (r.State.Person.Home.Length > 0 && r.State.Person.Home == o.State.Person.Home)
                 return;
-            Nudge(r, owner, -much, CreatureName(c) + "伤了人");
+            Nudge(r, owner, -much, Tongue.F($"{CreatureName(c)}伤了人"));
             if (much > .2)
                 r.State.Mood = Math.Max(-1, r.State.Mood - .1);
         }
@@ -179,16 +180,16 @@ namespace GenerationGame.WorldLife
                 string who = Name(r.State.Person.Id), beast = CreatureName(c);
                 if (c.Hurt < 1)
                 {
-                    Beast(c, "beaten", $"{who}拿棍子把{beast}赶跑了", t);
+                    Beast(c, "beaten", Tongue.F($"{who}拿棍子把{beast}赶跑了"), t);
                     Frighten(c, r.State.Person.Id, 1.2, t);
                     return;
                 }
                 _hunted.Remove(id);
-                CreatureDies(c, "被" + who + "打死了", r.State.Person.Id, t);
+                CreatureDies(c, Tongue.F($"被{who}打死了"), r.State.Person.Id, t);
                 if (c.Animal.Owner.Length == 0)
-                    Announce("beast", r.State.Person.Id, who + "把" + beast + "打死了。", r.State.Place, t, .6);
+                    Announce("beast", r.State.Person.Id, Tongue.F($"{who}把{beast}打死了。"), r.State.Place, t, .6);
                 else if (_byId.TryGetValue(c.Animal.Owner, out var o) && !o.Gone)
-                    Nudge(o, r.State.Person.Id, -.2, "打死了" + beast);
+                    Nudge(o, r.State.Person.Id, -.2, Tongue.F($"打死了{beast}"));
                 return;
             }
         }

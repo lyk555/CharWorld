@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -102,25 +103,25 @@ namespace GenerationGame.WorldLife
 
         static LifeHandleKind()
         {
-            Common("mug", "酒杯", "hand", .3, "wood", "take put give throw drink");
-            Common("cup", "杯子", "hand", .2, "clay", "take put give throw drink smash");
-            Common("bowl", "碗", "hand", .3, "clay", "take put give throw eat smash");
-            Common("plate", "盘子", "hand", .4, "clay", "take put give throw eat smash");
-            Common("bottle", "瓶子", "hand", .6, "glass", "take put give throw drink smash");
-            Common("jug", "陶罐", "hand", 1.2, "clay", "take put give throw drink fill douse smash");
-            Common("pot", "锅", "hand", 2, "metal", "take put give throw fill douse");
-            Common("basket", "篮子", "arms", 1, "straw", "take put give throw keep");
-            Common("bucket", "水桶", "hand", 1.5, "wood", "take put give throw fill douse sit");
-            Common("crate", "木箱", "arms", 12, "wood", "take put give sit stand keep firewood");
-            Common("barrel", "木桶", "drag", 30, "wood", "take put sit stand keep firewood");
-            Common("sack", "麻袋", "shoulder", 25, "cloth", "take put give throw sit keep");
-            Common("stool", "凳子", "hand", 3, "wood", "take put give throw sit stand smash firewood");
-            Common("chair", "椅子", "arms", 6, "wood", "take put give sit stand smash firewood");
-            Common("bench", "长凳", "drag", 15, "wood", "take put sit stand firewood");
-            Common("lamp", "灯", "hand", 1, "metal", "take put give throw");
-            Common("tool", "工具", "hand", 1.5, "metal", "take put give throw");
-            Common("book", "书", "hand", .6, "cloth", "take put give throw");
-            Common("box", "盒子", "hand", 1.5, "wood", "take put give throw keep");
+            Common("mug", Tongue.S("酒杯"), "hand", .3, "wood", "take put give throw drink");
+            Common("cup", Tongue.S("杯子"), "hand", .2, "clay", "take put give throw drink smash");
+            Common("bowl", Tongue.S("碗"), "hand", .3, "clay", "take put give throw eat smash");
+            Common("plate", Tongue.S("盘子"), "hand", .4, "clay", "take put give throw eat smash");
+            Common("bottle", Tongue.S("瓶子"), "hand", .6, "glass", "take put give throw drink smash");
+            Common("jug", Tongue.S("陶罐"), "hand", 1.2, "clay", "take put give throw drink fill douse smash");
+            Common("pot", Tongue.S("锅"), "hand", 2, "metal", "take put give throw fill douse");
+            Common("basket", Tongue.S("篮子"), "arms", 1, "straw", "take put give throw keep");
+            Common("bucket", Tongue.S("水桶"), "hand", 1.5, "wood", "take put give throw fill douse sit");
+            Common("crate", Tongue.S("木箱"), "arms", 12, "wood", "take put give sit stand keep firewood");
+            Common("barrel", Tongue.S("木桶"), "drag", 30, "wood", "take put sit stand keep firewood");
+            Common("sack", Tongue.S("麻袋"), "shoulder", 25, "cloth", "take put give throw sit keep");
+            Common("stool", Tongue.S("凳子"), "hand", 3, "wood", "take put give throw sit stand smash firewood");
+            Common("chair", Tongue.S("椅子"), "arms", 6, "wood", "take put give sit stand smash firewood");
+            Common("bench", Tongue.S("长凳"), "drag", 15, "wood", "take put sit stand firewood");
+            Common("lamp", Tongue.S("灯"), "hand", 1, "metal", "take put give throw");
+            Common("tool", Tongue.S("工具"), "hand", 1.5, "metal", "take put give throw");
+            Common("book", Tongue.S("书"), "hand", .6, "cloth", "take put give throw");
+            Common("box", Tongue.S("盒子"), "hand", 1.5, "wood", "take put give throw keep");
         }
 
         public static IReadOnlyList<string> CommonIds => Order;
@@ -260,14 +261,14 @@ namespace GenerationGame.WorldLife
                     if (t - m.Since < 2 * Day)
                         continue;
                     Moved.Remove(m.Id);
-                    Note(t, $"{Name(who.State.Person.Id)}给{place}添了一个新的{kind.Name}");
+                    Note(t, Tongue.F($"{Name(who.State.Person.Id)}给{place}添了一个新的{kind.Name}"));
                     continue;
                 }
                 // (Put somewhere in its own place: let be.)
                 if (m.Place == home.Id)
                     continue;
                 Moved.Remove(m.Id);
-                Note(t, $"{Name(who.State.Person.Id)}把{kind.Name}收回了{place}");
+                Note(t, Tongue.F($"{Name(who.State.Person.Id)}把{kind.Name}收回了{place}"));
             }
         }
 
@@ -329,7 +330,7 @@ namespace GenerationGame.WorldLife
         public string ThingsAt(string place)
         {
             var here = SceneThings.Where(x => HomeOf(x.Id)?.Id == place).GroupBy(x => x.Kind).Select(g => $"{g.Key} {Town.HandleAs(g.Key).Name} {g.Count()}").ToList();
-            return string.Join("、", here);
+            return string.Join(Tongue.S("、"), here);
         }
 
         // Whoever sees to a thing's place, there and awake when the player takes it up, or "".
@@ -347,7 +348,7 @@ namespace GenerationGame.WorldLife
             if (m.SeenBy.Length == 0 || home == null || m.Place == home.Id || !_byId.TryGetValue(m.SeenBy, out var keeper))
                 return;
             Remember(keeper, "took", PlayerId, home.Id, -.15, t);
-            Note(t, $"{Name(m.SeenBy)}看见{PlayerName}拿走了{(home.Name.Length > 0 ? home.Name : home.Id)}的{Town.HandleAs(m.Kind).Name}");
+            Note(t, Tongue.F($"{Name(m.SeenBy)}看见{PlayerName}拿走了{(home.Name.Length > 0 ? home.Name : home.Id)}的{Town.HandleAs(m.Kind).Name}"));
             m.SeenBy = "";
         }
 
@@ -413,7 +414,7 @@ namespace GenerationGame.WorldLife
                 return false;
             m.Holder = to;
             var kind = Town.HandleAs(m.Kind);
-            Note(Now, Name(from) + "把" + kind.Name + "递给了" + Name(to));
+            Note(Now, Tongue.F($"{Name(from)}把{kind.Name}递给了{Name(to)}"));
             return true;
         }
 
@@ -429,7 +430,7 @@ namespace GenerationGame.WorldLife
             m.Y = y;
             m.Z = z;
             m.Place = place ?? "";
-            Note(Now, (who.Length > 0 ? Name(who) + "摔碎了" : "") + Town.HandleAs(kind).Name + (who.Length > 0 ? "" : "碎了"));
+            Note(Now, who.Length > 0 ? Tongue.F($"{Name(who)}摔碎了{Town.HandleAs(kind).Name}") : Tongue.F($"{Town.HandleAs(kind).Name}碎了"));
         }
 
         // ── given the world by the player: kept as deeds, so the world lived again from the start does them again ──
@@ -517,7 +518,7 @@ namespace GenerationGame.WorldLife
                     double bundles = Math.Max(1, Math.Round(handle.Weight / 5));
                     if (fuel != null)
                         Add(_player.State.Stock, fuel.Id, bundles);
-                    Note(t, PlayerName + "把" + handle.Name + "劈成了柴" + (fuel != null ? $"（{bundles:0} 捆{fuel.Name}）" : ""));
+                    Note(t, Tongue.F($"{PlayerName}把{handle.Name}劈成了柴{(fuel != null ? Tongue.F($"（{bundles:0} 捆{fuel.Name}）") : "")}"));
                     return;
                 }
                 case "drink":
@@ -526,10 +527,10 @@ namespace GenerationGame.WorldLife
                         PlayerEatsHisOwn(t);
                     return;
             }
-            Note(t, PlayerName + "拿" + handle.Name + use);
+            Note(t, Tongue.F($"{PlayerName}拿{handle.Name}{use}"));
             // What the program does not do itself: the referee's to rule on, as a deed of the player's own here and now.
             if (MindDeeds && _player != null)
-                _player.State.Plans.Add(new LifePlan { Kind = "deed", Why = "拿" + handle.Name + use, Place = _player.State.Place, After = t, Before = t + Hour, From = "player" });
+                _player.State.Plans.Add(new LifePlan { Kind = "deed", Why = Tongue.F($"拿{handle.Name}{use}"), Place = _player.State.Place, After = t, Before = t + Hour, From = "player" });
         }
 
         /// <summary>The scene's things no longer built (its code changed): out of the world, a line in its log for each held.</summary>
@@ -539,7 +540,7 @@ namespace GenerationGame.WorldLife
                 if (Moved.TryGetValue(id, out var m))
                 {
                     if (m.Holder.Length > 0)
-                        Note(Now, Name(m.Holder) + "手里的" + Town.HandleAs(m.Kind).Name + "没了");
+                        Note(Now, Tongue.F($"{Name(m.Holder)}手里的{Town.HandleAs(m.Kind).Name}没了"));
                     Moved.Remove(id);
                 }
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -149,7 +150,7 @@ namespace GenerationGame.WorldLife
                         talk.Outcome = "mended";
                         talk.Notable = true;
                         talk.Seconds = 5 * Minute;
-                        Reconcile(a, b, "当面说开了", t);
+                        Reconcile(a, b, Tongue.S("当面说开了"), t);
                     }
                     else
                     {
@@ -233,7 +234,7 @@ namespace GenerationGame.WorldLife
                 if (!_byId.TryGetValue(act.Who, out var x) || !_byId.TryGetValue(to, out var y))
                     continue;
                 double days = Math.Max(1, Math.Min(30, act.Days > 0 ? act.Days : 3));
-                string about = act.What?.Length > 0 ? act.What : talk.About.Length > 0 ? talk.About : "说定的事";
+                string about = act.What?.Length > 0 ? act.What : talk.About.Length > 0 ? talk.About : Tongue.S("说定的事");
                 if (act.Amount > 0)
                 {
                     var debt = PromisedDebt(act.Who, to, act.Amount, act.What ?? "", t);
@@ -256,9 +257,9 @@ namespace GenerationGame.WorldLife
         {
             var debt = Debt(who, to);
             if (debt == null)
-                _debts.Add(debt = new LifeDebt { Debtor = who, Creditor = to, Since = t, Why = "答应给的（" + (about.Length > 0 ? about : "说定的事") + "）" });
+                _debts.Add(debt = new LifeDebt { Debtor = who, Creditor = to, Since = t, Why = Tongue.F($"答应给的（{(about.Length > 0 ? about : Tongue.S("说定的事"))}）") });
             amount = Math.Min(amount, 1000);
-            debt.Amount = about.Contains("还账") ? Math.Max(debt.Amount, amount) : debt.Amount + amount;
+            debt.Amount = (about.Contains("还账") || Names.Has(about, "pay (?:back |off )?(?:the|their|his|her|my|your|a)? ?debts?|settle up")) ? Math.Max(debt.Amount, amount) : debt.Amount + amount;
             return debt;
         }
 

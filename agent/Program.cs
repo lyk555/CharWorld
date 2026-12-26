@@ -291,6 +291,23 @@ static class Program
         return s.ToString();
     }
 
+    // What a world is written in is said once, when it is begun, and kept beside it (the file "language": en or zh; without it Chinese); what is built on beside it is in the same. The guide's examples are Chinese, so English has to be asked for at length.
+    static string InEnglish()
+    {
+        string file = Path.Combine(root, "worlds", world.Split('/', '\\')[0], "language");
+        return !File.Exists(file) || File.ReadAllText(file).Trim().ToLowerInvariant() != "en" ? "" : """
+
+
+            # 这个世界用英文
+
+            不管玩家用什么语言说话，这个世界里的字全是英文：`title` 的名字和那句话，每栋房子、每间屋的 `name`，招牌，你起的材料和东西的名字，`folk` 的 `name` 和 `about`，交给 `people` 的话。人名、地名要像那个地方、那个年代的人会起的，不要拼音，不要中英混写。说明书里的中文名字只是例子，写的时候都换成英文，像这样：
+                title('Saltmarsh Cove', 'A fishing village below the cliffs, where the herring boats come in at dusk')
+                put([12,-20], tavern, {name:'The Old Anchor'})
+                folk('', {name:'Tom Reed', about:'Mends nets on the quay and knows whose boat is late', at:'The Old Anchor/Taproom', by:'counter'})
+            边上已经造好的地方、已经有的名字，照原样写，一个字母都不改。只有最后跟玩家说的话，用玩家说的语言。
+            """;
+    }
+
     static string Arg(string[] args, string name, string otherwise = "")
     {
         int at = Array.IndexOf(args, "-" + name);
@@ -329,7 +346,7 @@ static class Program
         purse = new Purse(model, Purse.Price(root, named), double.Parse(Arg(args, "budget", "0"), System.Globalization.CultureInfo.InvariantCulture) is var most && most > 0 ? most : double.PositiveInfinity);
         var definition = new AgentDefinition
         {
-            Name = "Builder", SystemPrompt = File.ReadAllText(Path.Combine(root, "agent", "prompt.md")).Trim() + "\n\n" + File.ReadAllText(Path.Combine(root, "guide", "guide.md")).Trim(),
+            Name = "Builder", SystemPrompt = File.ReadAllText(Path.Combine(root, "agent", "prompt.md")).Trim() + "\n\n" + File.ReadAllText(Path.Combine(root, "guide", "guide.md")).Trim() + InEnglish(),
             ThinkingArea = Settings.AreaGroup(ModelArea.Scene), MaxOutputTokens = 100000, Tools = new List<string> { "*" }, Context = new ContextPolicy { Compaction = true, ContextTokenLimit = 200000 },
             MaxSubagentDepth = 0, BeforeEndBlockCap = 4, Graph = Templates.ClaudeCodeLoop(),
         };

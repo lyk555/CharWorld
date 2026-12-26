@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -40,6 +41,9 @@ namespace CharWorld.Life
                 return 2;
             }
             string folder = Path.GetFullPath(args[0]), root = Root();
+            // (Before anything else: the words of the program are picked as they are first touched.)
+            Tongue.OnMissing = words => Console.Error.WriteLine($"no English for: {words}");
+            Tongue.Speak(Tongue.Of(folder), Path.Combine(root, "life", "content", "Tongue", "en.json"));
             LifeMaking.Modelled = false;
             Models.Root = root;
             string How(string name) => Array.IndexOf(args, name) is int i && i > 0 ? i + 1 < args.Length ? args[i + 1] : "" : null;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -62,9 +63,7 @@ namespace GenerationGame.WorldLife
             var me = _player.State;
             // Carrying off the quay these last days is their living, though nobody hired them.
             bool carries = _playerDays.Where(kv => kv.Key >= DayOf(Now) - 3).Any(kv => kv.Value.Trips > 0);
-            return $"{PlayerName}（{PlayerId}），" + (days <= 0 ? "今天刚来" : $"来了 {days} 天")
-                   + (me.Employer.Length > 0 ? $"，在{Name(me.Employer)}那儿干活" : carries ? "，在码头扛零活" : "，没有活计")
-                   + (PlayerBed.Length > 0 ? $"，住在{PlaceName(PlayerBed)}的铺位" : "，没处住");
+            return Tongue.F($"{PlayerName}（{PlayerId}），{(days <= 0 ? Tongue.S("今天刚来") : Tongue.F($"来了 {days} 天"))}{(me.Employer.Length > 0 ? Tongue.F($"，在{Name(me.Employer)}那儿干活") : carries ? Tongue.S("，在码头扛零活") : Tongue.S("，没有活计"))}{(PlayerBed.Length > 0 ? Tongue.F($"，住在{PlaceName(PlayerBed)}的铺位") : Tongue.S("，没处住"))}");
         }
 
         /// <summary>
@@ -104,7 +103,7 @@ namespace GenerationGame.WorldLife
                     // Come up to them with it: waiting a while for an answer.
                     x.State.Plans.Remove(plan);
                     talk = new LifeTalk { Kind = "approach", A = id, B = PlayerId, Place = place.Id, Time = t, Seconds = 1.5 * Minute, Outcome = "waiting", About = plan.Why, Detail = plan.Kind, Notable = true };
-                    _calls.Add(new LifeCall { Who = id, About = plan.Kind == "apologise" ? "给你赔个不是" + (plan.Why.Length > 0 ? "（" + plan.Why + "）" : "") : plan.Why, Since = t, Until = t + CallWait, Talk = talk });
+                    _calls.Add(new LifeCall { Who = id, About = plan.Kind == "apologise" ? Tongue.F($"给你赔个不是{(plan.Why.Length > 0 ? Tongue.F($"（{plan.Why}）") : "")}") : plan.Why, Since = t, Until = t + CallWait, Talk = talk });
                     // They stand there that long (and no longer: what they were doing waits, or is taken up again after).
                     Queue(x, t + CallWait);
                 }
@@ -151,7 +150,7 @@ namespace GenerationGame.WorldLife
                     DoorNotAnswered(c, r, t);
                     continue;
                 }
-                Nudge(r, PlayerId, -.08, walkedOff ? "找他说话他走开了" : "找他说话他不理");
+                Nudge(r, PlayerId, -.08, walkedOff ? Tongue.S("找他说话他走开了") : Tongue.S("找他说话他不理"));
                 r.State.Mood = Math.Max(-1, r.State.Mood - .1);
                 Remember(r, walkedOff ? "walked.off" : "ignored", PlayerId, c.Talk?.Place ?? "", -.4, t);
                 // A talk of its own (into their mind, and the player's day).
@@ -183,7 +182,7 @@ namespace GenerationGame.WorldLife
                              ?? r.State.Bonds.Where(b => b.Key != PlayerId && _byId.TryGetValue(b.Key, out var y) && !y.Gone).OrderByDescending(b => b.Value.Close).Select(b => b.Key).FirstOrDefault();
                 if (via == null || _words.Any(w => w.From == id))
                     continue;
-                _words.Add(new LifeWord { From = id, Via = via, About = plan.Kind == "apologise" ? "想给你赔个不是" : plan.Why, Since = t });
+                _words.Add(new LifeWord { From = id, Via = via, About = plan.Kind == "apologise" ? Tongue.S("想给你赔个不是") : plan.Why, Since = t });
                 Remember(r, "left.word", PlayerId, "", .1, t);
             }
         }

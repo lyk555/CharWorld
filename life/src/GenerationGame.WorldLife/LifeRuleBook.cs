@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -282,10 +283,10 @@ end", "rule", 0);
         }
 
         /// <summary>Which of the god's rules were stopped and why, a line each (his own rules by their place in the file; a drift's by its name).</summary>
-        public IEnumerable<string> RulesStopped => _ruled.Stopped.Select(r => $"第 {r.Key} 条（{r.Value}）")
-            .Concat(_fire == null ? Enumerable.Empty<string>() : _fire.Drifts.Where(d => d.Stopped.Length > 0).Select(d => $"{d.Said.Name}（{d.Said.Id}）的走法（{d.Stopped}）"))
-            .Concat(_decidesStopped.Count == 0 ? Enumerable.Empty<string>() : DecidesStopped.Select(d => $"{Species(d.Species)?.Name}（{d.Species}）自己的习性（{d.Why}），现在照性子表过"))
-            .Concat(_eco == null ? Enumerable.Empty<string>() : _town.Wild.Where(w => _eco.StoppedOf(w.Species).Length > 0).Select(w => $"{Species(w.Species)?.Name}（{w.Species}）增减的式子（{_eco.StoppedOf(w.Species)}）"));
+        public IEnumerable<string> RulesStopped => _ruled.Stopped.Select(r => Tongue.F($"第 {r.Key} 条（{r.Value}）"))
+            .Concat(_fire == null ? Enumerable.Empty<string>() : _fire.Drifts.Where(d => d.Stopped.Length > 0).Select(d => Tongue.F($"{d.Said.Name}（{d.Said.Id}）的走法（{d.Stopped}）")))
+            .Concat(_decidesStopped.Count == 0 ? Enumerable.Empty<string>() : DecidesStopped.Select(d => Tongue.F($"{Species(d.Species)?.Name}（{d.Species}）自己的习性（{d.Why}），现在照性子表过")))
+            .Concat(_eco == null ? Enumerable.Empty<string>() : _town.Wild.Where(w => _eco.StoppedOf(w.Species).Length > 0).Select(w => Tongue.F($"{Species(w.Species)?.Name}（{w.Species}）增减的式子（{_eco.StoppedOf(w.Species)}）")));
 
         // Something happened that a rule may wait for: it runs once the world is between two things (the same moment).
         void Comes(string what, Func<JObject> e)
@@ -385,7 +386,7 @@ end", "rule", 0);
             else
             {
                 _ruled.Stopped[rule] = error;
-                RuleNote(t, $"（第 {rule} 条自己订的规矩出了错，停了：{error}）");
+                RuleNote(t, Tongue.F($"（第 {rule} 条自己订的规矩出了错，停了：{error}）"));
             }
         }
 
@@ -490,7 +491,7 @@ end", "rule", 0);
                     Table("{ who = ..., why = \"...\" }");
                     LifeHands.Fields(o, "who", "why");
                     string why = LifeHands.Text(o["why"]);
-                    Die(Someone(o["who"]), why.Length > 0 ? why : "忽然倒下", Now);
+                    Die(Someone(o["who"]), why.Length > 0 ? why : Tongue.S("忽然倒下"), Now);
                     return null;
                 }
                 case "leaves":

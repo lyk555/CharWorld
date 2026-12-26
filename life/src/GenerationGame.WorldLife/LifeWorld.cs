@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -337,7 +338,7 @@ namespace GenerationGame.WorldLife
             {
                 Lives(r, Now);
                 Enters(r, Now);
-                Chronicled("came", person.Id, "", Name(person.Id) + "搬来了镇上。", Now);
+                Chronicled("came", person.Id, "", Tongue.F($"{Name(person.Id)}搬来了镇上。"), Now);
             }
             TradeChanged();
             Begin(r, Now);

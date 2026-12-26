@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldEco;
 using Newtonsoft.Json.Linq;
 
@@ -430,7 +431,7 @@ end", "spreads", 0);
             double food = got * weight / .4;
             Eats(c, kind, ref food);
             if (c.Animal.Name.Length > 0 && Draw(c, 33) < .3)
-                Beast(c, "caught", $"{CreatureName(c)}逮了只{prey.Name}", t);
+                Beast(c, "caught", Tongue.F($"{CreatureName(c)}逮了只{prey.Name}"), t);
         }
 
         // Dusk: where little is left to eat in the wild, wolves come in towards the sheep: so many of those counted about the pen become beasts
@@ -482,7 +483,7 @@ end", "spreads", 0);
                     c.Born = t;
                     c.Body.Hunger = 1 + empty;
                 }
-                Beast(_creatures.Last(), "came", $"天黑以后有 {come} 只{s.Name}摸到镇子边上来了", t);
+                Beast(_creatures.Last(), "came", Tongue.F($"天黑以后有 {come} 只{s.Name}摸到镇子边上来了"), t);
             }
         }
 
@@ -509,7 +510,7 @@ end", "spreads", 0);
             {
                 if (_eco.Kinds.IndexOf(id) < 0)
                     continue;
-                var o = new JObject { ["id"] = id, ["name"] = id == "grass" ? "草" : Species(id)?.Name ?? id, ["how_many"] = Math.Round(_eco.Many(id), id == "grass" ? 0 : 1), ["against_usual"] = Math.Round(_eco.Against(id), 2) };
+                var o = new JObject { ["id"] = id, ["name"] = id == "grass" ? Tongue.S("草") : Species(id)?.Name ?? id, ["how_many"] = Math.Round(_eco.Many(id), id == "grass" ? 0 : 1), ["against_usual"] = Math.Round(_eco.Against(id), 2) };
                 if (_eco.StoppedOf(id).Length > 0)
                     o["rule_stopped"] = _eco.StoppedOf(id);
                 all.Add(o);

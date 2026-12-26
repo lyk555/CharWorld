@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -43,13 +44,13 @@ namespace GenerationGame.WorldLife
         public int LineStops(string id) => LineOf(id)?.Stops.Count ?? 1;
 
         /// <summary>What comes to trade, in a word: 船, or by its name where it comes by land (商队).</summary>
-        public string ShipWord => VehicleKind(_town.Ship?.Vehicle) is LifeVehicleKind k && k.Goes != "water" ? k.Name : "船";
+        public string ShipWord => VehicleKind(_town.Ship?.Vehicle) is LifeVehicleKind k && k.Goes != "water" ? k.Name : Tongue.S("船");
 
         public string LineName(string id)
         {
             if (LineOf(id) is LifeRunLine line)
-                return line.Name.Length > 0 ? line.Name : VehicleKind(line.Vehicle)?.Name ?? "车";
-            return VehicleKind(_town.Ship?.Vehicle)?.Name ?? "船";
+                return line.Name.Length > 0 ? line.Name : VehicleKind(line.Vehicle)?.Name ?? Tongue.S("车");
+            return VehicleKind(_town.Ship?.Vehicle)?.Name ?? Tongue.S("船");
         }
 
         double LineWait(string id) => id == "ship:" && VehicleKind(_town.Ship?.Vehicle)?.Goes == "water" ? 3 * LineApproach : LineOf(id) is LifeRunLine line ? LineComes(line) : LineApproach;
@@ -105,7 +106,7 @@ namespace GenerationGame.WorldLife
                     _playerLine = deed.Who;
                     _playerOutward = outward;
                     (_playerPaid, _playerBroughtAt) = (fare, double.PositiveInfinity);
-                    Beast(null, "boarded", $"{PlayerName}买票上了{LineName(deed.Who)}", t);
+                    Beast(null, "boarded", Tongue.F($"{PlayerName}买票上了{LineName(deed.Who)}"), t);
                     return true;
                 }
                 case AlightDeed:
@@ -116,9 +117,9 @@ namespace GenerationGame.WorldLife
                     double back = Unridden(t);
                     _player.State.Money += back;
                     if (back > 0)
-                        Beast(null, "putoff", $"{PlayerName}没坐到站就从{LineName(_playerLine)}上下来了，票钱退了", t);
+                        Beast(null, "putoff", Tongue.F($"{PlayerName}没坐到站就从{LineName(_playerLine)}上下来了，票钱退了"), t);
                     else
-                        Beast(null, "alighted", $"{PlayerName}从{LineName(_playerLine)}上下来了", t);
+                        Beast(null, "alighted", Tongue.F($"{PlayerName}从{LineName(_playerLine)}上下来了"), t);
                     _playerLine = "";
                     _playerOutward = false;
                     return true;
@@ -130,7 +131,7 @@ namespace GenerationGame.WorldLife
                     PlayerStir(t, "");
                     double back = Unridden(t);
                     _player.State.Money += back;
-                    Beast(null, "putoff", $"{LineName(_playerLine)}过不去{LineOf(_playerLine).Onward.Name}那边，在界上放{PlayerName}下来了{(back > 0 ? "，票钱退了" : "")}", t);
+                    Beast(null, "putoff", Tongue.F($"{LineName(_playerLine)}过不去{LineOf(_playerLine).Onward.Name}那边，在界上放{PlayerName}下来了{(back > 0 ? Tongue.S("，票钱退了") : "")}"), t);
                     _playerLine = "";
                     return true;
                 }
@@ -162,9 +163,9 @@ namespace GenerationGame.WorldLife
             _playerUntil = double.PositiveInfinity;
             PlayerQueue(double.PositiveInfinity);
             _playerOutward = false;
-            _playerWoke = "回来了";
+            _playerWoke = Tongue.S("回来了");
             _playerWokeAt = t;
-            Emit(new LifeEvent { Kind = LifeEvent.Kinds.Do, Time = t, Person = PlayerId, Place = "", Doing = "up", Other = "回来了" });
+            Emit(new LifeEvent { Kind = LifeEvent.Kinds.Do, Time = t, Person = PlayerId, Place = "", Doing = "up", Other = Tongue.S("回来了") });
         }
     }
 }

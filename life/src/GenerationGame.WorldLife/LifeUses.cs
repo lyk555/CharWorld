@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -159,22 +160,22 @@ namespace GenerationGame.WorldLife
         public string Words(Func<string, string> names)
         {
             string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-            string Share(double v) => Math.Round(v * 10).ToString("0", CultureInfo.InvariantCulture) + " 成";
-            string More(double v) => v >= 1 ? "快 " + Share(v - 1) : "慢 " + Share(1 - v);
+            string Share(double v) => Tongue.F($"{Math.Round(v * 10).ToString("0", CultureInfo.InvariantCulture)} 成");
+            string More(double v) => v >= 1 ? Tongue.F($"快 {Share(v - 1)}") : Tongue.F($"慢 {Share(1 - v)}");
             var w = new List<string>();
-            if (Food > 0) w.Add("能吃，一份顶 " + N(Food) + " 顿");
-            if (Burns > 0) w.Add("能烧，一份顶 " + N(Burns) + " 捆柴");
-            if (Hot > 0) w.Add("能把火烧到 " + N(Hot) + " 度");
-            if (Warm > 0) w.Add("穿着少冷 " + Share(Warm));
-            if (Light > 0) w.Add("天黑后还能照着干 " + N(Light) + " 个钟头活");
-            if (Heals > 0) w.Add("病能短 " + Share(Heals));
-            if (Standing > 0) w.Add("体面");
-            foreach (var kv in Faster) w.Add("做" + names(kv.Key) + More(kv.Value));
-            foreach (var kv in Keeps) w.Add("让" + names(kv.Key) + "多放得住 " + Share(kv.Value - 1));
-            foreach (var kv in Stuff) w.Add("能当" + names(kv.Key) + "用，一份顶 " + N(kv.Value));
-            if (Builds.Length > 0) w.Add("盖房的料" + (BuildsFaster > 1.001 ? "，盖得" + More(BuildsFaster) : ""));
-            if (Carries.Length > 0) w.Add("能运东西" + (Holds > 1.001 ? "，多装 " + Share(Holds - 1) : "") + (Speed > 1.001 ? "，" + More(Speed) : ""));
-            return string.Join("；", w);
+            if (Food > 0) w.Add(Tongue.F($"能吃，一份顶 {N(Food)} 顿"));
+            if (Burns > 0) w.Add(Tongue.F($"能烧，一份顶 {N(Burns)} 捆柴"));
+            if (Hot > 0) w.Add(Tongue.F($"能把火烧到 {N(Hot)} 度"));
+            if (Warm > 0) w.Add(Tongue.F($"穿着少冷 {Share(Warm)}"));
+            if (Light > 0) w.Add(Tongue.F($"天黑后还能照着干 {N(Light)} 个钟头活"));
+            if (Heals > 0) w.Add(Tongue.F($"病能短 {Share(Heals)}"));
+            if (Standing > 0) w.Add(Tongue.S("体面"));
+            foreach (var kv in Faster) w.Add(Tongue.F($"做{names(kv.Key)}{More(kv.Value)}"));
+            foreach (var kv in Keeps) w.Add(Tongue.F($"让{names(kv.Key)}多放得住 {Share(kv.Value - 1)}"));
+            foreach (var kv in Stuff) w.Add(Tongue.F($"能当{names(kv.Key)}用，一份顶 {N(kv.Value)}"));
+            if (Builds.Length > 0) w.Add(Tongue.F($"盖房的料{(BuildsFaster > 1.001 ? Tongue.F($"，盖得{More(BuildsFaster)}") : "")}"));
+            if (Carries.Length > 0) w.Add(Tongue.F($"能运东西{(Holds > 1.001 ? Tongue.F($"，多装 {Share(Holds - 1)}") : "")}{(Speed > 1.001 ? Tongue.F($"，{More(Speed)}") : "")}"));
+            return string.Join(Tongue.S("；"), w);
         }
     }
 

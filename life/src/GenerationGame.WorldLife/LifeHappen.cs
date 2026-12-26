@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -125,11 +126,11 @@ namespace GenerationGame.WorldLife
                 case "festival":
                     _festivals.Add(day + (HourOf(t) >= 14 ? 1 : 0));
                     _restHabits.Clear();
-                    Spread("festival", "", "镇上" + (HourOf(t) >= 14 ? "明天" : "今天") + "过节，都歇工，下午到广场上去。", "", t, .5);
+                    Spread("festival", "", Tongue.F($"镇上{(HourOf(t) >= 14 ? Tongue.S("明天") : Tongue.S("今天"))}过节，都歇工，下午到广场上去。"), "", t, .5);
                     break;
                 case "ship":
                     _extraShips.Add(day + (_town.Ship != null && HourOf(t) >= _town.Ship.To ? 1 : 0));
-                    Spread("ship", "", (string.IsNullOrWhiteSpace(h.Text) ? "有条外地的船要进港。" : h.Text.Trim()), "", t, .4);
+                    Spread("ship", "", (string.IsNullOrWhiteSpace(h.Text) ? Tongue.S("有条外地的船要进港。") : h.Text.Trim()), "", t, .4);
                     break;
                 case "sick":
                     if (Aging)
@@ -146,7 +147,7 @@ namespace GenerationGame.WorldLife
                                 if (_sickUntil.ContainsKey(h.Who))
                                     _sickUntil[h.Who] = falls.State.Ill.Until;
                             }
-                            Spread("sick", h.Who, Name(h.Who) + "病倒了，" + (string.IsNullOrWhiteSpace(h.Text) ? "得在家躺几天。" : h.Text.Trim()), falls.State.Person.Home, t, .6);
+                            Spread("sick", h.Who, Tongue.F($"{Name(h.Who)}病倒了，{(string.IsNullOrWhiteSpace(h.Text) ? Tongue.S("得在家躺几天。") : h.Text.Trim())}"), falls.State.Person.Home, t, .6);
                         }
                         break;
                     }
@@ -158,7 +159,7 @@ namespace GenerationGame.WorldLife
                         // Home now.
                         if (ill.Present && !ill.State.Walking && ill.Next > t + Minute)
                             Queue(ill, t + Minute);
-                        Spread("sick", h.Who, Name(h.Who) + "病倒了，" + (string.IsNullOrWhiteSpace(h.Text) ? "得在家躺几天。" : h.Text.Trim()), ill.State.Person.Home, t, .6);
+                        Spread("sick", h.Who, Tongue.F($"{Name(h.Who)}病倒了，{(string.IsNullOrWhiteSpace(h.Text) ? Tongue.S("得在家躺几天。") : h.Text.Trim())}"), ill.State.Person.Home, t, .6);
                     }
                     break;
                 case "plague":
@@ -174,7 +175,7 @@ namespace GenerationGame.WorldLife
                 }
                 case "shut":
                     ShutPlaces(h.At, t + (h.Days > 0 ? h.Days : 7) * Day);
-                    Spread("shut", "", string.IsNullOrWhiteSpace(h.Text) ? string.Join("、", Shuttable(h.At).Take(4).Select(x => PlaceName(x.Id))) + "关了门，这些天谁也不许去。" : h.Text.Trim(), "", t, .6);
+                    Spread("shut", "", string.IsNullOrWhiteSpace(h.Text) ? Tongue.F($"{string.Join(Tongue.S("、"), Shuttable(h.At).Take(4).Select(x => PlaceName(x.Id)))}关了门，这些天谁也不许去。") : h.Text.Trim(), "", t, .6);
                     break;
                 case "open":
                     foreach (var place in Shuttable(h.At))
@@ -271,7 +272,7 @@ namespace GenerationGame.WorldLife
             string home = h.At.Length > 0 && _town.Place(h.At)?.Kind == "home" ? h.At : like.Home;
             var person = new LifePerson
             {
-                Id = id, Name = string.IsNullOrWhiteSpace(h.Name) ? "外乡人" + (n - 1) : h.Name.Trim(), Kind = like.Kind, Code = like.Code,
+                Id = id, Name = string.IsNullOrWhiteSpace(h.Name) ? Tongue.F($"外乡人{(n - 1)}") : h.Name.Trim(), Kind = like.Kind, Code = like.Code,
                 Variant = like.Variant + 37 * n, Home = home, Work = like.Work, Habit = like.Habit, Nature = new SortedDictionary<string, double>(like.Nature, StringComparer.Ordinal),
                 Money = 10, Wage = like.Wage, Cost = like.Cost, Who = like.Who, Dress = like.Dress, About = (h.Text ?? "").Trim(), OfTheWorld = true,
             };
@@ -281,7 +282,7 @@ namespace GenerationGame.WorldLife
                     Teach(id, kv.Key, kv.Value, t);
             Joined?.Invoke(id);
             Comes("came", () => new JObject { ["who"] = id, ["name"] = person.Name });
-            Spread("newcomer", id, "镇上来了个新面孔：" + person.Name + (person.About.Length > 0 ? "，" + person.About : "") + "，住在" + PlaceName(home) + "。", "", t, .6);
+            Spread("newcomer", id, Tongue.F($"镇上来了个新面孔：{person.Name}{(person.About.Length > 0 ? Tongue.F($"，{person.About}") : "")}，住在{PlaceName(home)}。"), "", t, .6);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 
 namespace GenerationGame.WorldLife
@@ -95,7 +96,7 @@ namespace GenerationGame.WorldLife
                     m.Holder = "";
                     m.Broken = true;
                     m.Since = Now;
-                    Note(Now, kind.Name + "烧没了");
+                    Note(Now, Tongue.F($"{kind.Name}烧没了"));
                 }
             }
         }

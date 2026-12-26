@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -129,6 +130,8 @@ namespace GenerationGame.WorldLife
             if (!(_town.Calendar is LifeCalendar c))
                 return "";
             long k = ((day - (c.Rest - 1)) % c.Week + c.Week) % c.Week;
+            if (Tongue.English)
+                return c.Week == 7 ? System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetDayName((DayOfWeek)k) : k == 0 ? "the day of rest" : $"day {k + 1} of the week";
             const string names = "日一二三四五六七八九十";
             return k == 0 ? "礼拜日" : c.Week == 7 ? "礼拜" + names[(int)k] : "一礼拜里的第 " + (k + 1) + " 天";
         }

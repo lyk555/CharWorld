@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -120,15 +121,15 @@ namespace GenerationGame.WorldLife
             if (ill != null && !ill.Shown && ill.Shows <= t)
                 Shows(r, ill, t);
             s.Health = Math.Min(cap, s.Health + (ill != null && ill.Shown ? .008 : .04) * Math.Max(0, 1 - starved / 8) * Math.Max(0, 1 - chilled / 8));
-            Takes(starved / 24 * .08, "饿坏了身子");
-            Takes(chilled / 24 * .08, "冻坏了身子");
-            Takes(s.Spent / 24 * .04, "累坏了身子");
+            Takes(starved / 24 * .08, Tongue.S("饿坏了身子"));
+            Takes(chilled / 24 * .08, Tongue.S("冻坏了身子"));
+            Takes(s.Spent / 24 * .04, Tongue.S("累坏了身子"));
             if (ill != null && ill.Shown && Illness(ill.Id) is LifeIllness of)
             {
                 Medicine(r, ill, of, t);
                 bool nursed = CarerFor(r) != null;
                 double small = s.Stage == LifeAges.InArms ? 1.3 : s.Stage == LifeAges.AChild ? 1.1 : 1;
-                Takes(of.Harm * _town.Rules[LifeRules.IllnessHarm] * ill.Hard * (1.25 - .5 * Math.Max(0, s.Health)) * small * (nursed ? .7 : 1) * (1 - .55 * ill.Healed), "得了" + of.Name + "，没熬过去");
+                Takes(of.Harm * _town.Rules[LifeRules.IllnessHarm] * ill.Hard * (1.25 - .5 * Math.Max(0, s.Health)) * small * (nursed ? .7 : 1) * (1 - .55 * ill.Healed), Tongue.F($"得了{of.Name}，没熬过去"));
                 if (nursed && !of.Lays)
                     s.Health += .004;
             }
@@ -147,10 +148,10 @@ namespace GenerationGame.WorldLife
             bool ends = s.Health > 0 && OldEnds(r, t);
             if (cap <= 0 || s.Health <= 0 || ends)
             {
-                if (!ends && ill != null && ill.Shown && took.StartsWith("得了", StringComparison.Ordinal))
+                if (!ends && ill != null && ill.Shown && Illness(ill.Id) is LifeIllness had && took == Tongue.F($"得了{had.Name}，没熬过去"))
                     _illDied[ill.Id] = (_illDied.TryGetValue(ill.Id, out int n) ? n : 0) + 1;
                 int age = (int)Math.Floor(AgeOf(r, t));
-                Die(r, cap <= 0 || ends || took.Length == 0 ? "老了，" + age + " 岁，夜里睡着走的" : took, t);
+                Die(r, cap <= 0 || ends || took.Length == 0 ? Tongue.F($"老了，{age} 岁，夜里睡着走的") : took, t);
                 return;
             }
             if (ill == null)
@@ -233,14 +234,14 @@ namespace GenerationGame.WorldLife
                 return;
             if (grave)
             {
-                Spread("sick", id, Name(id) + "得了" + of.Name + (of.Lays ? "，躺下了。" : "，身子一天不如一天。"), s.Person.Home, t, .6);
+                Spread("sick", id, Tongue.F($"{Name(id)}得了{of.Name}{(of.Lays ? Tongue.S("，躺下了。") : Tongue.S("，身子一天不如一天。"))}"), s.Person.Home, t, .6);
                 foreach (var x in Household(r).Where(x => x != r).ToList())
-                    React(x.State.Person.Id, Name(id) + "得了" + of.Name + "。", id, s.Person.Home, t);
+                    React(x.State.Person.Id, Tongue.F($"{Name(id)}得了{of.Name}。"), id, s.Person.Home, t);
             }
             if (of.Spread > .01 && grave)
             {
                 if (!_rounds.TryGetValue(ill.Id, out double last) || t - last > 20 * Day)
-                    Chronicled("ill", id, "", "镇上闹起了" + of.Name + "，" + Name(id) + "头一个病倒。", t);
+                    Chronicled("ill", id, "", Tongue.F($"镇上闹起了{of.Name}，{Name(id)}头一个病倒。"), t);
                 _rounds[ill.Id] = t;
             }
         }
@@ -253,7 +254,7 @@ namespace GenerationGame.WorldLife
             if (of != null && of.Safe != 0)
                 r.State.Safe[ill.Id] = of.Safe < 0 ? double.MaxValue : t + of.Safe * Day;
             if (ill.By.Length > 0)
-                Nudge(r, ill.By, .1, "看好过我的病");
+                Nudge(r, ill.By, .1, Tongue.S("看好过我的病"));
         }
 
         // Two have been together so long: what the one carries the other may take, the closer the quarters the sooner.
@@ -366,7 +367,7 @@ namespace GenerationGame.WorldLife
                 if (Illness(ill.Id)?.Lays == true)
                     _sickUntil[x.State.Person.Id] = ill.Until;
                 Learn(r, HealCraft, 4, t);
-                LifeNote(t, Name(r.State.Person.Id) + "去给" + Name(x.State.Person.Id) + "看病（" + (Illness(ill.Id)?.Name ?? ill.Id) + "），收了 " + by.Price.ToString("0.#") + " 文");
+                LifeNote(t, Tongue.F($"{Name(r.State.Person.Id)}去给{Name(x.State.Person.Id)}看病（{(Illness(ill.Id)?.Name ?? ill.Id)}），收了 {by.Price.ToString("0.#")} 文"));
             }
         }
 
@@ -429,7 +430,7 @@ namespace GenerationGame.WorldLife
             double day = Math.Floor(t / Day) * Day + (HourOf(t) < 5 ? 0 : Day);
             var funeral = new LifeFuneral { Who = s.Person.Id, Place = place.Id, From = day + 10 * Hour, Until = day + 11.25 * Hour, Goes = goes.Select(x => x.State.Person.Id).ToList() };
             _funerals.Add(funeral);
-            LifeNote(funeral.From, goes.Count + " 个人在" + PlaceName(place.Id) + "送" + Name(s.Person.Id) + "走");
+            LifeNote(funeral.From, Tongue.F($"{goes.Count} 个人在{PlaceName(place.Id)}送{Name(s.Person.Id)}走"));
         }
 
         // Going to bury someone they were close to (or on the way to it soon: nothing else is begun that would run over it).
@@ -477,7 +478,7 @@ namespace GenerationGame.WorldLife
                 else
                 {
                     debt.Creditor = heirs[0].State.Person.Id;
-                    debt.Why = debt.Why.Length > 0 ? debt.Why + "（原是欠" + Name(id) + "的）" : "原是欠" + Name(id) + "的";
+                    debt.Why = debt.Why.Length > 0 ? Tongue.F($"{debt.Why}（原是欠{Name(id)}的）") : Tongue.F($"原是欠{Name(id)}的");
                 }
             }
             ShopsPass(r, spouse, grown, t);
@@ -519,9 +520,9 @@ namespace GenerationGame.WorldLife
                     if (with == null)
                         continue;
                     small.State.Person.Home = with.State.Person.Home;
-                    Nudge(small, with.State.Person.Id, .3, "收养了我");
-                    Nudge(with, small.State.Person.Id, .3, "我收养的孩子");
-                    Chronicled("moved", small.State.Person.Id, with.State.Person.Id, Name(small.State.Person.Id) + "没了爹娘，" + Name(with.State.Person.Id) + "把孩子接到了自己家。", t);
+                    Nudge(small, with.State.Person.Id, .3, Tongue.S("收养了我"));
+                    Nudge(with, small.State.Person.Id, .3, Tongue.S("我收养的孩子"));
+                    Chronicled("moved", small.State.Person.Id, with.State.Person.Id, Tongue.F($"{Name(small.State.Person.Id)}没了爹娘，{Name(with.State.Person.Id)}把孩子接到了自己家。"), t);
                 }
         }
 

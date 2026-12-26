@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 using Newtonsoft.Json.Linq;
 
@@ -142,7 +143,7 @@ namespace GenerationGame.WorldLife
 
         /// <summary>What an animal is called: its name, else what it is.</summary>
         public string CreatureName(LifeCreature c) => c.Animal.Name.Length > 0 ? c.Animal.Name
-            : c.Animal.Owner.Length > 0 && StateOf(c.Animal.Owner) != null ? Name(c.Animal.Owner) + "的" + Of(c).Name : (Of(c).Tame ? "" : "一只") + Of(c).Name;
+            : c.Animal.Owner.Length > 0 && StateOf(c.Animal.Owner) != null ? Tongue.F($"{Name(c.Animal.Owner)}的{Of(c).Name}") : Of(c).Tame ? Of(c).Name : Tongue.F($"一只{Of(c).Name}");
 
         // The species change (the god's word, the town's code): looked up afresh; a code stopped is given its chance again when it is another.
         void SpeciesChanged()
@@ -442,7 +443,7 @@ namespace GenerationGame.WorldLife
             if (newDay)
                 CreatureDay(c, kind, day, t);
             if (!c.Gone && c.Flesh <= 0)
-                CreatureDies(c, "饿死了", "", t);
+                CreatureDies(c, Tongue.S("饿死了"), "", t);
         }
 
         bool AtHome(LifeCreature c, double t) => c.Animal.Home.Length > 0 && !c.Lost && _town.Place(c.Animal.Home) is LifePlace home && Off(c.Body.Where(t), home.At) < 25;
@@ -466,7 +467,7 @@ namespace GenerationGame.WorldLife
                 c.Beaten.Remove(gone);
             // Not fed by whoever keeps it: off to find something for itself (what is shut in cannot).
             if (!c.Lost && !c.Shut && kind.Tame && a.Owner.Length > 0 && c.Body.Hunger > 1.8 && !kind.Eats.Contains("grass"))
-                Strays(c, "饿得跑出去找吃的，没回来", t);
+                Strays(c, Tongue.S("饿得跑出去找吃的，没回来"), t);
             if (a.Owner.Length == 0 && (a.Herd.Length == 0 || a.Herd == MetHerd) || kind.Young <= 0 || c.Lost)
                 return;
             // (Those of its kind that live with it.)
@@ -495,8 +496,8 @@ namespace GenerationGame.WorldLife
                     born.Born = t;
                     born.Womb = -1;
                 }
-                string mine = a.Owner.Length > 0 ? Name(a.Owner) + "的" + kind.Name : "一只" + kind.Name;
-                Beast(c, "born", $"{mine}{(kind.Plan == "bird" ? "孵出" : "下了")} {litter} 只小的", t);
+                string mine = a.Owner.Length > 0 ? Tongue.F($"{Name(a.Owner)}的{kind.Name}") : Tongue.F($"一只{kind.Name}");
+                Beast(c, "born", Tongue.F($"{mine}{(kind.Plan == "bird" ? Tongue.S("孵出") : Tongue.S("下了"))} {litter} 只小的"), t);
                 Comes("born", () => new JObject { ["animal"] = c.Id, ["species"] = a.Species, ["how_many"] = litter, ["owner"] = a.Owner });
             }
             // More than they set out with: its keeper kills the one that has been there longest, when it gives meat; else it is given away.
@@ -509,13 +510,13 @@ namespace GenerationGame.WorldLife
             c.Lost = true;
             c.LostSince = t;
             c.Body.Place = "";
-            Beast(c, "stray", CreatureName(c) + why, t);
+            Beast(c, "stray", Tongue.F($"{CreatureName(c)}{why}"), t);
             Comes("stray", () => new JObject { ["animal"] = c.Id, ["species"] = c.Animal.Species, ["owner"] = c.Animal.Owner });
             if (c.Animal.Owner.Length > 0 && _byId.TryGetValue(c.Animal.Owner, out var owner) && !owner.Gone)
             {
                 owner.State.Mood = Math.Max(-1, owner.State.Mood - .25);
-                Spread("beast", c.Animal.Owner, CreatureName(c) + "不见了，有谁看见没有。", "", t, .5);
-                React(c.Animal.Owner, CreatureName(c) + "不见了。", "", owner.State.Place, t);
+                Spread("beast", c.Animal.Owner, Tongue.F($"{CreatureName(c)}不见了，有谁看见没有。"), "", t, .5);
+                React(c.Animal.Owner, Tongue.F($"{CreatureName(c)}不见了。"), "", owner.State.Place, t);
             }
         }
 
@@ -540,11 +541,11 @@ namespace GenerationGame.WorldLife
             // One with a name is missed; one of a flock is a loss.
             double dear = c.Animal.Name.Length > 0 ? .4 : .1;
             owner.State.Mood = Math.Max(-1, owner.State.Mood - dear);
-            var news = NewNews("beast", whose, "", c.Body.Place, t, 0, c.Animal.Name.Length > 0 ? .6 : .3, false, name + why + "。");
+            var news = NewNews("beast", whose, "", c.Body.Place, t, 0, c.Animal.Name.Length > 0 ? .6 : .3, false, Tongue.F($"{name}{why}。"));
             Hear(owner, news, "", false, t, "");
             Remember(owner, "beast.died", by, c.Body.Place, -dear, t);
             if (c.Animal.Name.Length > 0)
-                React(whose, name + why + "。", by, owner.State.Place, t);
+                React(whose, Tongue.F($"{name}{why}。"), by, owner.State.Place, t);
         }
 
         /// <summary>Its keeper kills it for its meat (who does it: "" its owner): the meat to them, when the town deals in it. Why not, or "".</summary>
@@ -562,7 +563,7 @@ namespace GenerationGame.WorldLife
                 }
             QueueCreature(c, double.PositiveInfinity);
             c.Gone = true;
-            Beast(c, "slaughtered", $"{(owner != null ? Name(owner.State.Person.Id) : "有人")}宰了一只{kind.Name}" + (got.Count > 0 ? "，得了" + string.Join("、", got) : ""), t);
+            Beast(c, "slaughtered", Tongue.F($"{(owner != null ? Name(owner.State.Person.Id) : Tongue.S("有人"))}宰了一只{kind.Name}{(got.Count > 0 ? Tongue.F($"，得了{string.Join(Tongue.S("、"), got)}") : "")}"), t);
             return "";
         }
 
@@ -964,7 +965,7 @@ namespace GenerationGame.WorldLife
                         friend.State.Mood = Math.Min(1, friend.State.Mood + .05);
                         friend.State.Lonely = Math.Max(0, friend.State.Lonely - .06);
                         if (friend != _player && Draw(c, 30) < .2)
-                            Beast(c, "nuzzle", $"{CreatureName(c)}凑到{Name(c.Target)}跟前蹭了蹭", t);
+                            Beast(c, "nuzzle", Tongue.F($"{CreatureName(c)}凑到{Name(c.Target)}跟前蹭了蹭"), t);
                     }
                     break;
                 case "attack":
@@ -1023,9 +1024,9 @@ namespace GenerationGame.WorldLife
             foreach (var x in _creatures)
                 if (!x.Gone && x != c && x.Afraid.Length == 0 && Of(x).Fears.Contains(c.Animal.Species) && Off(x.Body.Where(t), at) < kind.Loud * .5 && !(x.Animal.Home.Length > 0 && x.Animal.Home == c.Animal.Home))
                     Frighten(x, c.Id, .4, t);
-            string of = about.Length == 0 ? "" : about == "fire" ? "（有火）" : FolkOf(about) != null ? about == PlayerId ? "（冲着生人）" : $"（冲着{Name(about)}）" : Creature(about) is LifeCreature x2 ? $"（冲着{CreatureName(x2)}）" : "";
+            string of = about.Length == 0 ? "" : about == "fire" ? Tongue.S("（有火）") : FolkOf(about) != null ? about == PlayerId ? Tongue.S("（冲着生人）") : Tongue.F($"（冲着{Name(about)}）") : Creature(about) is LifeCreature x2 ? Tongue.F($"（冲着{CreatureName(x2)}）") : "";
             if (!again)
-                Beast(c, "call", $"{CreatureName(c)}叫起来{of}" + (woken.Count > 0 ? "，吵醒了" + string.Join("、", woken.Take(3).Select(Name)) + (woken.Count > 3 ? $"等 {woken.Count} 个人" : "") : ""), t);
+                Beast(c, "call", Tongue.F($"{CreatureName(c)}叫起来{of}{(woken.Count > 0 ? Tongue.F($"，吵醒了{string.Join(Tongue.S("、"), woken.Take(3).Select(Name))}{(woken.Count > 3 ? Tongue.F($"等 {woken.Count} 个人") : "")}") : "")}"), t);
         }
 
         // A thing of goods where it is: eaten there, or in its mouth.
@@ -1070,19 +1071,19 @@ namespace GenerationGame.WorldLife
             {
                 double before = n;
                 Eats(c, kind, ref before);
-                Beast(c, "ate", $"{CreatureName(c)}在{PlaceName(place)}吃掉了{Name(owner)}的{g.Name}{(n > 1.5 ? $"（{n:0}）" : "")}", t);
+                Beast(c, "ate", Tongue.F($"{CreatureName(c)}在{PlaceName(place)}吃掉了{Name(owner)}的{g.Name}{(n > 1.5 ? Tongue.F($"（{n:0}）") : "")}"), t);
             }
             else
             {
                 c.Mouth = goods;
                 c.MouthOf = owner;
-                Beast(c, "took", $"{CreatureName(c)}从{PlaceName(place)}叼走了{Name(owner)}的{g.Name}", t);
+                Beast(c, "took", Tongue.F($"{CreatureName(c)}从{PlaceName(place)}叼走了{Name(owner)}的{g.Name}"), t);
             }
             // Its owner misses it when they next look: who took it they do not know, unless someone saw.
             if (_byId.TryGetValue(owner, out var loser) && !loser.Gone && (!eat || n >= 2))
             {
                 bool saw = _present.TryGetValue(place, out var by) && by.Any(Awake);
-                var news = NewNews("beast", owner, "", place, t, 0, .45, false, saw ? $"{CreatureName(c)}{(eat ? "偷吃了" : "叼走了")}{Name(owner)}的{g.Name}。" : $"{Name(owner)}放在{PlaceName(place)}的{g.Name}少了，不知道是谁拿的。");
+                var news = NewNews("beast", owner, "", place, t, 0, .45, false, saw ? Tongue.F($"{CreatureName(c)}{(eat ? Tongue.S("偷吃了") : Tongue.S("叼走了"))}{Name(owner)}的{g.Name}。") : Tongue.F($"{Name(owner)}放在{PlaceName(place)}的{g.Name}少了，不知道是谁拿的。"));
                 Hear(loser, news, "", saw, t, "");
                 loser.State.Mood = Math.Max(-1, loser.State.Mood - .06);
             }
@@ -1102,7 +1103,7 @@ namespace GenerationGame.WorldLife
             {
                 Add(to.State.Stock, c.Mouth, 1);
                 to.State.Mood = Math.Min(1, to.State.Mood + .05);
-                Beast(c, "brought", $"{CreatureName(c)}把{name}叼到{(to == _player ? PlayerName : Name(c.Target))}跟前放下", t);
+                Beast(c, "brought", Tongue.F($"{CreatureName(c)}把{name}叼到{(to == _player ? PlayerName : Name(c.Target))}跟前放下"), t);
             }
             else
                 Add(c.Hoard, c.Mouth, 1);
@@ -1120,7 +1121,7 @@ namespace GenerationGame.WorldLife
                     if (x.Lost && home != null)
                     {
                         x.Lost = false;
-                        Beast(x, "found", $"{CreatureName(c)}把走丢的{Of(x).Name}赶了回来", t);
+                        Beast(x, "found", Tongue.F($"{CreatureName(c)}把走丢的{Of(x).Name}赶了回来"), t);
                     }
                     Set(x, Of(x), new Want { Doing = "herd", Place = to?.Id ?? x.Animal.Home, To = Around(x, (to ?? home)?.At ?? c.Body.To, 5), Minutes = 20 }, t);
                 }
@@ -1181,7 +1182,7 @@ namespace GenerationGame.WorldLife
                         c.Hurt += Math.Max(0, hot - 40) / 220 * (FireTurn / Minute);
                         if (c.Hurt >= 1)
                         {
-                            CreatureDies(c, "没跑出来，烧死了", "", t);
+                            CreatureDies(c, Tongue.S("没跑出来，烧死了"), "", t);
                             break;
                         }
                         // It gets out if it can: a door left to it, or a rope it breaks.
@@ -1273,7 +1274,7 @@ namespace GenerationGame.WorldLife
                         c.Lost = false;
                         c.Fright = 0;
                         c.Afraid = "";
-                        Beast(c, "found", $"{Name(p.Id)}找回了{CreatureName(c)}", t);
+                        Beast(c, "found", Tongue.F($"{Name(p.Id)}找回了{CreatureName(c)}"), t);
                         r.State.Mood = Math.Min(1, r.State.Mood + .25);
                         Set(c, Of(c), new Want { Doing = "about", Place = c.Animal.Home, To = _town.Place(c.Animal.Home)?.At ?? r.State.To, Minutes = 10 }, t);
                     }
@@ -1319,20 +1320,20 @@ namespace GenerationGame.WorldLife
             }
             var words = new List<string>();
             if (named.Count + fed.Count > 0)
-                words.Add("喂了" + string.Join("、", named.Concat(fed.Select(f => f.Value > 1 ? $"{f.Value} 只{f.Key}" : f.Key))));
+                words.Add(Tongue.F($"喂了{string.Join(Tongue.S("、"), named.Concat(fed.Select(f => f.Value > 1 ? Tongue.F($"{f.Value} 只{f.Key}") : f.Key)))}"));
             foreach (var g in got)
             {
                 if (Goods(g.Key) != null)
                     Gather(r, g.Key, g.Value);
-                words.Add($"收了 {g.Value:0} {YieldWord(g.Key)}");
+                words.Add(Tongue.F($"收了 {g.Value:0} {YieldWord(g.Key)}"));
             }
             if (short_.Count > 0)
-                words.Add("没有够喂" + string.Join("、", short_) + "的");
+                words.Add(Tongue.F($"没有够喂{string.Join(Tongue.S("、"), short_)}的"));
             if (words.Count > 0)
-                Beast(_creatures.First(c => !c.Gone && c.Animal.Home == place.Id && Keeps(p, c)), "tended", Name(p.Id) + string.Join("，", words), t);
+                Beast(_creatures.First(c => !c.Gone && c.Animal.Home == place.Id && Keeps(p, c)), "tended", Tongue.F($"{Name(p.Id)}{string.Join(Tongue.S("，"), words)}"), t);
         }
 
-        string YieldWord(string goods) => goods == "egg" ? "个蛋" : goods == "milk" ? "份奶" : goods == "wool" ? "把羊毛" : "份" + (Goods(goods)?.Name ?? goods);
+        string YieldWord(string goods) => goods == "egg" ? Tongue.S("个蛋") : goods == "milk" ? Tongue.S("份奶") : goods == "wool" ? Tongue.S("把羊毛") : Tongue.F($"份{(Goods(goods)?.Name ?? goods)}");
 
         // Food for an animal out of what its household has: the first of what it eats that the town deals in and they have; grass, hay and
         // leavings where those are no goods of the town cost nothing.
@@ -1388,12 +1389,12 @@ namespace GenerationGame.WorldLife
             {
                 var c = g.First();
                 var kind = Of(c);
-                string what = c.Animal.Name.Length > 0 ? c.Animal.Name + "（" + kind.Name + "）" : g.Count() > 1 ? g.Count() + " 只" + kind.Name : kind.Name;
+                string what = c.Animal.Name.Length > 0 ? Tongue.F($"{c.Animal.Name}（{kind.Name}）") : g.Count() > 1 ? Tongue.F($"{g.Count()} 只{kind.Name}") : kind.Name;
                 double flesh = g.Average(x => x.Flesh);
                 int lost = g.Count(x => x.Lost);
-                words.Add(what + (lost > 0 ? lost == g.Count() ? "，走丢了" : $"，走丢了 {lost} 只" : "") + (flesh < .4 ? "，饿得皮包骨" : flesh < .75 ? "，瘦了" : "，好好的"));
+                words.Add(what + (lost > 0 ? lost == g.Count() ? Tongue.S("，走丢了") : Tongue.F($"，走丢了 {lost} 只") : "") + (flesh < .4 ? Tongue.S("，饿得皮包骨") : flesh < .75 ? Tongue.S("，瘦了") : Tongue.S("，好好的")));
             }
-            return string.Join("；", words);
+            return string.Join(Tongue.S("；"), words);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -82,11 +83,11 @@ namespace GenerationGame.WorldLife
         {
             switch (size)
             {
-                case "handful": return "把";
-                case "hand": return "份";
-                case "armful": return "抱";
-                case "load": return "扛";
-                case "cask": return "桶";
+                case "handful": return Tongue.S("把");
+                case "hand": return Tongue.S("份");
+                case "armful": return Tongue.S("抱");
+                case "load": return Tongue.S("扛");
+                case "cask": return Tongue.S("桶");
                 default: return "";
             }
         }
@@ -648,8 +649,8 @@ namespace GenerationGame.WorldLife
             var parts = new List<string>();
             foreach (var trade in _town.Trades)
                 if (_byId.TryGetValue(trade.Who, out var r))
-                    parts.Add(Name(trade.Who) + "：" + string.Join("、", trade.Sells.Select(g => (Goods(g)?.Name ?? g) + " " + Have(r.State.Stock, g).ToString("0") + "（" + PriceOf(trade.Who, g).ToString("0.0") + " 文）")));
-            return string.Join("；", parts);
+                    parts.Add(Tongue.F($"{Name(trade.Who)}：{string.Join(Tongue.S("、"), trade.Sells.Select(g => Tongue.F($"{(Goods(g)?.Name ?? g)} {Have(r.State.Stock, g).ToString("0")}（{PriceOf(trade.Who, g).ToString("0.0")} 文）")))}"));
+            return string.Join(Tongue.S("；"), parts);
         }
 
         double MoneyNow => _people.Where(x => !x.Gone).Sum(x => x.State.Money);
@@ -743,14 +744,11 @@ namespace GenerationGame.WorldLife
             var text = new System.Text.StringBuilder();
             string sellers = _days.TryGetValue(day, out var ended) ? ended.Sellers : Sellers();
             var (money, meals) = Ended(day);
-            text.Append("  买卖（这天结束时）：").Append(sellers).Append('\n');
+            text.Append(Tongue.F($"  买卖（这天结束时）：{sellers}\n"));
             int trades = Talks.Count(x => x.Kind == "trade" && DayOf(x.Time) == day);
             int ship = Talks.Count(x => x.Kind == "trade" && DayOf(x.Time) == day && (x.A == "ship" || x.B == "ship"));
             int soldOut = Talks.Count(x => x.Kind == "buy" && x.Outcome == "soldout" && DayOf(x.Time) == day);
-            text.Append("  这天成交 ").Append(trades).Append(" 笔（跟船的 ").Append(ship).Append(" 笔）")
-                .Append(_town.Ship != null ? ShipDay(day) ? _town.Ship.Vehicle == "ship" ? "，船来了" : "，" + VehicleKind(_town.Ship.Vehicle).Name + "来了" : day % Math.Max(1, _town.Ship.Every) == _town.Ship.Every - 1 ? "，该来船，起了风浪没来" : "" : "")
-                .Append("，卖完了没吃上的 ").Append(soldOut).Append(" 回；镇上的钱共 ").Append(money.ToString("0"))
-                .Append(" 文，各家存的吃的共 ").Append(meals.ToString("0")).Append(" 顿\n");
+            text.Append(Tongue.F($"  这天成交 {trades} 笔（跟船的 {ship} 笔）{(_town.Ship != null ? ShipDay(day) ? _town.Ship.Vehicle == "ship" ? Tongue.S("，船来了") : Tongue.F($"，{VehicleKind(_town.Ship.Vehicle).Name}来了") : day % Math.Max(1, _town.Ship.Every) == _town.Ship.Every - 1 ? Tongue.S("，该来船，起了风浪没来") : "" : "")}，卖完了没吃上的 {soldOut} 回；镇上的钱共 {money.ToString("0")} 文，各家存的吃的共 {meals.ToString("0")} 顿\n"));
             text.Append(GoodsLines(day));
             return text.ToString();
         }

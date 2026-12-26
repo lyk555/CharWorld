@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -185,9 +186,9 @@ namespace GenerationGame.WorldLife
         /// <summary>What lies where at a place, in words: "柜台：面包 50（老周的）；货架：面粉 120（老周的）" ("" nothing).</summary>
         public string LaidWords(string placeId)
         {
-            string PieceName(LifeFurniture p) => p == null ? "地上" : KindWords(p.Kind);
-            return string.Join("；", Laid(placeId).GroupBy(x => PieceName(x.Piece)).Select(g =>
-                g.Key + "：" + string.Join("、", g.Select(x => $"{Goods(x.Goods)?.Name ?? x.Goods} {x.Count:0}（{(x.Owner == placeId ? "家里" : Name(x.Owner) + "的")}）"))));
+            string PieceName(LifeFurniture p) => p == null ? Tongue.S("地上") : KindWords(p.Kind);
+            return string.Join(Tongue.S("；"), Laid(placeId).GroupBy(x => PieceName(x.Piece)).Select(g =>
+                Tongue.F($"{g.Key}：{string.Join(Tongue.S("、"), g.Select(x => Tongue.F($"{Goods(x.Goods)?.Name ?? x.Goods} {x.Count:0}（{(x.Owner == placeId ? Tongue.S("家里") : Tongue.F($"{Name(x.Owner)}的"))}）")))}")));
         }
 
         /// <summary>A kind of furniture in words.</summary>
@@ -195,21 +196,21 @@ namespace GenerationGame.WorldLife
         {
             switch (kind)
             {
-                case "counter": return "柜台";
-                case "stall": return "摊子";
-                case "shelf": return "货架";
-                case "table": return "桌子";
-                case "seat": return "凳子";
-                case "bed": return "床";
-                case "chest": return "箱子";
-                case "barrel": return "桶";
-                case "crate": return "木箱";
-                case "larder": return "米缸";
-                case "hearth": return "炉边";
-                case "lamp": return "灯";
-                case "pile": return "空地";
-                case "well": return "井";
-                case "mooring": return "系船桩";
+                case "counter": return Tongue.S("柜台");
+                case "stall": return Tongue.S("摊子");
+                case "shelf": return Tongue.S("货架");
+                case "table": return Tongue.S("桌子");
+                case "seat": return Tongue.S("凳子");
+                case "bed": return Tongue.S("床");
+                case "chest": return Tongue.S("箱子");
+                case "barrel": return Tongue.S("桶");
+                case "crate": return Tongue.S("木箱");
+                case "larder": return Tongue.S("米缸");
+                case "hearth": return Tongue.S("炉边");
+                case "lamp": return Tongue.S("灯");
+                case "pile": return Tongue.S("空地");
+                case "well": return Tongue.S("井");
+                case "mooring": return Tongue.S("系船桩");
                 default: return kind;
             }
         }

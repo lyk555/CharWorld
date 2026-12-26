@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -92,8 +93,8 @@ namespace GenerationGame.WorldLife
                     });
             if (Asked(lifeFolder, Player) is string walker)
                 jobs.Add(File.Exists(Path.Combine(lifeFolder, Player, CodeFile))
-                    ? new LifeMakeJob { Id = Player, Name = "主角", Folder = Player, About = town.About, Change = walker }
-                    : new LifeMakeJob { Id = Player, Name = "主角", Folder = Player, About = town.About, Who = walker });
+                    ? new LifeMakeJob { Id = Player, Name = Tongue.S("主角"), Folder = Player, About = town.About, Change = walker }
+                    : new LifeMakeJob { Id = Player, Name = Tongue.S("主角"), Folder = Player, About = town.About, Who = walker });
             return jobs;
         }
 

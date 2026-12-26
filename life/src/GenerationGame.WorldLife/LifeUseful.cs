@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -79,7 +80,7 @@ namespace GenerationGame.WorldLife
         {
             if (!(Find(id) is Resident r))
                 return "";
-            return string.Join("、", r.State.Own.Keys.Select(g => Goods(g)?.Name ?? g).Concat(_madeThings.Where(x => x.Owner == id).Select(x => (Goods(x.Of)?.Name ?? x.Of) + (ThingState(x.Id) == "good" ? "" : "（坏了）"))));
+            return string.Join(Tongue.S("、"), r.State.Own.Keys.Select(g => Goods(g)?.Name ?? g).Concat(_madeThings.Where(x => x.Owner == id).Select(x => (Goods(x.Of)?.Name ?? x.Of) + (ThingState(x.Id) == "good" ? "" : Tongue.S("（坏了）")))));
         }
 
         /// <summary>
@@ -103,7 +104,7 @@ namespace GenerationGame.WorldLife
                 }
                 var thing = new LifeNamedThing
                 {
-                    Id = id, Kind = cart ? g.Id : "tool", Name = Name(p.Id) + "的" + g.Name, Owner = p.Id, At = p.Work.Length > 0 ? p.Work : p.Home, Vehicle = cart, OfTheWorld = true, Of = g.Id,
+                    Id = id, Kind = cart ? g.Id : "tool", Name = Tongue.F($"{Name(p.Id)}的{g.Name}"), Owner = p.Id, At = p.Work.Length > 0 ? p.Work : p.Home, Vehicle = cart, OfTheWorld = true, Of = g.Id,
                 };
                 _madeThings.Add(thing);
                 LayMade();
@@ -173,7 +174,7 @@ namespace GenerationGame.WorldLife
             // A tool worked with breaks one day or another; a cart, less often.
             foreach (var thing in _madeThings.ToList())
                 if (ThingState(thing.Id) == "good" && Goods(thing.Of) is LifeGoods of && Hash(StringHash(thing.Id), day, 0, 141) < 1 / Math.Max(5, of.Does.Lasts > 0 ? of.Does.Lasts : thing.Vehicle ? 240 : 120))
-                    Break(thing.Id, "用久了", t);
+                    Break(thing.Id, Tongue.S("用久了"), t);
             // A shop that sells a bit of everything takes in what is made here, once it has heard of it.
             foreach (var g in _madeGoods)
                 foreach (var trade in _town.Trades.ToList())
@@ -324,7 +325,7 @@ namespace GenerationGame.WorldLife
                 TakeInUse(r, g, t);
             }
             if (g.OfTheWorld)
-                CraftNote(t, Name(r.State.Person.Id) + "从" + Name(seller.State.Person.Id) + "那儿买了" + g.Name + "，" + price.ToString("0.#") + " 文");
+                CraftNote(t, Tongue.F($"{Name(r.State.Person.Id)}从{Name(seller.State.Person.Id)}那儿买了{g.Name}，{price.ToString("0.#")} 文"));
         }
 
         // The ship takes what is made here over what its maker likes to hold, at half its price (Market).
@@ -356,7 +357,7 @@ namespace GenerationGame.WorldLife
                 return;
             Add(from.State.Stock, best.Id, -1);
             _sickUntil[id] = r.State.Treated = t + (until - t) * (1 - best.Does.Heals);
-            CraftNote(t, Name(id) + "病着，用了" + best.Name + "，好得快些");
+            CraftNote(t, Tongue.F($"{Name(id)}病着，用了{best.Name}，好得快些"));
         }
 
         // ── fuel ──
@@ -412,7 +413,7 @@ namespace GenerationGame.WorldLife
         /// What can be had here, for whoever builds a house (Docs/CraftAndInvention_Plan_20261222.md 8.3): the building materials made in
         /// the town, what each is like and how it looks; "" when it has none of its own.
         /// </summary>
-        public string BuildingWords() => string.Join("；", Useful().Where(g => g.Does.Builds.Length > 0 && Knowers(_town.Makes.FirstOrDefault(m => m.Makes == g.Id)?.Id ?? "").Count > 0)
-            .Select(g => g.Name + "（像 " + g.Does.Builds + (g.Looks.Length > 0 ? "，" + g.Looks : "") + "）"));
+        public string BuildingWords() => string.Join(Tongue.S("；"), Useful().Where(g => g.Does.Builds.Length > 0 && Knowers(_town.Makes.FirstOrDefault(m => m.Makes == g.Id)?.Id ?? "").Count > 0)
+            .Select(g => Tongue.F($"{g.Name}（像 {g.Does.Builds}{(g.Looks.Length > 0 ? Tongue.F($"，{g.Looks}") : "")}）")));
     }
 }

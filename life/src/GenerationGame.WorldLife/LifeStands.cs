@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -48,11 +49,11 @@ namespace GenerationGame.WorldLife
                 left.RemoveAll(here.Contains);
                 var near = _town.Places.Where(p => !p.Gone && p.Kind != "home" && p.Kind != "site" && !names.Contains(p.Building) && Math.Sqrt(Far2(p.At, first.At)) <= 2 * StandsSeen)
                     .OrderBy(p => Far2(p.At, first.At)).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
-                string what = string.Join("、", here.Select(c => Plain(c.Name)).Distinct().Take(3)) + (here.Select(c => Plain(c.Name)).Distinct().Count() > 3 ? $"这些，一共 {here.Count} 处" : "");
-                string by = near != null && PlaceName(near.Id).Length > 0 ? PlaceName(near.Id) + "那边" : "";
-                string text = first.How == LifeStood.Gone ? by + "的" + what + "没了。" : first.How == LifeStood.Moved ? what + "挪了地方" + (by.Length > 0 ? "，如今在" + by : "") + "。" : by + "新起了" + what + "。";
+                string what = string.Join(Tongue.S("、"), here.Select(c => Plain(c.Name)).Distinct().Take(3)) + (here.Select(c => Plain(c.Name)).Distinct().Count() > 3 ? Tongue.F($"这些，一共 {here.Count} 处") : "");
+                string by = near != null && PlaceName(near.Id).Length > 0 ? Tongue.F($"{PlaceName(near.Id)}那边") : "";
+                string text = first.How == LifeStood.Gone ? Tongue.F($"{by}的{what}没了。") : first.How == LifeStood.Moved ? Tongue.F($"{what}挪了地方{(by.Length > 0 ? Tongue.F($"，如今在{by}") : "")}。") : Tongue.F($"{by}新起了{what}。");
                 if (first.How == LifeStood.Gone && by.Length == 0)
-                    text = what + "没了。";
+                    text = Tongue.F($"{what}没了。");
                 var news = NewNews("happen", "", "", near?.Id ?? "", t, 0, .8, false, text);
 
                 // Who sees it: awake and out of doors, as far as it is seen.
@@ -73,10 +74,10 @@ namespace GenerationGame.WorldLife
                     bool mine = home != null && here.Any(c => c.Name == home.Building), job = work != null && here.Any(c => c.Name == work.Building);
                     if (first.How != LifeStood.New && (mine || job))
                     {
-                        string lost = mine ? "你的家" : "你干活的" + PlaceName(work.Id);
+                        string lost = mine ? Tongue.S("你的家") : Tongue.F($"你干活的{PlaceName(work.Id)}");
                         if (first.How == LifeStood.Gone)
                             r.State.Mood = Math.Max(-1, r.State.Mood - .4);
-                        touched.Add((r, mine ? -2 : -1, first.How == LifeStood.Gone ? lost + "没了：好端端的房子，一转眼就不在了。" : lost + "挪了地方，整栋挪的" + (by.Length > 0 ? "，如今在" + by : "") + "。"));
+                        touched.Add((r, mine ? -2 : -1, first.How == LifeStood.Gone ? Tongue.F($"{lost}没了：好端端的房子，一转眼就不在了。") : Tongue.F($"{lost}挪了地方，整栋挪的{(by.Length > 0 ? Tongue.F($"，如今在{by}") : "")}。")));
                         continue;
                     }
                     double Beside(LifePlace of) => of == null || of.Gone || gone.Contains(of.Building) ? double.PositiveInfinity : here.Min(c => Math.Sqrt(Far2(of.At, c.At)) - c.Wide / 2);
@@ -85,8 +86,7 @@ namespace GenerationGame.WorldLife
                     if (work != null && work.Keeper == p.Id)
                         w -= StandsBeside;
                     if (Math.Min(h, w) <= (work != null && work.Keeper == p.Id ? 0 : StandsBeside))
-                        touched.Add((r, Math.Min(h, w), (w <= h ? (work.Keeper == p.Id ? "你的" : "你干活的") + PlaceName(work.Id) : "你家") + "边上"
-                            + (first.How == LifeStood.Gone ? "的" + what + "没了。" : first.How == LifeStood.Moved ? "如今立着" + what + "，是从别处挪来的。" : "一转眼立起了" + what + "，原先没有的。")));
+                        touched.Add((r, Math.Min(h, w), Tongue.F($"{(w <= h ? (work.Keeper == p.Id ? Tongue.F($"你的{PlaceName(work.Id)}") : Tongue.F($"你干活的{PlaceName(work.Id)}")) : Tongue.S("你家"))}边上{(first.How == LifeStood.Gone ? Tongue.F($"的{what}没了。") : first.How == LifeStood.Moved ? Tongue.F($"如今立着{what}，是从别处挪来的。") : Tongue.F($"一转眼立起了{what}，原先没有的。"))}")));
                 }
                 foreach (var x in touched.OrderBy(x => x.Far).ThenBy(x => x.R.Index).Take(StandsAsked))
                 {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -69,7 +70,7 @@ namespace GenerationGame.WorldLife
 
         public static object Thing(LifeTown town, object[] a)
         {
-            string id = Arg(a, 0) as string ?? throw new LuaSandbox.HostError("life.thing needs an id: life.thing{ id = \"boat.hai\", kind = \"boat\", name = \"阿海的船\", owner = \"hai\", at = \"pier3\" }");
+            string id = Arg(a, 0) as string ?? throw new LuaSandbox.HostError(Tongue.S("life.thing needs an id: life.thing{ id = \"boat.hai\", kind = \"boat\", name = \"阿海的船\", owner = \"hai\", at = \"pier3\" }"));
             if (town.Things.Any(x => x.Id == id))
                 throw new LuaSandbox.HostError($"life.thing: \"{id}\" is written twice");
             string kind = Arg(a, 1) as string ?? "";
@@ -139,18 +140,18 @@ namespace GenerationGame.WorldLife
 
         /// <summary>Someone's things that are not good, in words, for the minds ("" none; all of them with `all`): 阿海的船，坏了，还没修.</summary>
         public string ThingsWords(string id, bool all = false) =>
-            string.Join("；", _town.Things.Where(x => x.Used(id) && (all || _things.ContainsKey(x.Id))).Select(x => x.Name + "，" + ThingWords(x)));
+            string.Join(Tongue.S("；"), _town.Things.Where(x => x.Used(id) && (all || _things.ContainsKey(x.Id))).Select(x => Tongue.F($"{x.Name}，{ThingWords(x)}")));
 
         string ThingWords(LifeNamedThing x)
         {
             if (!_things.TryGetValue(x.Id, out var now))
-                return x.Machine != null ? MachineWords(x) : "好好的";
+                return x.Machine != null ? MachineWords(x) : Tongue.S("好好的");
             if (now.State == "mending")
             {
                 int days = DayOf(now.Until) - DayOf(Now);
-                return "坏了" + (now.Why.Length > 0 ? "（" + now.Why + "）" : "") + "，在" + Name(now.Mender) + "那儿修，" + (days <= 0 ? "今天" : days == 1 ? "明天" : days + " 天后") + "修好";
+                return Tongue.F($"坏了{(now.Why.Length > 0 ? Tongue.F($"（{now.Why}）") : "")}，在{Name(now.Mender)}那儿修，{(days <= 0 ? Tongue.S("今天") : days == 1 ? Tongue.S("明天") : Tongue.F($"{days} 天后"))}修好");
             }
-            return "坏了" + (now.Why.Length > 0 ? "（" + now.Why + "）" : "") + "，还没修";
+            return Tongue.F($"坏了{(now.Why.Length > 0 ? Tongue.F($"（{now.Why}）") : "")}，还没修");
         }
 
         /// <summary>A thing breaks now (the god, a deed, the sea): its owner and users stop work at their next turn. Why not, or "".</summary>
@@ -162,12 +163,12 @@ namespace GenerationGame.WorldLife
             if (_things.TryGetValue(id, out var was) && was.State == "broken")
                 return "";
             _things[id] = new LifeThingNow { State = "broken", Since = t, Why = why ?? "" };
-            Note(t, thing.Name + "坏了" + (string.IsNullOrEmpty(why) ? "" : "（" + why + "）"));
+            Note(t, Tongue.F($"{thing.Name}坏了{(string.IsNullOrEmpty(why) ? "" : Tongue.F($"（{why}）"))}"));
             Comes("broke", () => new Newtonsoft.Json.Linq.JObject { ["thing"] = thing.Id, ["who"] = thing.Owner });
             foreach (string who in new[] { thing.Owner }.Concat(thing.Users))
                 if (_byId.TryGetValue(who, out var r) && !r.Gone && r.State.Doing == "work" && !r.State.Walking && r.Next > t + Minute)
                     Queue(r, t + Minute);
-            Spread("thing", thing.Owner, thing.Name + "坏了" + (string.IsNullOrEmpty(why) ? "" : "，" + why) + "。", "", t, .4);
+            Spread("thing", thing.Owner, Tongue.F($"{thing.Name}坏了{(string.IsNullOrEmpty(why) ? "" : Tongue.F($"，{why}"))}。"), "", t, .4);
             return "";
         }
 
@@ -178,7 +179,7 @@ namespace GenerationGame.WorldLife
             if (thing == null)
                 return "no thing \"" + id + "\"";
             if (_things.Remove(id))
-                Note(t, thing.Name + "修好了");
+                Note(t, Tongue.F($"{thing.Name}修好了"));
             return "";
         }
 
@@ -264,9 +265,9 @@ namespace GenerationGame.WorldLife
             {
                 var debt = Debt(owner.State.Person.Id, mender.State.Person.Id);
                 if (debt == null)
-                    _debts.Add(debt = new LifeDebt { Debtor = owner.State.Person.Id, Creditor = mender.State.Person.Id, Since = t, Why = "修" + thing.Name + "的钱" });
+                    _debts.Add(debt = new LifeDebt { Debtor = owner.State.Person.Id, Creditor = mender.State.Person.Id, Since = t, Why = Tongue.F($"修{thing.Name}的钱") });
                 debt.Amount += price - paid;
-                owed = $"，欠 {price - paid:0} 文";
+                owed = Tongue.F($"，欠 {price - paid:0} 文");
             }
             var now = _things[thing.Id];
             now.State = "mending";
@@ -274,11 +275,11 @@ namespace GenerationGame.WorldLife
             now.Until = t + rule.Days * Day;
             Learn(mender, thing.Of.Length > 0 ? _town.Makes.FirstOrDefault(m => m.Makes == thing.Of)?.Id ?? "mend.tool" : "mend." + (thing.Machine != null ? LifeNamedThing.MachineKind : thing.Kind), 8 * rule.Days, t);
             // Its name without its owner's (阿海的船: 船), said by its owner.
-            string mine = Name(owner.State.Person.Id) + "的";
-            string what = thing.Name.StartsWith(mine, StringComparison.Ordinal) && thing.Name.Length > mine.Length ? thing.Name.Substring(mine.Length) : thing.Name;
-            Note(t, owner == mender ? $"{Name(owner.State.Person.Id)}自己修{what}，{rule.Days:0.#} 天"
-                : thing.Machine != null ? $"{Name(owner.State.Person.Id)}请{Name(mender.State.Person.Id)}来修{what}，付了 {paid:0} 文{owed}，{rule.Days:0.#} 天"
-                : $"{Name(owner.State.Person.Id)}把{what}交给{Name(mender.State.Person.Id)}修，付了 {paid:0} 文{owed}，{rule.Days:0.#} 天");
+            string mine = Tongue.F($"{Name(owner.State.Person.Id)}的");
+            string what = thing.Name.StartsWith(mine, StringComparison.Ordinal) && thing.Name.Length > mine.Length ? thing.Name.Substring(mine.Length).TrimStart() : thing.Name;
+            Note(t, owner == mender ? Tongue.F($"{Name(owner.State.Person.Id)}自己修{what}，{rule.Days:0.#} 天")
+                : thing.Machine != null ? Tongue.F($"{Name(owner.State.Person.Id)}请{Name(mender.State.Person.Id)}来修{what}，付了 {paid:0} 文{owed}，{rule.Days:0.#} 天")
+                : Tongue.F($"{Name(owner.State.Person.Id)}把{what}交给{Name(mender.State.Person.Id)}修，付了 {paid:0} 文{owed}，{rule.Days:0.#} 天"));
         }
 
         /// <summary>What is being mended is done when its days are up (Advance, before each thing that happens).</summary>
@@ -293,7 +294,7 @@ namespace GenerationGame.WorldLife
                 if (thing == null)
                     continue;
                 var day = GoodsDay(kv.Value.Until);
-                day.Things.Add(LifeLog.Clock(kv.Value.Until) + " " + thing.Name + "修好了");
+                day.Things.Add(Tongue.F($"{LifeLog.Clock(kv.Value.Until)} {thing.Name}修好了"));
             }
         }
     }

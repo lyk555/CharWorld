@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using GenerationGame.WorldCells;
 
 namespace GenerationGame.WorldMachines
@@ -33,8 +34,8 @@ namespace GenerationGame.WorldMachines
                 new NatureStuff { Id = id, Name = name, Like = like, Strength = strength, Gives = gives, Hours = hours, Density = density };
             return new List<NatureStuff>
             {
-                S("bronze", "青铜", "copper", 60, 850, 5, 8800), S("tin", "锡", "", 5, 200, 6, 7300), S("lead", "铅", "", 4, 300, 3, 11300),
-                S("castiron", "生铁", "iron", 30, 1100, 1.2, 7200), S("steel", "钢", "iron", 130, 1300, 4, 7800), S("brick", "砖", "ceramic", 3, 1200, .1, 1800),
+                S("bronze", Tongue.S("青铜"), "copper", 60, 850, 5, 8800), S("tin", Tongue.S("锡"), "", 5, 200, 6, 7300), S("lead", Tongue.S("铅"), "", 4, 300, 3, 11300),
+                S("castiron", Tongue.S("生铁"), "iron", 30, 1100, 1.2, 7200), S("steel", Tongue.S("钢"), "iron", 130, 1300, 4, 7800), S("brick", Tongue.S("砖"), "ceramic", 3, 1200, .1, 1800),
             };
         }
 
@@ -48,8 +49,8 @@ namespace GenerationGame.WorldMachines
             };
             return new List<NatureStuff>
             {
-                S("wood", "木", 6, 250, .15), S("stone", "石", 1.5, 1200, .08), S("ceramic", "陶", 2, 1100, .3), S("glass", "玻璃", 4, 600, 1.5), S("cloth", "布", 5, 200, 2),
-                S("copper", "铜", 25, 900, 5, 8900), S("iron", "铁", 45, 1200, 3, 7800),
+                S("wood", Tongue.S("木"), 6, 250, .15), S("stone", Tongue.S("石"), 1.5, 1200, .08), S("ceramic", Tongue.S("陶"), 2, 1100, .3), S("glass", Tongue.S("玻璃"), 4, 600, 1.5), S("cloth", Tongue.S("布"), 5, 200, 2),
+                S("copper", Tongue.S("铜"), 25, 900, 5, 8900), S("iron", Tongue.S("铁"), 45, 1200, 3, 7800),
             };
         }
     }

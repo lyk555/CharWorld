@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -452,7 +453,7 @@ namespace GenerationGame.WorldLife
                 v.Out = t + (6 + 10 * Hash(r.Index, r.Forks, 0, 710)) * Minute;
                 v.Back = until - (4 + 8 * Hash(r.Index, r.Forks, 1, 710)) * Minute;
                 v.Driver = id;
-                Beast(null, "sails", $"{v.Thing.Name}出海了", v.Out);
+                Beast(null, "sails", Tongue.F($"{v.Thing.Name}出海了"), v.Out);
             }
             r.AtSea = v.Id;
             r.State.Boat = v.Id;
@@ -479,7 +480,7 @@ namespace GenerationGame.WorldLife
             {
                 v.Driver = "";
                 double fish = Have(r.State.Stock, "fish");
-                Beast(null, "landed", $"{v.Thing.Name}回来了" + (storm ? "，躲风浪" : fish >= 1 ? $"，舱里有 {fish:0} 条鱼" : "，空着舱"), t);
+                Beast(null, "landed", Tongue.F($"{v.Thing.Name}回来了{(storm ? Tongue.S("，躲风浪") : fish >= 1 ? Tongue.F($"，舱里有 {fish:0} 条鱼") : Tongue.S("，空着舱"))}"), t);
             }
             return false;
         }
@@ -621,10 +622,10 @@ namespace GenerationGame.WorldLife
         public string ThingWhy(string id) => _things.TryGetValue(id ?? "", out var now) ? now.Why : "";
 
         /// <summary>What a vehicle tipped over is, broken, till it is set right and mended.</summary>
-        public const string Tipped = "翻了";
+        public static string Tipped => Tongue.S("翻了");
 
         /// <summary>What came down out of the air is, till it is mended.</summary>
-        public const string Crashed = "摔坏了";
+        public static string Crashed => Tongue.S("摔坏了");
 
         /// <summary>Something is lent to someone till then (an agreement, a test).</summary>
         public void Lend(string ride, string who, double until) => _lent[ride] = (who, until);
@@ -636,13 +637,13 @@ namespace GenerationGame.WorldLife
             if (!MayUse(PlayerId, ride, t))
             {
                 string owner = Creature(ride)?.Animal.Owner ?? Vehicle(ride)?.Thing.Owner ?? "";
-                return owner.Length == 0 && Creature(ride) is LifeCreature wild && Of(wild).Tame ? "" : owner.Length > 0 ? Called(owner) + "的，不是你的" : "骑不得";
+                return owner.Length == 0 && Creature(ride) is LifeCreature wild && Of(wild).Tame ? "" : owner.Length > 0 ? Tongue.F($"{Called(owner)}的，不是你的") : Tongue.S("骑不得");
             }
             if (Creature(ride) is LifeCreature c)
-                return NotFit(c) is string why && why.Length > 0 ? why == "too weak" ? "它饿得没力气" : why == "nobody rides it" ? "这个骑不得" : why == "frightened" ? "它正受着惊" : "有人在用" : "";
+                return NotFit(c) is string why && why.Length > 0 ? why == "too weak" ? Tongue.S("它饿得没力气") : why == "nobody rides it" ? Tongue.S("这个骑不得") : why == "frightened" ? Tongue.S("它正受着惊") : Tongue.S("有人在用") : "";
             if (Vehicle(ride) is LifeVehicle v)
-                return Fills(v, false) ? "" : NotFit(v, PlayerId, t, out _) is string no && no.Length > 0 ? no == "broken" ? "坏了" : no == "nothing in its tank" ? "没油了" : no == "not at this hour" ? "眼下动不了，不是时候" : no.StartsWith("no ", StringComparison.Ordinal) ? "没有牲口拉它" : "有人在用" : "";
-            return "没有这样东西";
+                return Fills(v, false) ? "" : NotFit(v, PlayerId, t, out _) is string no && no.Length > 0 ? no == "broken" ? Tongue.S("坏了") : no == "nothing in its tank" ? Tongue.S("没油了") : no == "not at this hour" ? Tongue.S("眼下动不了，不是时候") : no.StartsWith("no ", StringComparison.Ordinal) ? Tongue.S("没有牲口拉它") : Tongue.S("有人在用") : "";
+            return Tongue.S("没有这样东西");
         }
 
         // The player has what its engine burns with them, and its tank is low: in it goes.
@@ -689,7 +690,7 @@ namespace GenerationGame.WorldLife
                     _player.State.Money -= price;
                     _byId[owner].State.Money += price;
                     _lent[deed.Who] = (PlayerId, t + Day);
-                    Beast(Creature(deed.Who), "hired", $"{PlayerName}租了{RideName(deed.Who)}一天，给了{Name(owner)} {price:0} 文", t);
+                    Beast(Creature(deed.Who), "hired", Tongue.F($"{PlayerName}租了{RideName(deed.Who)}一天，给了{Name(owner)} {price:0} 文"), t);
                     return true;
                 }
                 case PatDeed:
@@ -699,7 +700,7 @@ namespace GenerationGame.WorldLife
                         patted.Nuzzled = t;
                         _player.State.Lonely = Math.Max(0, _player.State.Lonely - .05);
                         _player.State.Mood = Math.Min(1, _player.State.Mood + .02);
-                        Beast(patted, "nuzzle", $"{PlayerName}摸了摸{CreatureName(patted)}", t);
+                        Beast(patted, "nuzzle", Tongue.F($"{PlayerName}摸了摸{CreatureName(patted)}"), t);
                     }
                     return true;
                 case FoundDeed:
@@ -812,16 +813,16 @@ namespace GenerationGame.WorldLife
                     }
                     if (how != "tipped" && how != "wrecked" && how != "crashed")
                         return true;
-                    string why = how == "tipped" ? Tipped : how == "crashed" ? Crashed : "撞坏了";
+                    string why = how == "tipped" ? Tipped : how == "crashed" ? Crashed : Tongue.S("撞坏了");
                     if (Thing(shoved.Id) != null)
                         Break(shoved.Id, why, t);
                     else if (ThingState(shoved.Id) == "good")
                     {
                         _things[shoved.Id] = new LifeThingNow { State = "broken", Since = t, Why = why };
-                        Note(t, shoved.Thing.Name + why);
+                        Note(t, Tongue.F($"{shoved.Thing.Name}{why}"));
                     }
                     string owner = shoved.Thing.Owner;
-                    Beast(null, "shove", $"{PlayerName}{(mine ? "把" + shoved.Thing.Name + (how == "tipped" ? "开翻了" : how == "crashed" ? "从天上摔了下来" : "撞坏了") : (how == "tipped" ? "把" + shoved.Thing.Name + "撞翻了" : "把" + shoved.Thing.Name + "撞坏了"))}", t);
+                    Beast(null, "shove", Tongue.F($"{PlayerName}{(mine ? Tongue.F($"把{shoved.Thing.Name}{(how == "tipped" ? Tongue.S("开翻了") : how == "crashed" ? Tongue.S("从天上摔了下来") : Tongue.S("撞坏了", "did"))}") : (how == "tipped" ? Tongue.F($"把{shoved.Thing.Name}撞翻了") : Tongue.F($"把{shoved.Thing.Name}撞坏了")))}"), t);
                     // Down out of the air: hurt, the worse the harder.
                     if (mine && how == "crashed")
                     {
@@ -833,9 +834,9 @@ namespace GenerationGame.WorldLife
                     if (!mine && owner.Length > 0 && owner != PlayerId && _byId.TryGetValue(owner, out var o) && !o.Gone)
                     {
                         o.State.Mood = Math.Max(-1, o.State.Mood - .2);
-                        Nudge(o, PlayerId, -.15, how == "tipped" ? "把我的车撞翻了" : "把我的车撞坏了");
-                        Announce("beast", owner, $"{PlayerName}把{Called(owner)}的{shoved.Thing.Name}{(how == "tipped" ? "撞翻了" : "撞坏了")}。", o.State.Place, t, .5);
-                        React(owner, $"{PlayerName}把你的{shoved.Thing.Name}{(how == "tipped" ? "撞翻了" : "撞坏了")}。", PlayerId, o.State.Place, t);
+                        Nudge(o, PlayerId, -.15, how == "tipped" ? Tongue.S("把我的车撞翻了") : Tongue.S("把我的车撞坏了"));
+                        Announce("beast", owner, Tongue.F($"{PlayerName}把{Called(owner)}的{shoved.Thing.Name}{(how == "tipped" ? Tongue.S("撞翻了") : Tongue.S("撞坏了", "did"))}。"), o.State.Place, t, .5);
+                        React(owner, Tongue.F($"{PlayerName}把你的{shoved.Thing.Name}{(how == "tipped" ? Tongue.S("撞翻了") : Tongue.S("撞坏了", "did"))}。"), PlayerId, o.State.Place, t);
                     }
                     return true;
                 }
@@ -850,13 +851,13 @@ namespace GenerationGame.WorldLife
                     _bitten[deed.Who] = Math.Min(1.6, was + harm);
                     _bittenAt[deed.Who] = t;
                     bool bad = harm >= .3;
-                    Beast(Creature(_playerRide), "ranover", $"{PlayerName}{(_playerRide.Length > 0 ? "骑" + (Creature(_playerRide) != null ? "着" : "开着") + RideName(_playerRide) : "")}{(bad ? "把" + Name(deed.Who) + "撞伤了" : "撞了" + Name(deed.Who))}", t);
+                    Beast(Creature(_playerRide), "ranover", Tongue.F($"{PlayerName}{(_playerRide.Length > 0 ? Tongue.F($"骑{(Creature(_playerRide) != null ? Tongue.S("着") : Tongue.S("开着"))}{RideName(_playerRide)}") : "")}{(bad ? Tongue.F($"把{Name(deed.Who)}撞伤了") : Tongue.F($"撞了{Name(deed.Who)}"))}", "ride"), t);
                     if (bad)
                         _sickUntil[deed.Who] = Math.Max(_sickUntil.TryGetValue(deed.Who, out double until) ? until : 0, t + (1 + 2 * Math.Min(1, harm)) * Day);
                     r.State.Mood = Math.Max(-1, r.State.Mood - .2 - harm * .5);
-                    Nudge(r, PlayerId, -.12 - harm * .5, bad ? "把我撞伤了" : "骑得横冲直撞，撞了我");
-                    Announce("beast", deed.Who, $"{PlayerName}{(bad ? "把" + Name(deed.Who) + "撞伤了，得躺几天" : "骑得太快，撞了" + Name(deed.Who))}。", r.State.Place, t, bad ? .8 : .4);
-                    React(deed.Who, $"{PlayerName}{(bad ? "把你撞伤了" : "撞了你一下")}。", PlayerId, r.State.Place, t);
+                    Nudge(r, PlayerId, -.12 - harm * .5, bad ? Tongue.S("把我撞伤了") : Tongue.S("骑得横冲直撞，撞了我"));
+                    Announce("beast", deed.Who, Tongue.F($"{PlayerName}{(bad ? Tongue.F($"把{Name(deed.Who)}撞伤了，得躺几天") : Tongue.F($"骑得太快，撞了{Name(deed.Who)}"))}。"), r.State.Place, t, bad ? .8 : .4);
+                    React(deed.Who, Tongue.F($"{PlayerName}{(bad ? Tongue.S("把你撞伤了") : Tongue.S("撞了你一下"))}。"), PlayerId, r.State.Place, t);
                     return true;
                 }
             }

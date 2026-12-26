@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -19,11 +20,14 @@ namespace GenerationGame.WorldLife
 
         static readonly string[] KinWords = { "两口子", "父女", "母女", "父子", "母子", "兄弟", "姐妹", "兄妹", "姐弟", "亲戚", "祖孙" };
 
+        // Of one family, by the words of a tie: in the language of the world.
+        static bool KinTie(string why) => KinWords.Any(w => why.Contains(w)) || Tongue.English && Names.Kin(why);
+
         /// <summary>Whether the code says these two are family (who cannot marry each other).</summary>
-        bool Kin(string a, string b) => Blood(a, b) || _town.Bonds.Any(x => (x.From == a && x.To == b || x.From == b && x.To == a) && KinWords.Any(w => x.Why.Contains(w)));
+        bool Kin(string a, string b) => Blood(a, b) || _town.Bonds.Any(x => (x.From == a && x.To == b || x.From == b && x.To == a) && KinTie(x.Why));
 
         /// <summary>Those the code says are family of someone (they have something to say when that one marries).</summary>
-        IEnumerable<string> FamilyOf(string id) => _town.Bonds.Where(x => (x.From == id || x.To == id) && KinWords.Any(w => x.Why.Contains(w)))
+        IEnumerable<string> FamilyOf(string id) => _town.Bonds.Where(x => (x.From == id || x.To == id) && KinTie(x.Why))
             .Select(x => x.From == id ? x.To : x.From).Concat(Aging ? _people.Where(x => !x.Gone && Blood(id, x.State.Person.Id)).Select(x => x.State.Person.Id) : Enumerable.Empty<string>()).Distinct().Where(x => x != id);
 
         /// <summary>Someone's spouse, employer, master (empty: none); whether their apprenticeship is over.</summary>
@@ -54,8 +58,8 @@ namespace GenerationGame.WorldLife
                     if (_byId.TryGetValue(hand, out var h) && (h.State.Employer == boss || h.State.Master == boss))
                     {
                         EndWork(h);
-                        talk.Agreements.Add(act.Kind == "quit" ? Name(hand) + "不在" + Name(boss) + "那儿干了" : Name(boss) + "辞了" + Name(hand));
-                        Nudge(h, boss, -.1, act.Kind == "quit" ? "辞工不干了" : "辞了我");
+                        talk.Agreements.Add(act.Kind == "quit" ? Tongue.F($"{Name(hand)}不在{Name(boss)}那儿干了") : Tongue.F($"{Name(boss)}辞了{Name(hand)}"));
+                        Nudge(h, boss, -.1, act.Kind == "quit" ? Tongue.S("辞工不干了") : Tongue.S("辞了我"));
                     }
                     continue;
                 }
@@ -99,16 +103,16 @@ namespace GenerationGame.WorldLife
                             x.State.Bonds[y] = bond = new LifeBond();
                         bond.Close = Math.Max(bond.Close, .7);
                         bond.Base = Math.Max(bond.Base, .5);
-                        bond.Why = "两口子";
+                        bond.Why = Tongue.S("两口子");
                     }
-                    string text = Name(by) + "和" + Name(to) + "定了亲，" + Name(mover.State.Person.Id) + "搬到" + Name(stays.State.Person.Id) + "家去了。";
+                    string text = Tongue.F($"{Name(by)}和{Name(to)}定了亲，{Name(mover.State.Person.Id)}搬到{Name(stays.State.Person.Id)}家去了。");
                     talk.News = NewNews("ties", by, to, talk.Place, t, 0, .9, false, text);
                     Witnessed(talk, t);
                     if (Aging)
                         Chronicled("wed", by, to, text, t);
                     foreach (string kin in FamilyOf(by).Concat(FamilyOf(to)).Distinct().Where(k => k != by && k != to))
                         React(kin, text, FamilyOf(by).Contains(kin) ? by : to, talk.Place, t);
-                    return Name(by) + "和" + Name(to) + "定了亲";
+                    return Tongue.F($"{Name(by)}和{Name(to)}定了亲");
                 }
                 case "hire":
                 case "apprentice":
@@ -146,13 +150,13 @@ namespace GenerationGame.WorldLife
                         b.State.Master = by;
                         b.State.Graduated = false;
                     }
-                    Nudge(b, by, .1, what == "hire" ? "东家伙计" : "师徒");
-                    Nudge(a, to, .05, what == "hire" ? "东家伙计" : "师徒");
+                    Nudge(b, by, .1, what == "hire" ? Tongue.S("东家伙计") : Tongue.S("师徒"));
+                    Nudge(a, to, .05, what == "hire" ? Tongue.S("东家伙计") : Tongue.S("师徒"));
                     talk.News = NewNews("ties", by, to, talk.Place, t, pb.Wage, .6, false,
-                        what == "hire" ? Name(by) + "雇了" + Name(to) + "在" + PlaceName(work.Id) + "干活，一天 " + daily.ToString("0.#") + " 文。" : Name(by) + "收了" + Name(to) + "做徒弟。");
+                        what == "hire" ? Tongue.F($"{Name(by)}雇了{Name(to)}在{PlaceName(work.Id)}干活，一天 {daily.ToString("0.#")} 文。") : Tongue.F($"{Name(by)}收了{Name(to)}做徒弟。"));
                     Witnessed(talk, t);
                     TradeChanged();
-                    return what == "hire" ? Name(by) + "雇了" + Name(to) + "（一天 " + daily.ToString("0.#") + " 文）" : Name(by) + "收了" + Name(to) + "做徒弟";
+                    return what == "hire" ? Tongue.F($"{Name(by)}雇了{Name(to)}（一天 {daily.ToString("0.#")} 文）") : Tongue.F($"{Name(by)}收了{Name(to)}做徒弟");
                 }
                 case "graduate":
                 {
@@ -163,10 +167,10 @@ namespace GenerationGame.WorldLife
                     foreach (var m in MakesOf(pa).ToList())
                         if (Skill(b, m.Id) >= .5)
                             TakeUp(b, m.Id);
-                    Nudge(b, by, .1, "师徒");
-                    talk.News = NewNews("ties", by, to, talk.Place, t, 0, .5, false, Name(to) + "跟" + Name(by) + "学出师了。");
+                    Nudge(b, by, .1, Tongue.S("师徒"));
+                    talk.News = NewNews("ties", by, to, talk.Place, t, 0, .5, false, Tongue.F($"{Name(to)}跟{Name(by)}学出师了。"));
                     Witnessed(talk, t);
-                    return Name(to) + "出师了";
+                    return Tongue.F($"{Name(to)}出师了");
                 }
                 case "handover":
                 {
@@ -206,9 +210,9 @@ namespace GenerationGame.WorldLife
                         b.State.Living = b.State.Takes.Count > 0;
                     }
                     TradeChanged();
-                    talk.News = NewNews("ties", by, to, talk.Place, t, 0, .8, false, Name(by) + "把" + PlaceName(place.Id) + "交给" + Name(to) + "了。");
+                    talk.News = NewNews("ties", by, to, talk.Place, t, 0, .8, false, Tongue.F($"{Name(by)}把{PlaceName(place.Id)}交给{Name(to)}了。"));
                     Witnessed(talk, t);
-                    return Name(by) + "把" + PlaceName(place.Id) + "交给了" + Name(to);
+                    return Tongue.F($"{Name(by)}把{PlaceName(place.Id)}交给了{Name(to)}");
                 }
             }
             return "";

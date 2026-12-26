@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldMachines
 {
@@ -23,7 +24,7 @@ namespace GenerationGame.WorldMachines
     /// </summary>
     public static class NatureMadeUp
     {
-        const string Names = "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳";
+        static string Names => Tongue.English ? "ABCDEFGHIJKLMNOP" : "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳";
         static readonly NatureWhen[] Times = { NatureWhen.Night, NatureWhen.Night, NatureWhen.Day, NatureWhen.Rain, NatureWhen.Dry, NatureWhen.Cold, NatureWhen.Warm };
         /// <summary>What a made-up law may end in, besides what the known kinds go on to.</summary>
         static readonly string[] OwnEnds = { "lift", "lift", "light", "sound", "grow", "warm" };
@@ -60,7 +61,7 @@ namespace GenerationGame.WorldMachines
             {
                 string id = "k" + (i + 1);
                 own.Add(id);
-                n.Kinds.Add(new NatureKind { Id = id, Name = (i < Names.Length ? Names[i].ToString() : "第" + (i + 1)) + "劲", Level = "强弱", Own = true });
+                n.Kinds.Add(new NatureKind { Id = id, Name = Tongue.F($"{(i < Names.Length ? Names[i].ToString() : Tongue.F($"第{(i + 1)}"))}劲"), Level = Tongue.S("强弱"), Own = true });
             }
             var known = new[] { "push", "turn", "heat", "wind", "stream" };
             var stuffs = NatureStuff.Common().Select(s => s.Id).ToList();
@@ -72,7 +73,7 @@ namespace GenerationGame.WorldMachines
                 {
                     Id = "g" + (i + 1), Kind = dice.Pick(own), Stuff = stuff.Id, Stands = 1 / each, Watts = 20000, Own = true, When = dice.Share() < .4 ? NatureWhen.Always : dice.Pick(Times),
                 };
-                gift.Name = "放着的" + stuff.Name;
+                gift.Name = Tongue.F($"放着的{stuff.Name}");
                 n.Gifts.Add(gift);
             }
             var had = new HashSet<string>();
@@ -104,7 +105,7 @@ namespace GenerationGame.WorldMachines
                     if (law.Also == takes || law.Also == gives)
                         law.Also = "";
                 }
-                law.Name = stuff.Name + "做的" + n.Kind(takes).Name + "变" + n.Kind(gives).Name;
+                law.Name = Tongue.F($"{stuff.Name}做的{n.Kind(takes).Name}变{n.Kind(gives).Name}");
                 n.Laws.Add(law);
             }
             Smelts(n, new NatureDice(seed ^ 0x51AB), o);
@@ -121,13 +122,13 @@ namespace GenerationGame.WorldMachines
                 string a = dice.Pick(into), b = dice.Pick(into);
                 var stuff = new NatureStuff
                 {
-                    Id = "x" + i, Name = "怪料" + i, Own = true, Like = dice.Pick(new[] { "iron", "copper", "stone", "wood" }), Density = dice.Times(300, 12000), Strength = dice.Times(5, 400), Gives = dice.Times(300, 2500), Hours = dice.Times(.3, 6),
+                    Id = "x" + i, Name = Tongue.F($"怪料{i}"), Own = true, Like = dice.Pick(new[] { "iron", "copper", "stone", "wood" }), Density = dice.Times(300, 12000), Strength = dice.Times(5, 400), Gives = dice.Times(300, 2500), Hours = dice.Times(.3, 6),
                 };
                 n.Stuffs.Add(stuff);
                 var takes = new List<KeyValuePair<string, double>> { new KeyValuePair<string, double>(a, 1) };
                 if (b != a)
                     takes.Add(new KeyValuePair<string, double>(b, Math.Round(dice.Between(.1, 1), 2)));
-                n.Smelts.Add(new NatureSmelt { Id = "s" + i, Name = "烧出" + stuff.Name, Takes = takes, Heat = Math.Round(dice.Between(500, 1350)), Gives = stuff.Id, Share = dice.Between(.2, .9), Shows = dice.Between(.2, 1), Own = true });
+                n.Smelts.Add(new NatureSmelt { Id = "s" + i, Name = Tongue.F($"烧出{stuff.Name}"), Takes = takes, Heat = Math.Round(dice.Between(500, 1350)), Gives = stuff.Id, Share = dice.Between(.2, .9), Shows = dice.Between(.2, 1), Own = true });
             }
         }
 
@@ -153,15 +154,15 @@ namespace GenerationGame.WorldMachines
         }
 
         public static string WhenWords(NatureWhen when) =>
-            when == NatureWhen.Night ? "夜里" : when == NatureWhen.Day ? "白天" : when == NatureWhen.Rain ? "下雨时" : when == NatureWhen.Dry ? "晴天" : when == NatureWhen.Cold ? "冷天" : when == NatureWhen.Warm ? "热天" : "";
+            when == NatureWhen.Night ? Tongue.S("夜里") : when == NatureWhen.Day ? Tongue.S("白天") : when == NatureWhen.Rain ? Tongue.S("下雨时") : when == NatureWhen.Dry ? Tongue.S("晴天") : when == NatureWhen.Cold ? Tongue.S("冷天") : when == NatureWhen.Warm ? Tongue.S("热天") : "";
 
         /// <summary>A law in plain words (for the player who asks to see them, and for whoever tunes this; no resident is ever told).</summary>
         public static string Words(Nature n, NatureLaw l)
         {
-            string of = string.Join("、", l.Of.Select(s => n.Stuff(s)?.Name ?? s)), also = l.Also.Length > 0 ? "和" + n.Kind(l.Also).Name : "";
-            return of + WhenWords(l.When) + "把" + n.Kind(l.Takes).Name + also + "变成" + n.Kind(l.Gives).Name + (l.Gives == "lift" ? $"（一瓦托起 {l.Share:0.#} 牛）" : $"（变过去 {l.Share * 10:0.#} 成）");
+            string of = string.Join(Tongue.S("、"), l.Of.Select(s => n.Stuff(s)?.Name ?? s)), also = l.Also.Length > 0 ? Tongue.F($"和{n.Kind(l.Also).Name}") : "";
+            return Tongue.F($"{of}{WhenWords(l.When)}把{n.Kind(l.Takes).Name}{also}变成{n.Kind(l.Gives).Name}{(l.Gives == "lift" ? Tongue.F($"（一瓦托起 {l.Share:0.#} 牛）") : Tongue.F($"（变过去 {l.Share * 10:0.#} 成）"))}");
         }
 
-        public static string Words(Nature n, NatureGift g) => (n.Stuff(g.Stuff)?.Name ?? "") + WhenWords(g.When) + "自己放出" + n.Kind(g.Kind).Name + $"（一公斤 {1 / g.Stands:0.#} 瓦）";
+        public static string Words(Nature n, NatureGift g) => Tongue.F($"{(n.Stuff(g.Stuff)?.Name ?? "")}{WhenWords(g.When)}自己放出{n.Kind(g.Kind).Name}（一公斤 {1 / g.Stands:0.#} 瓦）");
     }
 }

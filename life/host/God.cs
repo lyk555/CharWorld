@@ -12,6 +12,7 @@ using AgentFramework.Model;
 using GenerationGame.GodAgent;
 using GenerationGame.LifeAgent;
 using GenerationGame.ModelSettings;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -254,7 +255,7 @@ namespace CharWorld.Life
             };
             using var god = new GodAgentService(new GodAgentOptions
             {
-                Model = () => purse, ContentRoot = content, SessionsFolder = Path.Combine(life, "talk"), SessionId = "god", Language = "zh", ModelInputLimit = 200000,
+                Model = () => purse, ContentRoot = content, SessionsFolder = Path.Combine(life, "talk"), SessionId = "god", Language = Tongue.English ? "en" : "zh", ModelInputLimit = 200000,
                 Workers = new IGodWorker[] { new Builder(About, Left), people }, Hands = hands, World = () => world,
                 // Reading one message and handing it on takes little thought; off stays off.
                 ReasoningEffortFor = _ => Models.Relay.Length == 0 && Settings.GetEffort(ModelArea.Scene) == ModelEffort.Off ? (ReasoningEffort?)null : ReasoningEffort.Low,

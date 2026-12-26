@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -89,7 +90,7 @@ namespace GenerationGame.WorldLife
             {
                 // Woken by it: they mind it, more in the night.
                 s.Doing = "";
-                Nudge(who, PlayerId, night ? -.08 : -.03, night ? "半夜敲门把我吵醒" : "敲门把我吵醒");
+                Nudge(who, PlayerId, night ? -.08 : -.03, night ? Tongue.S("半夜敲门把我吵醒") : Tongue.S("敲门把我吵醒"));
                 s.Mood = Math.Max(-1, s.Mood - (night ? .15 : .05));
             }
             double close = s.Close(PlayerId);
@@ -97,7 +98,7 @@ namespace GenerationGame.WorldLife
             {
                 // Through the door, and back to bed.
                 talk.Outcome = "refused";
-                talk.About = night ? "太晚了" : "";
+                talk.About = night ? Tongue.S("太晚了") : "";
                 if (woken)
                     s.Doing = "sleep";
                 Record(talk, who, _player, t);
@@ -114,7 +115,7 @@ namespace GenerationGame.WorldLife
         // One who opened the door to the player was not answered: shut it again, minding it a little (not a grudge: they came to the door).
         void DoorNotAnswered(LifeCall c, Resident r, double t)
         {
-            Nudge(r, PlayerId, -.03, "敲了门又不说话");
+            Nudge(r, PlayerId, -.03, Tongue.S("敲了门又不说话"));
             var end = new LifeTalk { Kind = "door", Outcome = "ignored", A = c.Who, B = PlayerId, Place = c.Talk?.Place ?? r.State.Place, Time = t, Seconds = .5 * Minute, Detail = c.Talk?.Detail ?? "" };
             Record(end, r, _player, t);
         }
@@ -130,7 +131,7 @@ namespace GenerationGame.WorldLife
                 return "";
             var place = _town.Place(call.Talk?.Place ?? "");
             bool home = place != null && Find(id)?.State.Person.Home == place.Id;
-            return (home ? "他刚才敲你家的门" : $"他刚才敲{PlaceName(place?.Id ?? "")}的门") + (call.Talk?.Outcome == "woke" ? "，把你吵醒了" : "") + "，你来开的门。";
+            return Tongue.F($"{(home ? Tongue.S("他刚才敲你家的门") : Tongue.F($"他刚才敲{PlaceName(place?.Id ?? "")}的门"))}{(call.Talk?.Outcome == "woke" ? Tongue.S("，把你吵醒了") : "")}，你来开的门。");
         }
     }
 }

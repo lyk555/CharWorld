@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -26,18 +27,18 @@ namespace GenerationGame.WorldLife
             string teller = player && talk.Kind == "chat" ? talk.B : talk.A, hearer = teller == talk.A ? talk.B : talk.A;
             string news = talk.News != null ? Tell(talk.News, world, teller, world.Name(hearer)) : "";
             // Their own affair is told as theirs, not as hearsay.
-            string heard = talk.News != null && (talk.News.A == teller || talk.News.B == teller || talk.News.Origin == teller) ? "" : "听说";
+            string heard = talk.News != null && (talk.News.A == teller || talk.News.B == teller || talk.News.Origin == teller) ? "" : Tongue.S("听说");
 
             switch (talk.Kind + "." + talk.Outcome)
             {
                 case "greet.ok":
                 {
                     // A greeting and the answer that goes with it.
-                    var pairs = talk.B == LifeWorld.PlayerId ? new[] { ("又见面了！", ""), ("是你啊！", ""), ("哟，你来啦。", "") }
-                        : hour < 11 ? new[] { ($"早啊，{b}。", "早。"), ($"{b}，起得早啊。", "哎，睡不着。") }
-                        : hour < 14 ? new[] { ($"{b}，吃过了？", "吃过了，你呢？"), ($"{b}，忙着呢？", "瞎忙。") }
-                        : hour < 18 ? new[] { ($"{b}，下午好啊。", "下午好。"), ($"{b}，歇会儿？", "歇会儿，歇会儿。") }
-                        : new[] { ($"{b}，晚上好。", "晚上好。"), ($"{b}，来啦。", "来啦。") };
+                    var pairs = talk.B == LifeWorld.PlayerId ? new[] { (Tongue.S("又见面了！"), ""), (Tongue.S("是你啊！"), ""), (Tongue.S("哟，你来啦。"), "") }
+                        : hour < 11 ? new[] { (Tongue.F($"早啊，{b}。"), Tongue.S("早。")), (Tongue.F($"{b}，起得早啊。"), Tongue.S("哎，睡不着。")) }
+                        : hour < 14 ? new[] { (Tongue.F($"{b}，吃过了？"), Tongue.S("吃过了，你呢？")), (Tongue.F($"{b}，忙着呢？"), Tongue.S("瞎忙。")) }
+                        : hour < 18 ? new[] { (Tongue.F($"{b}，下午好啊。"), Tongue.S("下午好。")), (Tongue.F($"{b}，歇会儿？"), Tongue.S("歇会儿，歇会儿。")) }
+                        : new[] { (Tongue.F($"{b}，晚上好。"), Tongue.S("晚上好。")), (Tongue.F($"{b}，来啦。"), Tongue.S("来啦。")) };
                     var (hello, answer) = pairs[(int)(h++ % (uint)pairs.Length)];
                     A(hello, "talk.happy");
                     if (answer.Length > 0)
@@ -45,22 +46,22 @@ namespace GenerationGame.WorldLife
                     break;
                 }
                 case "greet.met":
-                    A(player ? "你好，我是外地来的。" : Pick("这位面生，新来的？", $"我是{a}，就住这儿。"), "talk.happy");
-                    B(talk.B == LifeWorld.PlayerId ? "你好。" : $"我叫{b}。", "talk");
+                    A(player ? Tongue.S("你好，我是外地来的。") : Pick(Tongue.S("这位面生，新来的？"), Tongue.F($"我是{a}，就住这儿。")), "talk.happy");
+                    B(talk.B == LifeWorld.PlayerId ? Tongue.S("你好。") : Tongue.F($"我叫{b}。"), "talk");
                     break;
                 case "greet.cold":
-                    A(player ? "你好。" : $"{b}。", "talk");
-                    B("……", "stand.suspicious");
+                    A(player ? Tongue.S("你好。") : Tongue.F($"{b}。"), "talk");
+                    B(Tongue.S("……"), "stand.suspicious");
                     break;
                 case "snub.snub":
-                    A("（扭过头去）", "react.impatient");
+                    A(Tongue.S("（扭过头去）"), "react.impatient");
                     break;
                 case "chat.ok":
                 {
                     if (player)
                     {
-                        A("最近镇上怎么样？", "talk");
-                        B(Pick("还行，老样子。", "没什么新鲜的。"), "talk");
+                        A(Tongue.S("最近镇上怎么样？"), "talk");
+                        B(Pick(Tongue.S("还行，老样子。"), Tongue.S("没什么新鲜的。")), "talk");
                         break;
                     }
                     // Both come to look at something that stands there all of a sudden: of that.
@@ -68,8 +69,8 @@ namespace GenerationGame.WorldLife
                     {
                         var seen = new[]
                         {
-                            ("昨天还没有呢。", "可不是，一转眼的事。"), ("你说这是谁立的？", "谁知道呢。"), ("看得我脖子都酸了。", "往后站站就好了。"),
-                            ("上去能看多远？", "怕是整个镇子都看得见。"), ("往后认路倒方便了。", "嗯，抬头就是。"), ("好好的地方，说变就变。", "看惯了就好。"),
+                            (Tongue.S("昨天还没有呢。"), Tongue.S("可不是，一转眼的事。")), (Tongue.S("你说这是谁立的？"), Tongue.S("谁知道呢。")), (Tongue.S("看得我脖子都酸了。"), Tongue.S("往后站站就好了。")),
+                            (Tongue.S("上去能看多远？"), Tongue.S("怕是整个镇子都看得见。")), (Tongue.S("往后认路倒方便了。"), Tongue.S("嗯，抬头就是。")), (Tongue.S("好好的地方，说变就变。"), Tongue.S("看惯了就好。")),
                         };
                         var (first, then) = seen[(int)(h++ % (uint)seen.Length)];
                         A(first, "talk");
@@ -80,12 +81,12 @@ namespace GenerationGame.WorldLife
                     bool port = world.Town.Ship is LifeShip ship && world.VehicleKind(ship.Vehicle)?.Goes == "water" && world.Goods("fish") != null;
                     var pairs = !port ? new[]
                     {
-                        ("今天风大，路上人都少了。", "可不是嘛，眼都睁不开。"), ("这几天东西又贵了。", "谁说不是呢。"), ("家里都还好吧？", "都好，都好。"),
-                        ("昨晚没睡好。", "看你眼圈都是青的。"), ("晚上去喝一杯？", "哈哈，你请？"), ("听说有外地人要来。", "哪儿来的？"),
+                        (Tongue.S("今天风大，路上人都少了。"), Tongue.S("可不是嘛，眼都睁不开。")), (Tongue.S("这几天东西又贵了。"), Tongue.S("谁说不是呢。")), (Tongue.S("家里都还好吧？"), Tongue.S("都好，都好。")),
+                        (Tongue.S("昨晚没睡好。"), Tongue.S("看你眼圈都是青的。")), (Tongue.S("晚上去喝一杯？"), Tongue.S("哈哈，你请？")), (Tongue.S("听说有外地人要来。"), Tongue.S("哪儿来的？")),
                     } : new[]
                     {
-                        ("今天风大，船回得早。", "可不是嘛，浪也大。"), ("这几天鱼价又落了。", "谁说不是呢。"), ("家里都还好吧？", "都好，都好。"),
-                        ("这天要下雨不下的。", "憋得人难受。"), ("晚上去喝一杯？", "哈哈，你请？"), ("听说要来条外地的船。", "哪儿来的？"),
+                        (Tongue.S("今天风大，船回得早。"), Tongue.S("可不是嘛，浪也大。")), (Tongue.S("这几天鱼价又落了。"), Tongue.S("谁说不是呢。")), (Tongue.S("家里都还好吧？"), Tongue.S("都好，都好。")),
+                        (Tongue.S("这天要下雨不下的。"), Tongue.S("憋得人难受。")), (Tongue.S("晚上去喝一杯？"), Tongue.S("哈哈，你请？")), (Tongue.S("听说要来条外地的船。"), Tongue.S("哪儿来的？")),
                     };
                     var (say, answer) = pairs[(int)(h++ % (uint)pairs.Length)];
                     A(say, "talk");
@@ -95,171 +96,171 @@ namespace GenerationGame.WorldLife
                 case "chat.told":
                     if (player)
                     {
-                        A("最近镇上有什么事？", "talk");
+                        A(Tongue.S("最近镇上有什么事？"), "talk");
                         B(heard + news, "talk");
                     }
                     else
                     {
                         A(heard + news, heard.Length > 0 ? "talk" : "talk.sad");
-                        B(heard.Length > 0 ? Pick("真的假的？", "我就说嘛。", "这话可不能乱说。", "唉，怎么闹成这样。") : Pick("唉。", "别往心里去。"), "react.surprised");
+                        B(heard.Length > 0 ? Pick(Tongue.S("真的假的？"), Tongue.S("我就说嘛。"), Tongue.S("这话可不能乱说。"), Tongue.S("唉，怎么闹成这样。")) : Pick(Tongue.S("唉。"), Tongue.S("别往心里去。")), "react.surprised");
                     }
                     break;
                 case "buy.ok":
-                    A(player ? "来一份。" : Pick(world.Goods("bread") != null ? "来个面包。" : "给我拿一份。", "老样子。", "来一份。"), "talk");
-                    B($"{n} 文。", "talk.happy");
+                    A(player ? Tongue.S("来一份。") : Pick(world.Goods("bread") != null ? Tongue.S("来个面包。") : Tongue.S("给我拿一份。"), Tongue.S("老样子。"), Tongue.S("来一份。")), "talk");
+                    B(Tongue.F($"{n} 文。"), "talk.happy");
                     break;
                 case "credit.ok":
-                    A("先记账上行吗？", "talk.embarrassed");
-                    B("记上了。", "talk");
+                    A(Tongue.S("先记账上行吗？"), "talk.embarrassed");
+                    B(Tongue.S("记上了。"), "talk");
                     break;
                 case "credit.refused":
-                    A("先记账上……", "talk.embarrassed");
-                    B(Pick("账上已经不少了，现钱吧。", "不能再赊了。"), "talk.bored");
-                    A("……", "react.embarrassed");
+                    A(Tongue.S("先记账上……"), "talk.embarrassed");
+                    B(Pick(Tongue.S("账上已经不少了，现钱吧。"), Tongue.S("不能再赊了。")), "talk.bored");
+                    A(Tongue.S("……"), "react.embarrassed");
                     break;
                 case "collect.paid":
-                    A($"{b}，那笔账……", "talk");
-                    B($"给，{n} 文，都在这儿了。", "talk");
-                    A("好，两清了。", "talk.happy");
+                    A(Tongue.F($"{b}，那笔账……"), "talk");
+                    B(Tongue.F($"给，{n} 文，都在这儿了。"), "talk");
+                    A(Tongue.S("好，两清了。"), "talk.happy");
                     break;
                 case "collect.part":
-                    A($"{b}，那笔账……", "talk");
-                    B($"先给你 {n} 文，剩下的过几天。", "talk.embarrassed");
-                    A("那行。", "talk");
+                    A(Tongue.F($"{b}，那笔账……"), "talk");
+                    B(Tongue.F($"先给你 {n} 文，剩下的过几天。"), "talk.embarrassed");
+                    A(Tongue.S("那行。"), "talk");
                     break;
                 case "collect.begged":
-                    A($"{b}，那 {n} 文，你看……", "talk.embarrassed");
-                    B(Pick("再宽限几天，手头实在紧。", "过几天，过几天一定还。"), "talk.sad");
-                    A("……那行吧。", "react.impatient");
+                    A(Tongue.F($"{b}，那 {n} 文，你看……"), "talk.embarrassed");
+                    B(Pick(Tongue.S("再宽限几天，手头实在紧。"), Tongue.S("过几天，过几天一定还。")), "talk.sad");
+                    A(Tongue.S("……那行吧。"), "react.impatient");
                     break;
                 case "collect.quarrel":
-                    A($"{b}，欠的 {n} 文到底什么时候还？", "talk");
-                    B(talk.Saw.Count >= 2 ? "当着这么多人，你什么意思！" : "就这么信不过我？", "talk.angry");
-                    A("欠账还钱，天经地义！", "talk.angry");
-                    B("我又不是不还！", "react.angry");
+                    A(Tongue.F($"{b}，欠的 {n} 文到底什么时候还？"), "talk");
+                    B(talk.Saw.Count >= 2 ? Tongue.S("当着这么多人，你什么意思！") : Tongue.S("就这么信不过我？"), "talk.angry");
+                    A(Tongue.S("欠账还钱，天经地义！"), "talk.angry");
+                    B(Tongue.S("我又不是不还！"), "react.angry");
                     break;
                 case "confront.quarrel":
-                    A($"{b}，你在背后说我什么了？", "talk.angry");
-                    B("我说什么了？", "talk.angry");
-                    A("你自己心里清楚！", "react.angry");
+                    A(Tongue.F($"{b}，你在背后说我什么了？"), "talk.angry");
+                    B(Tongue.S("我说什么了？"), "talk.angry");
+                    A(Tongue.S("你自己心里清楚！"), "react.angry");
                     break;
                 case "repay.paid":
-                    A($"{b}，欠你的 {n} 文，都在这儿。", "talk");
-                    B("好，两清了。", "talk.happy");
+                    A(Tongue.F($"{b}，欠你的 {n} 文，都在这儿。"), "talk");
+                    B(Tongue.S("好，两清了。"), "talk.happy");
                     break;
                 case "repay.part":
-                    A($"{b}，先还你 {n} 文。", "talk");
-                    B("嗯，不急。", "talk");
+                    A(Tongue.F($"{b}，先还你 {n} 文。"), "talk");
+                    B(Tongue.S("嗯，不急。"), "talk");
                     break;
                 case "apologise.accepted":
-                    A(player ? "刚才对不住。" : $"{b}，那天是我不对。", "talk.embarrassed");
-                    B(Pick("算了，都过去了。", "行了，别提了。"), "talk.happy");
+                    A(player ? Tongue.S("刚才对不住。") : Tongue.F($"{b}，那天是我不对。"), "talk.embarrassed");
+                    B(Pick(Tongue.S("算了，都过去了。"), Tongue.S("行了，别提了。")), "talk.happy");
                     break;
                 case "apologise.refused":
-                    A(player ? "刚才对不住。" : $"{b}，那天……", "talk.embarrassed");
-                    B(player ? "哼。" : "你还有脸来？", "talk.angry");
-                    A("……", "react.sad");
+                    A(player ? Tongue.S("刚才对不住。") : Tongue.F($"{b}，那天……"), "talk.embarrassed");
+                    B(player ? Tongue.S("哼。") : Tongue.S("你还有脸来？"), "talk.angry");
+                    A(Tongue.S("……"), "react.sad");
                     break;
                 case "makeup.softened":
-                    A($"{b}，{world.Name(talk.Detail)}那人嘴硬，心里过意不去。", "talk");
+                    A(Tongue.F($"{b}，{world.Name(talk.Detail)}那人嘴硬，心里过意不去。"), "talk");
                     if (talk.Amount > 0)
-                        A($"这 {n} 文，我先替他还上。", "talk");
-                    B("……唉，看在你的面上。", "talk.sad");
+                        A(Tongue.F($"这 {n} 文，我先替他还上。"), "talk");
+                    B(Tongue.S("……唉，看在你的面上。"), "talk.sad");
                     break;
                 case "makeup.refused":
-                    A($"{b}，{world.Name(talk.Detail)}那事……", "talk");
-                    B("这事你别管。", "talk.bored");
+                    A(Tongue.F($"{b}，{world.Name(talk.Detail)}那事……"), "talk");
+                    B(Tongue.S("这事你别管。"), "talk.bored");
                     break;
                 case "payfor.ok":
-                    A($"你欠{world.Name(talk.News?.Origin ?? "")}的 {n} 文，我替你还了。", "talk");
-                    B("这……我怎么谢你才好！", "react.happy");
+                    A(Tongue.F($"你欠{world.Name(talk.News?.Origin ?? "")}的 {n} 文，我替你还了。"), "talk");
+                    B(Tongue.S("这……我怎么谢你才好！"), "react.happy");
                     break;
                 case "tell.ok":
-                    A("我听说" + Tell(talk.News, world, LifeWorld.PlayerId, b), "talk");
-                    B(Pick("真的？", "这我倒不知道。", "唉。"), "react.surprised");
+                    A(Tongue.F($"我听说{Tell(talk.News, world, LifeWorld.PlayerId, b)}"), "talk");
+                    B(Pick(Tongue.S("真的？"), Tongue.S("这我倒不知道。"), Tongue.S("唉。")), "react.surprised");
                     break;
                 case "bump.ok":
-                    B(Pick("哎哟！看着点路！", "哎！"), "react.surprised");
+                    B(Pick(Tongue.S("哎哟！看着点路！"), Tongue.S("哎！")), "react.surprised");
                     break;
                 case "bump.again":
-                    B("又是你！", "react.angry");
+                    B(Tongue.S("又是你！"), "react.angry");
                     break;
                 case "buy.soldout":
-                    A(player ? "还有吗？" : "还有吗？", "talk");
-                    B(Pick("今天的卖完了。", "没了，明天早点来。"), "talk.sad");
+                    A(player ? Tongue.S("还有吗？") : Tongue.S("还有吗？"), "talk");
+                    B(Pick(Tongue.S("今天的卖完了。"), Tongue.S("没了，明天早点来。")), "talk.sad");
                     break;
                 case "knock.nobody":
-                    A(Pick("有人在家吗？", "有人吗？"), "talk");
+                    A(Pick(Tongue.S("有人在家吗？"), Tongue.S("有人吗？")), "talk");
                     break;
                 case "door.opened":
-                    A(Pick("谁呀？哦，是你。", "来了来了。有事？"), "talk");
+                    A(Pick(Tongue.S("谁呀？哦，是你。"), Tongue.S("来了来了。有事？")), "talk");
                     break;
                 case "door.woke":
-                    A(Pick(hour < 6 ? "谁啊……天还没亮呢。" : hour >= 20 ? "谁啊……这么晚了。" : "谁啊……", "来了……什么事？"), "talk.bored");
+                    A(Pick(hour < 6 ? Tongue.S("谁啊……天还没亮呢。") : hour >= 20 ? Tongue.S("谁啊……这么晚了。") : Tongue.S("谁啊……"), Tongue.S("来了……什么事？")), "talk.bored");
                     break;
                 case "door.refused":
-                    A(talk.About.Length > 0 ? Pick("这么晚了，明天再来吧。", "睡下了，有事明天说。") : Pick("现在不方便，回头再说。", "忙着呢，改天吧。"), "talk.bored");
+                    A(talk.About.Length > 0 ? Pick(Tongue.S("这么晚了，明天再来吧。"), Tongue.S("睡下了，有事明天说。")) : Pick(Tongue.S("现在不方便，回头再说。"), Tongue.S("忙着呢，改天吧。")), "talk.bored");
                     break;
                 case "door.ignored":
-                    A(Pick("……没事我关门了。", "敲了门又不说话。"), "talk.bored");
+                    A(Pick(Tongue.S("……没事我关门了。"), Tongue.S("敲了门又不说话。")), "talk.bored");
                     break;
                 case "approach.waiting":
-                    A(talk.Detail == "apologise" ? Pick("那天的事，是我不对。", "有句话想跟你说……那天是我不好。") : Pick("哎，有空吗？有点事想跟你说。", "等等，我正找你呢。"), "talk");
+                    A(talk.Detail == "apologise" ? Pick(Tongue.S("那天的事，是我不对。"), Tongue.S("有句话想跟你说……那天是我不好。")) : Pick(Tongue.S("哎，有空吗？有点事想跟你说。"), Tongue.S("等等，我正找你呢。")), "talk");
                     break;
                 case "approach.ignored":
-                    A(Pick("算了。", "……不理人就算了。"), "talk.bored");
+                    A(Pick(Tongue.S("算了。"), Tongue.S("……不理人就算了。")), "talk.bored");
                     break;
                 case "approach.left":
-                    A("哎——", "talk.sad");
+                    A(Tongue.S("哎——"), "talk.sad");
                     break;
                 case "message.told":
-                    A($"{world.Name(talk.Detail)}托我带话给你：{talk.About}", "talk");
+                    A(Tongue.F($"{world.Name(talk.Detail)}托我带话给你：{talk.About}"), "talk");
                     break;
                 case "collect.asked":
-                    A(Pick($"那 {n} 文，说好的日子到了。", $"欠我的 {n} 文，该还了吧？"), "talk");
+                    A(Pick(Tongue.F($"那 {n} 文，说好的日子到了。"), Tongue.F($"欠我的 {n} 文，该还了吧？")), "talk");
                     break;
                 case "remind.asked":
-                    A($"你答应我的事（{talk.About}），怎么样了？", "talk");
+                    A(Tongue.F($"你答应我的事（{talk.About}），怎么样了？"), "talk");
                     break;
                 case "borrow.ok":
-                    A("能借我点钱吗？", "talk.embarrassed");
-                    B($"{n} 文，先拿着，七天里还我。", "talk");
+                    A(Tongue.S("能借我点钱吗？"), "talk.embarrassed");
+                    B(Tongue.F($"{n} 文，先拿着，七天里还我。"), "talk");
                     break;
                 case "borrow.refused":
-                    A("能借我点钱吗？", "talk.embarrassed");
-                    B(Pick("我也紧，借不了。", "这个……不方便。"), "talk.bored");
+                    A(Tongue.S("能借我点钱吗？"), "talk.embarrassed");
+                    B(Pick(Tongue.S("我也紧，借不了。"), Tongue.S("这个……不方便。")), "talk.bored");
                     break;
                 case "askwork.ok":
-                    A("你这儿缺人手吗？", "talk");
-                    B($"来吧，一天 {n} 文。", "talk.happy");
+                    A(Tongue.S("你这儿缺人手吗？"), "talk");
+                    B(Tongue.F($"来吧，一天 {n} 文。"), "talk.happy");
                     break;
                 case "askwork.refused":
-                    A("你这儿缺人手吗？", "talk");
-                    B(Pick("眼下不缺人。", "用不着，忙得过来。"), "talk.bored");
+                    A(Tongue.S("你这儿缺人手吗？"), "talk");
+                    B(Pick(Tongue.S("眼下不缺人。"), Tongue.S("用不着，忙得过来。")), "talk.bored");
                     break;
                 case "quit.ok":
-                    A("我不在这儿干了。", "talk");
-                    B("那好吧。", "talk");
+                    A(Tongue.S("我不在这儿干了。"), "talk");
+                    B(Tongue.S("那好吧。"), "talk");
                     break;
                 case "sell.ok":
-                    A("这个你收吗？", "talk");
-                    B($"{n} 文，我收了。", "talk");
+                    A(Tongue.S("这个你收吗？"), "talk");
+                    B(Tongue.F($"{n} 文，我收了。"), "talk");
                     break;
                 case "lodge.ok":
-                    A("今晚有铺位吗？", "talk");
-                    B(Pick($"楼上还有一个，{n} 文。", $"有，{n} 文一晚。"), "talk.happy");
+                    A(Tongue.S("今晚有铺位吗？"), "talk");
+                    B(Pick(Tongue.F($"楼上还有一个，{n} 文。"), Tongue.F($"有，{n} 文一晚。")), "talk.happy");
                     break;
                 case "lodge.refused":
-                    A("今晚的铺位，先记账上行吗？", "talk.embarrassed");
-                    B("铺位得先给钱。", "talk.bored");
+                    A(Tongue.S("今晚的铺位，先记账上行吗？"), "talk.embarrassed");
+                    B(Tongue.S("铺位得先给钱。"), "talk.bored");
                     break;
                 default:
-                    A("……", "talk");
+                    A(Tongue.S("……"), "talk");
                     break;
             }
             // The player worn out (very hungry, or tired out): whoever greets or chats with them sees it (P2, soft).
             if (player && (talk.Kind == "greet" || talk.Kind == "chat") && world.PlayerWorn && lines.Exists(l => l.Who == talk.B))
-                B(world.PlayerHunger > 1 ? "你脸色不大好，饿着呢吧？" : "你脸色不大好，累坏了吧？", "talk.sad");
+                B(world.PlayerHunger > 1 ? Tongue.S("你脸色不大好，饿着呢吧？") : Tongue.S("你脸色不大好，累坏了吧？"), "talk.sad");
             lines.RemoveAll(l => l.Text.Length == 0);
             talk.Lines.Clear();
             double each = lines.Count == 0 ? 0 : talk.Seconds / lines.Count;
@@ -283,7 +284,7 @@ namespace GenerationGame.WorldLife
             string text = Told(n, world, blames, hearer);
             // Told by one of the two (or whoever said it first): they say "I".
             if (teller.Length > 0 && teller != LifeWorld.PlayerId && (n.A == teller || n.B == teller || n.Origin == teller))
-                text = text.Replace(world.Name(teller), "我");
+                text = Tongue.Me(text, world.Name(teller));
             return text;
         }
 
@@ -294,35 +295,35 @@ namespace GenerationGame.WorldLife
             {
                 case "quarrel":
                     if (n.Amount > 0)
-                        return blames == n.A ? $"{a}为了 {amount} 文钱当着人给{b}难堪。" : blames == n.B ? $"{b}欠{a}的钱不还，还跟人吵。" : $"{a}和{b}在{place}为欠账吵了一架。";
-                    return blames == n.A ? $"{a}跑去找{b}的茬。" : blames == n.B ? $"{b}跟{a}吵起来了，嘴上不饶人。" : $"{a}和{b}在{place}吵了一架。";
+                        return blames == n.A ? Tongue.F($"{a}为了 {amount} 文钱当着人给{b}难堪。") : blames == n.B ? Tongue.F($"{b}欠{a}的钱不还，还跟人吵。") : Tongue.F($"{a}和{b}在{place}为欠账吵了一架。");
+                    return blames == n.A ? Tongue.F($"{a}跑去找{b}的茬。") : blames == n.B ? Tongue.F($"{b}跟{a}吵起来了，嘴上不饶人。") : Tongue.F($"{a}和{b}在{place}吵了一架。");
                 case "refused":
-                    return blames == n.A ? $"{a}连一点账都不肯给{b}赊。" : blames == n.B ? $"{b}在{a}那儿赊了 {amount} 文还想赊。" : $"{a}不肯再给{b}赊账了。";
+                    return blames == n.A ? Tongue.F($"{a}连一点账都不肯给{b}赊。") : blames == n.B ? Tongue.F($"{b}在{a}那儿赊了 {amount} 文还想赊。") : Tongue.F($"{a}不肯再给{b}赊账了。");
                 case "paid":
-                    return $"{a}把欠{b}的账还清了。";
+                    return Tongue.F($"{a}把欠{b}的账还清了。");
                 case "apology":
-                    return $"{a}去给{b}赔了不是，两人和好了。";
+                    return Tongue.F($"{a}去给{b}赔了不是，两人和好了。");
                 case "apology.refused":
-                    return blames == n.A ? $"{a}装模作样去赔不是，{b}没理他。" : $"{a}去赔不是，{b}不领情。";
+                    return blames == n.A ? Tongue.F($"{a}装模作样去赔不是，{b}没理他。") : Tongue.F($"{a}去赔不是，{b}不领情。");
                 case "makeup":
-                    return n.Amount > 0 ? $"{a}替{world.Name(n.Origin)}去{b}那儿说和，还替他还了 {amount} 文。" : $"{a}替{world.Name(n.Origin)}去{b}那儿说和了。";
+                    return n.Amount > 0 ? Tongue.F($"{a}替{world.Name(n.Origin)}去{b}那儿说和，还替他还了 {amount} 文。") : Tongue.F($"{a}替{world.Name(n.Origin)}去{b}那儿说和了。");
                 case "payfor":
-                    return $"那个外乡人替{b}把欠{world.Name(n.Origin)}的 {amount} 文还了。";
+                    return Tongue.F($"那个外乡人替{b}把欠{world.Name(n.Origin)}的 {amount} 文还了。");
                 case "bump":
-                    return $"那个外乡人走路不看人，把{b}撞了。";
+                    return Tongue.F($"那个外乡人走路不看人，把{b}撞了。");
                 case "rumour":
                     if (hearer.Length > 0 && world.Name(n.B) == hearer)
-                        return $"{world.Name(n.Origin)}在背后说你：{n.Text}";
-                    return blames == n.Origin && n.Origin.Length > 0 ? $"{world.Name(n.Origin)}到处说{b}的闲话：{n.Text}" : n.Text;
+                        return Tongue.F($"{world.Name(n.Origin)}在背后说你：{n.Text}");
+                    return blames == n.Origin && n.Origin.Length > 0 ? Tongue.F($"{world.Name(n.Origin)}到处说{b}的闲话：{n.Text}") : n.Text;
                 case "deed":
                 case "ties":
                 case "fire":
                 case "beast":
                 case "death":
-                    return n.Text.Length > 0 ? n.Text : $"{a}的事。";
+                    return n.Text.Length > 0 ? n.Text : Tongue.F($"{a}的事。");
                 default:
                     // (Said in words of its own: a craft shown, something worked out, a boat broken, a house begun.)
-                    return n.Text.Length > 0 ? n.Text : b.Length > 0 ? $"{a}和{b}的事。" : $"{a}的事。";
+                    return n.Text.Length > 0 ? n.Text : b.Length > 0 ? Tongue.F($"{a}和{b}的事。") : Tongue.F($"{a}的事。");
             }
         }
 

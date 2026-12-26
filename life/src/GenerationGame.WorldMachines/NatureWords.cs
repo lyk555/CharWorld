@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldMachines
 {
@@ -12,19 +13,19 @@ namespace GenerationGame.WorldMachines
         {
             switch (stuff)
             {
-                case "coke": return "焦炭";
-                case "charcoal": return "木炭";
-                case "coal": return "煤";
-                case "lime": return "石灰";
-                case "limestone": return "石灰石";
-                case "salt": return "盐";
-                case "brine": return "盐水";
-                case "ash": return "灰";
-                case "sand": return "沙子";
-                case "clay": return "黏土";
-                case "glass": return "玻璃";
-                case "ceramic": return "陶";
-                case "brick": return "砖";
+                case "coke": return Tongue.S("焦炭");
+                case "charcoal": return Tongue.S("木炭");
+                case "coal": return Tongue.S("煤");
+                case "lime": return Tongue.S("石灰");
+                case "limestone": return Tongue.S("石灰石");
+                case "salt": return Tongue.S("盐");
+                case "brine": return Tongue.S("盐水");
+                case "ash": return Tongue.S("灰");
+                case "sand": return Tongue.S("沙子");
+                case "clay": return Tongue.S("黏土");
+                case "glass": return Tongue.S("玻璃");
+                case "ceramic": return Tongue.S("陶");
+                case "brick": return Tongue.S("砖");
                 default: return stuff;
             }
         }
@@ -35,7 +36,7 @@ namespace GenerationGame.WorldMachines
             foreach (NatureWhen one in new[] { NatureWhen.Night, NatureWhen.Day, NatureWhen.Rain, NatureWhen.Dry, NatureWhen.Cold, NatureWhen.Warm })
                 if ((when & one) != 0)
                     words.Add(NatureMadeUp.WhenWords(one));
-            return string.Join("、", words);
+            return string.Join(Tongue.S("、", "when"), words);
         }
 
         /// <summary>What someone sees who sees a law happen: the thing itself, no numbers and no reasons.</summary>
@@ -43,27 +44,27 @@ namespace GenerationGame.WorldMachines
         {
             if (l.Sight.Length > 0)
                 return l.Sight;
-            string of = string.Join("或", l.Of.Select(s => n.Stuff(s)?.Name ?? s)), much = l.Gives == "lift" ? l.Share > 5 ? "，轻得很明显" : "，轻了一点" : l.Share > .7 ? "，差不多全变过去" : l.Share > .4 ? "，变过去一半上下" : "，只变过去一点";
-            return of + When(l.When) + "碰着" + n.Kind(l.Takes).Name + (l.Also.Length > 0 ? "，再加上" + n.Kind(l.Also).Name : "") + "，就" + Into(n, l.Gives) + much;
+            string of = string.Join(Tongue.S("或"), l.Of.Select(s => n.Stuff(s)?.Name ?? s)), much = l.Gives == "lift" ? l.Share > 5 ? Tongue.S("，轻得很明显") : Tongue.S("，轻了一点") : l.Share > .7 ? Tongue.S("，差不多全变过去") : l.Share > .4 ? Tongue.S("，变过去一半上下") : Tongue.S("，只变过去一点");
+            return Tongue.F($"{of}{When(l.When)}碰着{n.Kind(l.Takes).Name}{(l.Also.Length > 0 ? Tongue.F($"，再加上{n.Kind(l.Also).Name}") : "")}，就{Into(n, l.Gives)}{much}");
         }
 
         static string Into(Nature n, string kind)
         {
             switch (kind)
             {
-                case "push": return "往外顶";
-                case "turn": return "自己转起来";
-                case "heat": return "发烫";
-                case "lift": return "变轻、往上浮";
-                case "light": return "发亮";
-                case "sound": return "响";
-                case "grow": return "催得旁边的草木长得快";
-                case "warm": return "把一屋子烘暖";
-                default: return "冒出一种" + n.Kind(kind).Name;
+                case "push": return Tongue.S("往外顶");
+                case "turn": return Tongue.S("自己转起来");
+                case "heat": return Tongue.S("发烫");
+                case "lift": return Tongue.S("变轻、往上浮");
+                case "light": return Tongue.S("发亮");
+                case "sound": return Tongue.S("响", "does");
+                case "grow": return Tongue.S("催得旁边的草木长得快");
+                case "warm": return Tongue.S("把一屋子烘暖");
+                default: return Tongue.F($"冒出一种{n.Kind(kind).Name}");
             }
         }
 
-        public static string Sight(Nature n, NatureGift g) => (n.Stuff(g.Stuff)?.Name ?? g.Name) + When(g.When) + "放着不动，自己就冒出一种" + n.Kind(g.Kind).Name;
+        public static string Sight(Nature n, NatureGift g) => Tongue.F($"{(n.Stuff(g.Stuff)?.Name ?? g.Name)}{When(g.When)}放着不动，自己就冒出一种{n.Kind(g.Kind).Name}");
 
         /// <summary>
         /// A chain of parts out of words: what drives it, then a law's id for each part on from there; a law that takes a second kind has

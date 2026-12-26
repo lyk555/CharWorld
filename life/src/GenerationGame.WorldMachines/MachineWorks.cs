@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldMachines
 {
@@ -56,13 +57,13 @@ namespace GenerationGame.WorldMachines
             var run = new Run { Nature = nature, Place = place, Size = watts, Chosen = chosen, Sum = sum };
             if (!machine.Main.Whole || machine.Lifter != null && !machine.Lifter.Whole)
             {
-                sum.Why = "有一头空着，没有东西推它";
+                sum.Why = Tongue.S("有一头空着，没有东西推它");
                 return sum;
             }
             var kind = nature.Kind(machine.Main.Gives);
             if (kind == null || !kind.Out)
             {
-                sum.Why = "没接上活儿";
+                sum.Why = Tongue.S("没接上活儿");
                 return sum;
             }
             var last = Through(run, machine.Main, 0);
@@ -70,10 +71,10 @@ namespace GenerationGame.WorldMachines
             if (sum.Why.Length == 0 && machine.Lifter != null)
                 lifts = Through(run, machine.Lifter, 0).Watts;
             if (sum.Why.Length == 0 && place.Now is NatureWhen now && (run.When & ~now) != 0)
-                sum.Why = "眼下不是时候（得" + NatureWords.When(run.When & ~now) + "）";
+                sum.Why = Tongue.F($"眼下不是时候（得{NatureWords.When(run.When & ~now)}）");
             sum.Time = Nature.Time(run.When) * run.Often;
             if (sum.Why.Length == 0 && sum.Time <= 0)
-                sum.Why = "各部件要的时候凑不到一块";
+                sum.Why = Tongue.S("各部件要的时候凑不到一块");
             if (sum.Why.Length > 0)
                 return sum;
             sum.Kilograms = sum.Parts.Sum(p => p.Kilograms);
@@ -95,7 +96,7 @@ namespace GenerationGame.WorldMachines
             var sum = run.Sum;
             if (run.Fixed)
             {
-                sum.Why = "钉在地上的，走不了";
+                sum.Why = Tongue.S("钉在地上的，走不了");
                 return;
             }
             bool walked = drive.Pace > 0;
@@ -106,7 +107,7 @@ namespace GenerationGame.WorldMachines
             bool grips = machine.Main.Law.Grips;
             if (sum.Floats && grips)
             {
-                sum.Why = "离了地，轮子抓不着东西";
+                sum.Why = Tongue.S("离了地，轮子抓不着东西");
                 return;
             }
             double rolls = run.Place.Rolls * weight, fastest = walked ? drive.Pace : run.Place.Fastest * (sum.Floats ? 2 : 1), lo = 0, hi = fastest;
@@ -134,7 +135,7 @@ namespace GenerationGame.WorldMachines
             sum.Holds = load;
             sum.Gives = load * lo;
             if (lo < .2)
-                sum.Why = "推不动自己";
+                sum.Why = Tongue.S("推不动自己");
         }
 
         static double Off(double level, double wants) => wants <= 0 || level <= 0 ? 1 : Math.Min(level / wants, wants / level);
@@ -159,7 +160,7 @@ namespace GenerationGame.WorldMachines
                 }
                 if (flow.Watts <= 0)
                 {
-                    sum.Why = "这儿没有" + gift.Name;
+                    sum.Why = Tongue.F($"这儿没有{gift.Name}");
                     return flow;
                 }
                 flow.Level = gift.Level;
@@ -182,12 +183,12 @@ namespace GenerationGame.WorldMachines
                 return flow;
             if (part.From.Gives != law.Takes || law.Also.Length > 0 && part.Also.Gives != law.Also)
             {
-                sum.Why = "接不上";
+                sum.Why = Tongue.S("接不上");
                 return flow;
             }
             if (law.Needs > 0 && came.Level < law.Needs)
             {
-                sum.Why = law.Name + "：劲不够强";
+                sum.Why = Tongue.F($"{law.Name}：劲不够强");
                 return flow;
             }
             double watts = came.Watts + second.Watts, fit = run.Place.Fit;
@@ -223,7 +224,7 @@ namespace GenerationGame.WorldMachines
             }
             if (best == null)
             {
-                sum.Why = law.Name + "：没有吃得住的料（要" + string.Join("、", law.Of.Select(s => run.Nature.Stuff(s)?.Name ?? s)) + "）";
+                sum.Why = Tongue.F($"{law.Name}：没有吃得住的料（要{string.Join(Tongue.S("、"), law.Of.Select(s => run.Nature.Stuff(s)?.Name ?? s))}）");
                 return flow;
             }
             if (law.Gears && wanted > 0)

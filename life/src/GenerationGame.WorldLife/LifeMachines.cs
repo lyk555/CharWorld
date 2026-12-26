@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using GenerationGame.WorldMachines;
 using Newtonsoft.Json.Linq;
 
@@ -244,14 +245,14 @@ end
                 return 0;
             if (ThingState(thing.Id) != "good")
             {
-                why = "坏了";
+                why = Tongue.S("坏了");
                 return 0;
             }
             var nature = _town.Nature;
             var gift = nature.Gift(made.Drive);
             if (gift == null)
             {
-                why = "再也推不动了";
+                why = Tongue.S("再也推不动了");
                 return 0;
             }
             var place = new MachinePlace { Fit = made.Fit };
@@ -263,7 +264,7 @@ end
                     double wind = SailWind(at, made.Wide, t);
                     if (wind < WindLeast || wind > WindMost)
                     {
-                        why = wind < WindLeast ? "风太小" : "风太大，收了帆";
+                        why = wind < WindLeast ? Tongue.S("风太小") : Tongue.S("风太大，收了帆");
                         return 0;
                     }
                     wind = Math.Min(wind, WindFull);
@@ -274,12 +275,12 @@ end
                     var stream = _town.Streams?.Where(s => s.Off(at[0], at[1]) <= 30).OrderByDescending(s => s.Flow * s.Head).FirstOrDefault();
                     if (stream == null || stream.Flow * stream.Head <= 0)
                     {
-                        why = stream == null ? "旁边没有溪水" : "水是平的，没有落差";
+                        why = stream == null ? Tongue.S("旁边没有溪水") : Tongue.S("水是平的，没有落差");
                         return 0;
                     }
                     if (OutdoorsAt(t) < -4)
                     {
-                        why = "水冻住了";
+                        why = Tongue.S("水冻住了");
                         return 0;
                     }
                     // (Some goes by the wheel; a village's wheel takes no more than some ten kilowatts.)
@@ -290,12 +291,12 @@ end
                     var able = made.Animals.Select(Creature).Where(c => c != null && !c.Gone && !c.Lost && c.Rider.Length == 0 && c.Flesh > .4 && c.Hurt < .5).ToList();
                     if (able.Count == 0)
                     {
-                        why = "没有牲口拉";
+                        why = Tongue.S("没有牲口拉");
                         return 0;
                     }
                     if (MachineNow(thing.Id) is LifeMachineNow now && now.Day == DayOf(t) && now.Pulled >= PullsADay)
                     {
-                        why = "牲口累了";
+                        why = Tongue.S("牲口累了");
                         return 0;
                     }
                     // (Two hundred watts for every man's strength it has: a horse six hundred.)
@@ -319,7 +320,7 @@ end
             }
             if (made.Burns > 0 && FuelLeft(thing) < made.Burns * .25)
             {
-                why = "没有烧的了";
+                why = Tongue.S("没有烧的了");
                 return 0;
             }
             if (!_built.TryGetValue(thing.Id, out var machine) || machine == null)
@@ -372,7 +373,7 @@ end
                     times = 1 / (m.Tend + (1 - m.Tend) * Man / w);
                 double took = Math.Min(part, (enough - did) / times);
                 did += times * took;
-                Ran(best, from, from + took * Hour, w > Man, w > Man ? w * hands / Man : 0, why.Length > 0 ? why : "劲太小");
+                Ran(best, from, from + took * Hour, w > Man, w > Man ? w * hands / Man : 0, why.Length > 0 ? why : Tongue.S("劲太小"));
             }
             return did / hours;
         }
@@ -425,7 +426,7 @@ end
                 if (parts != null && parts.Count > 0 && Bursts(Thing(kv.Key), n, t))
                     continue;
                 if (parts != null && parts.Count > 0)
-                    Break(kv.Key, _town.Nature.Law(parts[(int)(Hash(0x3A72, _town.Things.IndexOf(Thing(kv.Key)), n, 612) * parts.Count)].Split('+')[0])?.Name + "坏了", t);
+                    Break(kv.Key, Tongue.F($"{_town.Nature.Law(parts[(int)(Hash(0x3A72, _town.Things.IndexOf(Thing(kv.Key)), n, 612) * parts.Count)].Split('+')[0])?.Name}坏了"), t);
             }
         }
 
@@ -556,7 +557,7 @@ end
         {
             if (x?.Machine == null || x.Machine.Strain <= 0 || Hash(0x3A73, _town.Things.IndexOf(x), n, 613) >= x.Machine.Strain * x.Machine.Strain)
                 return false;
-            Break(x.Id, "炸了", t);
+            Break(x.Id, Tongue.S("炸了"), t);
             if (_present.TryGetValue(x.At, out var here))
                 foreach (var r in here.Where(r => r != _player && Hash(r.Index, n, StringHash(x.Id), 614) < .6).ToList())
                 {
@@ -564,7 +565,7 @@ end
                     _sickUntil[id] = Math.Max(_sickUntil.TryGetValue(id, out double until) ? until : 0, t + 6 * Day);
                     if (Aging)
                         r.State.Health = Math.Max(.05, r.State.Health - .35);
-                    Note(t, Name(id) + "被" + x.Name + "炸伤了");
+                    Note(t, Tongue.F($"{Name(id)}被{x.Name}炸伤了"));
                 }
             string building = _town.Place(x.At)?.Building ?? "";
             if (building.Length > 0 && x.Machine.Fuel.Length > 0)
@@ -593,7 +594,7 @@ end
                 if (x.Machine != null && x.At == r.State.Place && x.Machine.Work == "blast")
                 {
                     double w = MachineGives(x, t, out string why);
-                    Ran(x, t - hours * Hour, t, w > Man, w / Man, why.Length > 0 ? why : "劲太小");
+                    Ran(x, t - hours * Hour, t, w > Man, w / Man, why.Length > 0 ? why : Tongue.S("劲太小"));
                 }
         }
 
@@ -616,14 +617,13 @@ end
             if (thing.Vehicle)
             {
                 var row = VehicleKind(thing.Kind);
-                return ThingState(thing.Id) != "good" ? "坏了" : row == null ? "走不了" : $"载 {thing.Machine.Load:0} 公斤，一小时走 {thing.Machine.Speed * 3.6:0.#} 公里" + (thing.Machine.Floats ? "，离地" : "");
+                return ThingState(thing.Id) != "good" ? Tongue.S("坏了") : row == null ? Tongue.S("走不了") : Tongue.F($"载 {thing.Machine.Load:0} 公斤，一小时走 {thing.Machine.Speed * 3.6:0.#} 公里{(thing.Machine.Floats ? Tongue.S("，离地") : "")}");
             }
             double w = MachineGives(thing, Now, out string why);
-            return w > Man || Natural && w > 1 ? $"转得动，顶 {(w / Man < 9.5 && Natural ? Math.Round(w / Man, 1) : Math.Round(w / Man))} 个人" : "停着，" + (why.Length > 0 ? why : "劲太小");
+            return w > Man || Natural && w > 1 ? Tongue.F($"转得动，顶 {(w / Man < 9.5 && Natural ? Math.Round(w / Man, 1) : Math.Round(w / Man))} 个人") : Tongue.F($"停着，{(why.Length > 0 ? why : Tongue.S("劲太小"))}");
         }
 
         // The day's machines, a line of the town log.
-        string MachineLines(LifeGoodsDay d) => "  机器：" + string.Join("；", d.Machines.Select(kv => (Thing(kv.Key)?.Name ?? kv.Key)
-            + (kv.Value.Ran > 0 ? $"转了 {kv.Value.Ran:0.#} 个钟头（顶 {kv.Value.Men / kv.Value.Ran:0} 个人）" : "没转") + (kv.Value.Stood > .05 ? $"，停了 {kv.Value.Stood:0.#} 个钟头：{kv.Value.Why}" : ""))) + "\n";
+        string MachineLines(LifeGoodsDay d) => Tongue.F($"  机器：{string.Join(Tongue.S("；"), d.Machines.Select(kv => Tongue.F($"{(Thing(kv.Key)?.Name ?? kv.Key)}{(kv.Value.Ran > 0 ? Tongue.F($"转了 {kv.Value.Ran:0.#} 个钟头（顶 {kv.Value.Men / kv.Value.Ran:0} 个人）") : Tongue.S("没转"))}{(kv.Value.Stood > .05 ? Tongue.F($"，停了 {kv.Value.Stood:0.#} 个钟头：{kv.Value.Why}") : "")}", "ran")))}\n");
     }
 }

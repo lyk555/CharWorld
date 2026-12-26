@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GenerationGame.Lua;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -18,7 +19,7 @@ namespace GenerationGame.WorldLife
 
         public const int InArms = 0, AChild = 1, HalfGrown = 2, Grown = 3, AnOld = 4;
         public static readonly string[] StageIds = { "in_arms", "child", "youth", "adult", "old" };
-        public static readonly string[] StageNames = { "怀里抱的", "孩子", "半大", "成人", "老人" };
+        public static readonly string[] StageNames = { Tongue.S("怀里抱的"), Tongue.S("孩子"), Tongue.S("半大"), Tongue.S("成人"), Tongue.S("老人") };
 
         public int StageAt(double age) => age < Child ? InArms : age < Youth ? AChild : age < Adult ? HalfGrown : age < Old ? Grown : AnOld;
     }
@@ -61,11 +62,11 @@ namespace GenerationGame.WorldLife
 
         static readonly Dictionary<string, LifeIllness> Common = new[]
         {
-            new LifeIllness { Id = "chill", Name = "风寒", Cold = .5, Wet = .12, Weak = .02, Seasons = new[] { .004, .001, .005, .012 }, Spread = .008, Hidden = .5, From = 3, To = 6, Harm = .035, Safe = 10 },
-            new LifeIllness { Id = "flux", Name = "痢疾", Foul = .35, Weak = .01, Seasons = new[] { .001, .005, .002, .0005 }, Spread = .006, Hidden = .5, From = 3, To = 7, Harm = .06, Safe = 14 },
-            new LifeIllness { Id = "consumption", Name = "痨病", Weak = .012, Seasons = new[] { .0001, .0001, .0001, .0002 }, Spread = .0004, Hidden = 4, From = 28, To = 84, Harm = .024, Lays = false },
-            new LifeIllness { Id = "childbed", Name = "产后热", Birth = .06, From = 3, To = 7, Harm = .1 },
-            new LifeIllness { Id = "plague", Name = "瘟疫", Spread = .035, Hidden = 1.5, From = 4, To = 8, Harm = .21, Safe = -1 },
+            new LifeIllness { Id = "chill", Name = Tongue.S("风寒"), Cold = .5, Wet = .12, Weak = .02, Seasons = new[] { .004, .001, .005, .012 }, Spread = .008, Hidden = .5, From = 3, To = 6, Harm = .035, Safe = 10 },
+            new LifeIllness { Id = "flux", Name = Tongue.S("痢疾"), Foul = .35, Weak = .01, Seasons = new[] { .001, .005, .002, .0005 }, Spread = .006, Hidden = .5, From = 3, To = 7, Harm = .06, Safe = 14 },
+            new LifeIllness { Id = "consumption", Name = Tongue.S("痨病"), Weak = .012, Seasons = new[] { .0001, .0001, .0001, .0002 }, Spread = .0004, Hidden = 4, From = 28, To = 84, Harm = .024, Lays = false },
+            new LifeIllness { Id = "childbed", Name = Tongue.S("产后热"), Birth = .06, From = 3, To = 7, Harm = .1 },
+            new LifeIllness { Id = "plague", Name = Tongue.S("瘟疫"), Spread = .035, Hidden = 1.5, From = 4, To = 8, Harm = .21, Safe = -1 },
         }.ToDictionary(x => x.Id, StringComparer.Ordinal);
 
         public static IEnumerable<string> CommonIds => Common.Keys;

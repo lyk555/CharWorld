@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -69,10 +70,10 @@ namespace GenerationGame.WorldLife
         /// <summary>What the player waits for (the wait deed's detail), while waiting.</summary>
         public string PlayerWaitsFor => _player.State.Doing == "wait" ? _playerWait : "";
         /// <summary>What the player is doing while they rest, in words: asleep, or waiting for what ("" when neither).</summary>
-        public string RestWords => PlayerAway ? "在镇外，坐下一班" + LineName(_playerLine) + "回来" : _player.State.Doing == "sleep" ? (_playerSleepsWell ? "在铺位上睡着" : "睡着（没有铺位）")
-            : _player.State.Doing == "wait" ? "等" + Awaited(_playerWait)
-            : _player.State.Doing == "tinker" ? (_playerWait.Length > 0 ? CraftName(_playerWait) : "琢磨" + (_player.State.Try?.What ?? ""))
-            : _player.State.Doing == "work" ? (_player.Load != null ? "扛货" : "等着扛货") + $"，今天扛了 {PlayerDayOf(Now).Trips} 趟"
+        public string RestWords => PlayerAway ? Tongue.F($"在镇外，坐下一班{LineName(_playerLine)}回来") : _player.State.Doing == "sleep" ? (_playerSleepsWell ? Tongue.S("在铺位上睡着") : Tongue.S("睡着（没有铺位）"))
+            : _player.State.Doing == "wait" ? Tongue.F($"等{Awaited(_playerWait)}")
+            : _player.State.Doing == "tinker" ? (_playerWait.Length > 0 ? CraftName(_playerWait) : Tongue.F($"琢磨{(_player.State.Try?.What ?? "")}"))
+            : _player.State.Doing == "work" ? Tongue.F($"{(_player.Load != null ? Tongue.S("扛货") : Tongue.S("等着扛货"))}，今天扛了 {PlayerDayOf(Now).Trips} 趟")
             : "";
         /// <summary>The people the player has come across, by id.</summary>
         public IReadOnlyDictionary<string, LifeKnown> Known => _known;
@@ -84,7 +85,7 @@ namespace GenerationGame.WorldLife
         public string Called(string id)
         {
             if (id == PlayerId)
-                return "我";
+                return Tongue.English ? PlayerName : "我";
             if (id.Length == 0)
                 return Name(id);
             if (_known.TryGetValue(id, out var k) && k.Named)
@@ -93,10 +94,10 @@ namespace GenerationGame.WorldLife
             if (p == null)
                 return Name(id);
             if (p.Kind.Length > 0 && _town.Kind(p.Kind) is LifeKind kind && kind.Name.Length > 0)
-                return "一个" + kind.Name;
+                return Tongue.F($"一个{kind.Name}");
             if (p.Work.Length > 0 && _town.Place(p.Work) is LifePlace work)
-                return (work.Name.Length > 0 ? work.Name : work.Id) + "的人";
-            return "一个镇上的人";
+                return Tongue.F($"{(work.Name.Length > 0 ? work.Name : work.Id)}的人");
+            return Tongue.S("一个镇上的人");
         }
 
         // ── the player's own deeds ──
@@ -203,7 +204,7 @@ namespace GenerationGame.WorldLife
             if (_playerLives)
             {
                 var night = PlayerDayOf(t - 4 * Hour);
-                night.Slept = _playerSleepsWell ? "铺位" : night.Slept.Length > 0 ? night.Slept : "露宿";
+                night.Slept = _playerSleepsWell ? Tongue.S("铺位") : night.Slept.Length > 0 ? night.Slept : Tongue.S("露宿");
             }
             PlayerRest("sleep", "", morning - t <= 14 * Hour ? morning : t + 8 * Hour, t);
         }
@@ -287,7 +288,7 @@ namespace GenerationGame.WorldLife
             var s = _player.State;
             string was = s.Doing;
             // Of their own accord: up, or done waiting.
-            string said = why.Length > 0 ? why : was == "sleep" ? "起来了" : was == "work" ? "不干了" : was == "tinker" ? "放下手里的活" : "不等了";
+            string said = why.Length > 0 ? why : was == "sleep" ? Tongue.S("起来了") : was == "work" ? Tongue.S("不干了") : was == "tinker" ? Tongue.S("放下手里的活") : Tongue.S("不等了");
             s.Doing = "";
             _playerWait = "";
             _playerUntil = double.PositiveInfinity;
@@ -322,13 +323,13 @@ namespace GenerationGame.WorldLife
                 return;
             }
             string what = _playerWait;
-            string why = _player.State.Doing == "tinker" ? (what.Length == 0 ? "今天就试到这儿" : "料用完了，或者手酸了，歇一歇") : _player.State.Doing == "sleep" ? (HourOf(t) >= 5 && HourOf(t) < 9 ? "天亮了" : "睡醒了")
-                : what.StartsWith("until:", StringComparison.Ordinal) ? "到点了"
-                : what.StartsWith("open:", StringComparison.Ordinal) ? PlaceName(what.Substring(5)) + "开门了"
-                : what == "ship" ? (ShipIn(t) ? ShipWord + "到了" : "没等到" + ShipWord)
-                : what == LineWaits ? "到站了"
-                : what.StartsWith("who:", StringComparison.Ordinal) ? "没等到" + Called(what.Substring(4))
-                : "等够了";
+            string why = _player.State.Doing == "tinker" ? (what.Length == 0 ? Tongue.S("今天就试到这儿") : Tongue.S("料用完了，或者手酸了，歇一歇")) : _player.State.Doing == "sleep" ? (HourOf(t) >= 5 && HourOf(t) < 9 ? Tongue.S("天亮了") : Tongue.S("睡醒了"))
+                : what.StartsWith("until:", StringComparison.Ordinal) ? Tongue.S("到点了")
+                : what.StartsWith("open:", StringComparison.Ordinal) ? Tongue.F($"{PlaceName(what.Substring(5))}开门了")
+                : what == "ship" ? (ShipIn(t) ? Tongue.F($"{ShipWord}到了") : Tongue.F($"没等到{ShipWord}"))
+                : what == LineWaits ? Tongue.S("到站了")
+                : what.StartsWith("who:", StringComparison.Ordinal) ? Tongue.F($"没等到{Called(what.Substring(4))}")
+                : Tongue.S("等够了");
             PlayerStir(t, why);
         }
 
@@ -340,7 +341,7 @@ namespace GenerationGame.WorldLife
                 return;
             if (s.Doing == "wait" && _playerWait == "who:" + r.State.Person.Id)
             {
-                PlayerStir(t, Called(r.State.Person.Id) + "来了");
+                PlayerStir(t, Tongue.F($"{Called(r.State.Person.Id)}来了"));
                 return;
             }
             if (Awake(_player))
@@ -370,7 +371,7 @@ namespace GenerationGame.WorldLife
                 var news = _news.FirstOrDefault(n => n.Id == blaze.News);
                 if (news != null)
                     Hear(_player, news, "", true, t, "");
-                PlayerStir(t, "失火了");
+                PlayerStir(t, Tongue.S("失火了"));
             }
         }
 
@@ -397,114 +398,111 @@ namespace GenerationGame.WorldLife
                 Know(other, t, true);
                 // Someone came to them (asking for what is due): a wait ends.
                 if (talk.A != PlayerId && PlayerResting)
-                    PlayerStir(t, talk.Kind == "deed" ? PlayerWords(talk) : Called(talk.A) + "找你说话");
+                    PlayerStir(t, talk.Kind == "deed" ? PlayerWords(talk) : Tongue.F($"{Called(talk.A)}找你说话"));
                 if (_known.TryGetValue(other, out var k))
                 {
                     ++k.Dealt;
-                    var said = talk.Lines.LastOrDefault(l => l.Who == other);
-                    if (said != null && said.Text.Length > 0)
-                    {
-                        k.Said = said.Text;
-                        k.SaidAt = t;
-                    }
+                    LastSaid(k, talk, t);
                 }
                 return;
             }
             if (talk.Saw.Contains(PlayerId))
             {
-                // Called by their name to their face, they are known by it (a name of one letter is not told from the words round it).
+                // Called by their name to their face, they are known by it.
                 foreach (string id in new[] { talk.A, talk.B })
-                {
-                    string name = Name(id);
-                    Know(id, t, name.Length > 1 && talk.Lines.Any(l => l.Who != id && l.Text.Contains(name)));
-                }
+                    Know(id, t, Named(talk, id));
                 if (PlayerResting && Loud(talk))
                     PlayerStir(t, PlayerWords(talk));
                 return;
             }
             // Asleep where something loud goes on: woken by it.
             if (PlayerResting && _player.Present && talk.Place == _player.State.Place && Loud(talk))
-                PlayerStir(t, "被吵醒了：" + PlayerWords(talk));
+                PlayerStir(t, Tongue.F($"被吵醒了：{PlayerWords(talk)}"));
         }
 
         // What came of a talk of the player's (agreed, done, or not done), as they would tell it.
         string Agreed(LifeTalk x) =>
-            ((x.Agreements.Count > 0 ? "：" + string.Join("，", x.Agreements) : "") + (x.Problems.Count > 0 ? "（" + string.Join("；", x.Problems) + "）" : "")).Replace(PlayerName, "我");
+            Self((x.Agreements.Count > 0 ? Tongue.F($"：{string.Join(Tongue.S("，"), x.Agreements)}") : "") + (x.Problems.Count > 0 ? Tongue.F($"（{string.Join(Tongue.S("；"), x.Problems)}）") : ""));
+
+        // (In English the whole of it is turned to "I" at the end: PlayerWords.)
+        static string Self(string text) => Tongue.English ? text : text.Replace(PlayerName, "我");
 
         // Something going on by them that stops a wait or wakes a sleeper: a quarrel, a debt asked for, a deed done, someone run into.
         static bool Loud(LifeTalk talk) =>
             talk.Outcome == "quarrel" || talk.Kind == "collect" || talk.Kind == "confront" || talk.Kind == "deed" || talk.Kind == "bump" && talk.Notable;
 
         /// <summary>A talk as the player would tell it: people as they call them (themselves 我); what they did, from their side.</summary>
-        public string PlayerWords(LifeTalk x)
+        public string PlayerWords(LifeTalk x) => Tongue.English ? Tongue.Line(Tongue.Me(PlayerTells(x), PlayerName)) : PlayerTells(x);
+
+        string PlayerTells(LifeTalk x)
         {
             string a = Called(x.A), b = Called(x.B), n = x.Amount.ToString("0");
             switch (x.Kind)
             {
                 case "greet":
-                    return x.Outcome == "cold" ? $"{a}跟{b}打招呼，{b}爱理不理" : $"{a}跟{b}打了个招呼";
+                    return x.Outcome == "cold" ? Tongue.F($"{a}跟{b}打招呼，{b}爱理不理") : Tongue.F($"{a}跟{b}打了个招呼");
                 case "snub":
-                    return $"{a}不理{b}";
+                    return Tongue.F($"{a}不理{b}");
                 case "chat":
-                    return x.Outcome == "told" && x.News != null ? (x.A == PlayerId ? $"跟{b}闲聊，{b}说起一件事" : $"{a}跟{b}说起：{LifeLines.Tell(x.News, this, x.A, b)}")
-                        : x.A == PlayerId ? $"跟{b}闲聊了几句" : $"{a}和{b}聊了几句";
+                    return x.Outcome == "told" && x.News != null ? (x.A == PlayerId ? Tongue.F($"跟{b}闲聊，{b}说起一件事") : Tongue.F($"{a}跟{b}说起：{LifeLines.Tell(x.News, this, x.A, b)}"))
+                        : x.A == PlayerId ? Tongue.F($"跟{b}闲聊了几句") : Tongue.F($"{a}和{b}聊了几句");
                 case "buy":
                 case "credit":
                 {
                     if (x.A != PlayerId)
-                        return x.Kind == "credit" ? LifeLog.Describe(x, this, Called, false) : $"{a}在{b}那儿买东西";
+                        return x.Kind == "credit" ? LifeLog.Describe(x, this, Called, false) : Tongue.F($"{a}在{b}那儿买东西");
                     var parts = (x.Detail ?? "").Split(':');
-                    string what = parts[0] == "eat" ? "吃了一顿" : parts[0] == "drink" ? "喝了一杯" : "买了" + (parts.Length > 1 ? Goods(parts[1])?.Name ?? parts[1] : "东西");
-                    return x.Outcome == "soldout" ? $"想在{b}那儿{(parts[0] == "eat" ? "吃一顿" : parts[0] == "drink" ? "喝一杯" : "买东西")}，卖完了"
-                        : x.Outcome == "refused" ? $"想在{b}那儿赊，{b}不肯"
-                        : x.Kind == "credit" ? $"在{b}那儿{what}，赊着，{n} 文" : $"在{b}那儿{what}，{n} 文";
+                    string what = parts[0] == "eat" ? Tongue.S("吃了一顿") : parts[0] == "drink" ? Tongue.S("喝了一杯") : Tongue.F($"买了{(parts.Length > 1 ? Goods(parts[1])?.Name ?? parts[1] : Tongue.S("东西"))}");
+                    return x.Outcome == "soldout" ? Tongue.F($"想在{b}那儿{(parts[0] == "eat" ? Tongue.S("吃一顿") : parts[0] == "drink" ? Tongue.S("喝一杯", "to") : Tongue.S("买东西", "to"))}，卖完了")
+                        : x.Outcome == "refused" ? Tongue.F($"想在{b}那儿赊，{b}不肯")
+                        : x.Kind == "credit" ? Tongue.F($"在{b}那儿{what}，赊着，{n} 文") : Tongue.F($"在{b}那儿{what}，{n} 文");
                 }
                 case "lodge":
-                    return x.Outcome == "refused" ? $"想在{b}那儿赊个铺位，{b}不肯" : $"在{b}那儿租了个铺位，{n} 文";
+                    return x.Outcome == "refused" ? Tongue.F($"想在{b}那儿赊个铺位，{b}不肯") : Tongue.F($"在{b}那儿租了个铺位，{n} 文");
                 case "sell":
-                    return $"把{Goods(x.Detail)?.Name ?? x.Detail}卖给{b}，{n} 文";
+                    return Tongue.F($"把{Goods(x.Detail)?.Name ?? x.Detail}卖给{b}，{n} 文");
                 case "collect" when x.B == PlayerId:
-                    return $"{a}来讨账：{n} 文，说好的日子到了";
+                    return Tongue.F($"{a}来讨账：{n} 文，说好的日子到了");
                 case "repay" when x.B == PlayerId:
-                    return $"{a}还了我 {n} 文{(x.Outcome == "paid" ? "，还清了" : "")}";
+                    return Tongue.F($"{a}还了我 {n} 文{(x.Outcome == "paid" ? Tongue.S("，还清了") : "")}");
                 case "message":
-                    return $"{a}给我带话：{Called(x.Detail)}{x.About}";
+                    return Tongue.F($"{a}给我带话：{Called(x.Detail)}{x.About}");
                 case KnockDeed:
-                    return $"敲了{DoorOf(x)}的门，没人应";
+                    return Tongue.F($"敲了{DoorOf(x)}的门，没人应");
                 case "door":
-                    return x.Outcome == "refused" ? $"敲了{DoorOf(x)}的门，{a}隔着门说{(x.About.Length > 0 ? x.About : "不方便")}，没开"
-                        : x.Outcome == "ignored" ? $"{a}开了门，我没说话，{a}又关上了"
-                        : x.Outcome == "woke" ? $"敲了{DoorOf(x)}的门，把{a}吵醒了，{a}来开了门"
-                        : $"敲了{DoorOf(x)}的门，{a}来开了门";
+                    return x.Outcome == "refused" ? Tongue.F($"敲了{DoorOf(x)}的门，{a}隔着门说{(x.About.Length > 0 ? x.About : Tongue.S("不方便"))}，没开")
+                        : x.Outcome == "ignored" ? Tongue.F($"{a}开了门，我没说话，{a}又关上了")
+                        : x.Outcome == "woke" ? Tongue.F($"敲了{DoorOf(x)}的门，把{a}吵醒了，{a}来开了门")
+                        : Tongue.F($"敲了{DoorOf(x)}的门，{a}来开了门");
                 case "approach":
-                    return x.Outcome == "ignored" ? $"{a}来找我说话，我没理" : x.Outcome == "left" ? $"{a}来找我说话，我走开了" : $"{a}来找我，有话说：{x.About}";
+                    return x.Outcome == "ignored" ? Tongue.F($"{a}来找我说话，我没理") : x.Outcome == "left" ? Tongue.F($"{a}来找我说话，我走开了") : Tongue.F($"{a}来找我，有话说：{x.About}");
                 case "remind":
-                    return $"{a}问我答应的事：{x.About}";
+                    return Tongue.F($"{a}问我答应的事：{x.About}");
                 case "borrow":
-                    return x.Outcome == "refused" ? $"想向{b}借点钱，{b}不肯" : $"向{b}借了钱" + Agreed(x);
+                    return x.Outcome == "refused" ? Tongue.F($"想向{b}借点钱，{b}不肯") : Tongue.F($"向{b}借了钱{Agreed(x)}");
                 case "askwork":
-                    return x.Outcome == "refused" ? $"问{b}有没有活，{b}说不缺人" : $"问{b}有没有活" + Agreed(x);
+                    return x.Outcome == "refused" ? Tongue.F($"问{b}有没有活，{b}说不缺人") : Tongue.F($"问{b}有没有活{Agreed(x)}");
                 case "quit":
-                    return $"不在{b}那儿干了";
+                    return Tongue.F($"不在{b}那儿干了");
                 case "repay":
-                    return x.A == PlayerId ? $"还了{b} {n} 文{(x.Outcome == "paid" ? "，还清了" : "")}" : LifeLog.Describe(x, this, Called, false);
+                    return x.A == PlayerId ? Tongue.F($"还了{b} {n} 文{(x.Outcome == "paid" ? Tongue.S("，还清了") : "")}") : LifeLog.Describe(x, this, Called, false);
                 case "collect":
-                    return x.A == PlayerId ? (x.Outcome == "begged" ? $"向{b}讨 {n} 文，{b}求再宽限几天" : $"向{b}讨账，{b}还了 {n} 文{(x.Outcome == "paid" ? "，清了" : "")}") : LifeLog.Describe(x, this, Called, false);
+                    return x.A == PlayerId ? (x.Outcome == "begged" ? Tongue.F($"向{b}讨 {n} 文，{b}求再宽限几天") : Tongue.F($"向{b}讨账，{b}还了 {n} 文{(x.Outcome == "paid" ? Tongue.S("，清了") : "")}")) : LifeLog.Describe(x, this, Called, false);
                 case "tell":
-                    return $"{a}跟{b}说了件听来的事";
+                    return Tongue.F($"{a}跟{b}说了件听来的事");
                 case "listen":
-                    return $"{b}站住听{a}说话";
+                    return Tongue.F($"{b}站住听{a}说话");
                 case "say":
-                    return $"{a}跟{b}说了几句" + Agreed(x);
+                    return Tongue.F($"{a}跟{b}说了几句{Agreed(x)}");
                 case "bump":
-                    return $"{a}{(x.Outcome == "again" ? "又" : "")}撞了{b}";
+                    return Tongue.F($"{a}{(x.Outcome == "again" ? Tongue.S("又") : "")}撞了{b}");
                 case "payfor":
-                    return $"{a}替{b}还了欠{Called(x.News?.Origin ?? "")}的 {n} 文";
+                    return Tongue.F($"{a}替{b}还了欠{Called(x.News?.Origin ?? "")}的 {n} 文");
                 case "apologise":
-                    return x.Outcome == "accepted" ? $"{a}给{b}赔不是，{b}接受了" : x.Outcome == "refused" ? $"{a}给{b}赔不是，{b}不领情" : $"{a}给{b}赔不是";
+                    return x.Outcome == "accepted" ? Tongue.F($"{a}给{b}赔不是，{b}接受了") : x.Outcome == "refused" ? Tongue.F($"{a}给{b}赔不是，{b}不领情") : Tongue.F($"{a}给{b}赔不是");
                 case "deed":
                     // What a mind meant and the world did (P4): in its own words, the player in them as 我.
-                    return (x.Outcome == "failed" ? $"{a}想{x.About}，没成" : $"{a}{x.About}").Replace(PlayerName, "我");
+                    return (x.Outcome == "failed" ? Tongue.F($"{a}想{x.About}，没成") : Tongue.F($"{a}{x.About}", "deed")) is var done && Tongue.English ? done : done.Replace(PlayerName, "我");
                 default:
                     return LifeLog.Describe(x, this, Called, false);
             }
@@ -524,15 +522,15 @@ namespace GenerationGame.WorldLife
             {
                 if (e.Person != PlayerId || DayOf(e.Time) != day || e.Kind == LifeEvent.Kinds.Talk || e.Kind == LifeEvent.Kinds.Met)
                     continue;
-                string text = e.Kind == LifeEvent.Kinds.Arrive ? "到了" + PlaceName(e.Place)
-                    : e.Kind == LifeEvent.Kinds.Go ? "离开" + PlaceName(e.Other)
-                    : e.Doing == "sleep" ? (e.Place.Length > 0 ? "在" + PlaceName(e.Place) : "在路边") + "睡下"
-                    : e.Doing == "wait" ? "等" + Awaited(e.Other)
-                    : e.Doing == "work" ? "在" + PlaceName(e.Place) + (e.Other == "job" ? "干活" : "扛货")
-                    : e.Doing == "tinker" ? "在" + PlaceName(e.Place) + (e.Other.Length > 0 ? CraftName(e.Other) : "琢磨东西")
+                string text = e.Kind == LifeEvent.Kinds.Arrive ? Tongue.F($"到了{PlaceName(e.Place)}")
+                    : e.Kind == LifeEvent.Kinds.Go ? Tongue.F($"离开{PlaceName(e.Other)}")
+                    : e.Doing == "sleep" ? Tongue.F($"{(e.Place.Length > 0 ? Tongue.F($"在{PlaceName(e.Place)}") : Tongue.S("在路边"))}睡下")
+                    : e.Doing == "wait" ? Tongue.F($"等{Awaited(e.Other)}")
+                    : e.Doing == "work" ? Tongue.F($"在{PlaceName(e.Place)}{(e.Other == "job" ? Tongue.S("干活") : Tongue.S("扛货"))}", "then")
+                    : e.Doing == "tinker" ? Tongue.F($"在{PlaceName(e.Place)}{(e.Other.Length > 0 ? CraftName(e.Other) : Tongue.S("琢磨东西"))}", "craft")
                     : e.Doing == "craft" ? e.Other
-                    : e.Doing == "eat" ? "吃了带着的" + (Goods(e.Other)?.Name ?? e.Other)
-                    : e.Doing == "up" ? (e.Other.Length > 0 ? e.Other : "起来了")
+                    : e.Doing == "eat" ? Tongue.F($"吃了带着的{(Goods(e.Other)?.Name ?? e.Other)}")
+                    : e.Doing == "up" ? (e.Other.Length > 0 ? e.Other : Tongue.S("起来了"))
                     : "";
                 if (text.Length > 0)
                     notes.Add(new LifeNote { Time = e.Time, Kind = e.Kind == LifeEvent.Kinds.Arrive ? "went" : e.Kind == LifeEvent.Kinds.Go ? "left" : e.Doing, Text = text });
@@ -556,17 +554,17 @@ namespace GenerationGame.WorldLife
                 if (DayOf(h.Time) != day || h.From.Length == 0 && h.Saw && h.News.Kind != "fire" && h.News.Kind != "happen" || toldThem.Contains((h.Time, h.From)))
                     continue;
                 string said = LifeLines.Tell(h.News, this, h.From, PlayerName);
-                notes.Add(new LifeNote { Time = h.Time, Kind = "heard", Text = h.From.Length > 0 ? "听" + Called(h.From) + "说：" + said : said });
+                notes.Add(new LifeNote { Time = h.Time, Kind = "heard", Text = h.From.Length > 0 ? Tongue.F($"听{Called(h.From)}说：{said}") : said });
             }
             return notes.OrderBy(n => n.Time).ToList();
         }
 
         string Awaited(string what) =>
-            what.StartsWith("until:", StringComparison.Ordinal) && double.TryParse(what.Substring(6), NumberStyles.Float, CultureInfo.InvariantCulture, out double at) ? "到 " + LifeLog.Clock(at)
-            : what.StartsWith("who:", StringComparison.Ordinal) ? Called(what.Substring(4)) + "来"
-            : what.StartsWith("open:", StringComparison.Ordinal) ? PlaceName(what.Substring(5)) + "开门"
-            : what == "ship" ? ShipWord + "来"
-            : what == LineWaits ? "到站"
+            what.StartsWith("until:", StringComparison.Ordinal) && double.TryParse(what.Substring(6), NumberStyles.Float, CultureInfo.InvariantCulture, out double at) ? Tongue.F($"到 {LifeLog.Clock(at)}")
+            : what.StartsWith("who:", StringComparison.Ordinal) ? Tongue.F($"{Called(what.Substring(4))}来")
+            : what.StartsWith("open:", StringComparison.Ordinal) ? Tongue.F($"{PlaceName(what.Substring(5))}开门")
+            : what == "ship" ? Tongue.F($"{ShipWord}来")
+            : what == LineWaits ? Tongue.S("到站")
             : "";
     }
 }

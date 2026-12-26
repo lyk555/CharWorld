@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using GenerationGame.Text;
 using Newtonsoft.Json.Linq;
 
 namespace GenerationGame.WorldLife
@@ -120,10 +121,10 @@ namespace GenerationGame.WorldLife
                         AddCreature(a, t, from != null ? new[] { from[0] + 2.5 * Math.Cos(i * 2.4) * Math.Sqrt(i), from[1] + 2.5 * Math.Sin(i * 2.4) * Math.Sqrt(i), from[2] } : null);
                     }
                     var species = Species(h.Like);
-                    string words = n > 1 ? $"来了 {n} 只{species.Name}" : (h.Name ?? "").Length > 0 ? $"{(owner.Length > 0 ? Name(owner) + "得了一只" + species.Name + "，叫" : "来了一只" + species.Name + "，叫")}{h.Name.Trim()}" : (owner.Length > 0 ? Name(owner) + "得了一只" : "来了一只") + species.Name;
+                    string words = n > 1 ? Tongue.F($"来了 {n} 只{species.Name}") : (h.Name ?? "").Length > 0 ? owner.Length > 0 ? Tongue.F($"{Name(owner)}得了一只{species.Name}，叫{h.Name.Trim()}") : Tongue.F($"来了一只{species.Name}，叫{h.Name.Trim()}") : owner.Length > 0 ? Tongue.F($"{Name(owner)}得了一只{species.Name}") : Tongue.F($"来了一只{species.Name}");
                     Beast(_creatures.Last(), "came", words, t);
                     if (species.Strength >= .5 && owner.Length == 0)
-                        Spread("beast", "", "镇子边上有" + species.Name + (n > 1 ? $"，{n} 只" : "") + "。", home?.Id ?? "", t, .6);
+                        Spread("beast", "", Tongue.F($"镇子边上有{species.Name}{(n > 1 ? Tongue.F($"，{n} 只") : "")}。"), home?.Id ?? "", t, .6);
                     break;
                 }
                 case "spook":
@@ -135,9 +136,9 @@ namespace GenerationGame.WorldLife
                         c.Afraid = "";
                         // Bolted: off somewhere, not home.
                         Set(c, Of(c), new Want { Doing = "flee", What = "", To = Refuge(c, here, here, here, t), Minutes = 10, Run = true }, t);
-                        Beast(c, "spooked", CreatureName(c) + "惊了" + (string.IsNullOrWhiteSpace(h.Text) ? "" : "：" + h.Text.Trim()), t);
+                        Beast(c, "spooked", Tongue.F($"{CreatureName(c)}惊了{(string.IsNullOrWhiteSpace(h.Text) ? "" : Tongue.F($"：{h.Text.Trim()}"))}"), t);
                         if (c.Animal.Owner.Length > 0 && Of(c).Height > .9)
-                            Strays(c, "惊了，挣脱跑了", t);
+                            Strays(c, Tongue.S("惊了，挣脱跑了"), t);
                     }
                     break;
                 case "murrain":
@@ -147,22 +148,22 @@ namespace GenerationGame.WorldLife
                     {
                         c.Flesh -= .3 + .9 * Hash(500000 + c.Index, c.Forks, 50, 705);
                         if (c.Flesh <= 0)
-                            CreatureDies(c, "得瘟病死了", "", t);
+                            CreatureDies(c, Tongue.S("得瘟病死了"), "", t);
                     }
                     if (ill.Count > 0)
-                        Spread("beast", "", Of(ill[0]).Name + "闹瘟病，死了 " + ill.Count(c => c.Gone) + " 只。", "", t, .6);
+                        Spread("beast", "", Tongue.F($"{Of(ill[0]).Name}闹瘟病，死了 {ill.Count(c => c.Gone)} 只。"), "", t, .6);
                     break;
                 }
                 case "beastgone":
                     foreach (var c in BeastsOf(h.Who).ToList())
                     {
-                        Beast(c, "left", CreatureName(c) + "走了", t);
+                        Beast(c, "left", Tongue.F($"{CreatureName(c)}走了"), t);
                         LeaveAnimal(c.Id);
                     }
                     break;
                 case "killbeast":
                     foreach (var c in BeastsOf(h.Who).ToList())
-                        CreatureDies(c, string.IsNullOrWhiteSpace(h.Text) ? "死了" : h.Text.Trim(), "", t);
+                        CreatureDies(c, string.IsNullOrWhiteSpace(h.Text) ? Tongue.S("死了") : h.Text.Trim(), "", t);
                     break;
                 case "givebeast":
                     foreach (var c in BeastsOf(h.Who).ToList())
@@ -183,7 +184,7 @@ namespace GenerationGame.WorldLife
                 c.Animal.Follows = "";
             c.Animal.Range = "";
             c.Lost = false;
-            Beast(c, "given", was.Length > 0 && was != to ? $"{Name(was)}的{Of(c).Name}归了{Name(to)}" : $"{Name(to)}收养了{name}", t);
+            Beast(c, "given", was.Length > 0 && was != to ? Tongue.F($"{Name(was)}的{Of(c).Name}归了{Name(to)}") : Tongue.F($"{Name(to)}收养了{name}"), t);
         }
 
         // What a deed does to an animal (the referee's `animal`): why not, or "".
@@ -196,9 +197,9 @@ namespace GenerationGame.WorldLife
             switch (verb)
             {
                 case "kill":
-                    CreatureDies(c, "被" + Name(by) + "打死了", by, t);
+                    CreatureDies(c, Tongue.F($"被{Name(by)}打死了"), by, t);
                     if (c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var o) && !o.Gone)
-                        Nudge(o, by, -.35, "打死了我的" + Of(c).Name);
+                        Nudge(o, by, -.35, Tongue.F($"打死了我的{Of(c).Name}"));
                     return "";
                 case "slaughter":
                     return c.Animal.Owner == by || c.Animal.Owner.Length == 0 ? Slaughter(c, by, t) : CreatureName(c) + " is not theirs to slaughter";
@@ -224,7 +225,7 @@ namespace GenerationGame.WorldLife
                     if (!_byId.ContainsKey(new_))
                         return "no one \"" + new_ + "\"";
                     if (c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var owner) && !owner.Gone)
-                        Nudge(owner, by, -.3, "牵走了我的" + Of(c).Name);
+                        Nudge(owner, by, -.3, Tongue.F($"牵走了我的{Of(c).Name}"));
                     Give(c, new_, t);
                     return "";
                 }

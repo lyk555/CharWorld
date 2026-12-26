@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GenerationGame.Text;
 
 namespace GenerationGame.WorldLife
 {
@@ -21,7 +22,8 @@ namespace GenerationGame.WorldLife
     /// </summary>
     public sealed partial class LifeWorld
     {
-        public const string PlayerId = "player", PlayerName = "外乡人";
+        public const string PlayerId = "player";
+        public static string PlayerName => Tongue.S("外乡人");
 
         double[] _placeNext;
         readonly List<LifeDebt> _debts = new List<LifeDebt>();
@@ -379,9 +381,9 @@ namespace GenerationGame.WorldLife
             a.State.Talk = talk;
             if (b != null)
                 b.State.Talk = talk;
-            // Said by the minds: their own words stand; otherwise the program's few lines.
+            // Said by the minds: their own words stand.
             if (!talk.Spoken)
-                LifeLines.Write(talk, this);
+                Lines(talk);
             Talks.Add(talk);
             Emit(new LifeEvent { Kind = LifeEvent.Kinds.Talk, Time = t, Seconds = talk.Seconds, Person = talk.A, Other = talk.B, Place = talk.Place, Doing = talk.Kind, Talk = talk });
         }
@@ -408,7 +410,7 @@ namespace GenerationGame.WorldLife
             _last[Key("greet", talk.A, talk.B)] = t;
             Nudge(b, talk.A, -.05, null);
             b.State.Mood -= .1;
-            Sour(b, talk.A, 1, "见了不理", t);
+            Sour(b, talk.A, 1, Tongue.S("见了不理"), t);
         }
 
         void Chat(LifeTalk talk, Resident a, Resident b, double t)
@@ -534,7 +536,7 @@ namespace GenerationGame.WorldLife
                 Pay(b, a, debt, debt.Amount);
                 talk.Outcome = "paid";
                 talk.Seconds = 3 * Minute;
-                Nudge(a, talk.B, .08, "把账还清了");
+                Nudge(a, talk.B, .08, Tongue.S("把账还清了"));
                 talk.News = NewNews("paid", talk.B, talk.A, talk.Place, t, talk.Amount, .4);
                 Witnessed(talk, t);
                 return;
@@ -552,9 +554,9 @@ namespace GenerationGame.WorldLife
             talk.Seconds = 4 * Minute;
             debt.Promised = t + Math.Max(1, days) * Day;
             if (seen > 0)
-                Sour(b, talk.A, 1 + .5 * Math.Min(seen, 6), "当着人上门讨账", t);
-            Nudge(a, talk.B, -.06, "欠账不还");
-            Nudge(b, talk.A, -.03 - .05 * seen, "上门讨账");
+                Sour(b, talk.A, 1 + .5 * Math.Min(seen, 6), Tongue.S("当着人上门讨账"), t);
+            Nudge(a, talk.B, -.06, Tongue.S("欠账不还"));
+            Nudge(b, talk.A, -.03 - .05 * seen, Tongue.S("上门讨账"));
             b.State.Mood -= .15 + .1 * seen;
             Remember(a, "collect.begged", talk.B, talk.Place, -.2, t);
             Remember(b, "collect.begged", talk.A, talk.Place, -.3, t);
@@ -570,12 +572,12 @@ namespace GenerationGame.WorldLife
             // Whoever saw it and is close to (or set against) one of the two has something to make of it, now (with minds).
             foreach (string id in talk.Saw)
                 if (_byId.TryGetValue(id, out var w) && Math.Max(Math.Abs(w.State.Close(talk.A)), Math.Abs(w.State.Close(talk.B))) >= .4)
-                    React(id, "看见" + Name(talk.A) + "和" + Name(talk.B) + "在" + PlaceName(talk.Place) + "吵起来了", Math.Abs(w.State.Close(talk.A)) >= Math.Abs(w.State.Close(talk.B)) ? talk.A : talk.B, talk.Place, t);
+                    React(id, Tongue.F($"看见{Name(talk.A)}和{Name(talk.B)}在{PlaceName(talk.Place)}吵起来了"), Math.Abs(w.State.Close(talk.A)) >= Math.Abs(w.State.Close(talk.B)) ? talk.A : talk.B, talk.Place, t);
             talk.Outcome = "quarrel";
             talk.Notable = true;
             talk.Seconds = (6 + 4 * Hash(a.Index, _turns, b.Index, 88)) * Minute;
             int seen = talk.Saw.Count;
-            string why = debt != null ? "为欠账吵过" : "当面吵过";
+            string why = debt != null ? Tongue.S("为欠账吵过") : Tongue.S("当面吵过");
             Nudge(a, talk.B, -(.3 + .2 * a.State.Person.Trait("temper")), why);
             Nudge(b, talk.A, -(.3 + .2 * b.State.Person.Trait("temper")) - .05 * seen, why);
             Sour(a, talk.B, 2 + 3 * a.State.Person.Trait("temper"), why, t);
@@ -601,7 +603,7 @@ namespace GenerationGame.WorldLife
                 // The one owed, who only asked for what was theirs, is less minded to (but may: it was in front of people).
                 double will = (px.Trait("warm") - .7 * px.Trait("proud") + .15) * (debt != null && x == a ? .4 : 1);
                 if (Hash(x.Index, _turns, y.Index, 90) < will)
-                    x.State.Plans.Add(new LifePlan { Kind = "apologise", Who = y.State.Person.Id, After = t + (1 + 1.5 * Hash(x.Index, _turns, y.Index, 91)) * Day, Before = t + 8 * Day, Why = "那天吵过" });
+                    x.State.Plans.Add(new LifePlan { Kind = "apologise", Who = y.State.Person.Id, After = t + (1 + 1.5 * Hash(x.Index, _turns, y.Index, 91)) * Day, Before = t + 8 * Day, Why = Tongue.S("那天吵过") });
             }
             Witnessed(talk, t);
             // The one shamed leaves soon after.
@@ -621,7 +623,7 @@ namespace GenerationGame.WorldLife
             talk.Seconds = 3 * Minute;
             talk.Notable = true;
             talk.Outcome = debt.Amount <= 0 ? "paid" : "part";
-            Nudge(b, talk.A, debt.Amount <= 0 ? .15 : .06, debt.Amount <= 0 ? "把账还清了" : null);
+            Nudge(b, talk.A, debt.Amount <= 0 ? .15 : .06, debt.Amount <= 0 ? Tongue.S("把账还清了") : null);
             Nudge(a, talk.B, .04, null);
             if (debt.Amount <= 0)
             {
@@ -650,7 +652,7 @@ namespace GenerationGame.WorldLife
             if (taken)
             {
                 talk.Outcome = "accepted";
-                Reconcile(a, b, "赔过不是", t);
+                Reconcile(a, b, Tongue.S("赔过不是"), t);
                 talk.News = NewNews("apology", talk.A, talk.B, talk.Place, t, 0, .6);
                 Witnessed(talk, t);
                 Remember(a, "apologise.accepted", talk.B, talk.Place, .5, t);
@@ -661,7 +663,7 @@ namespace GenerationGame.WorldLife
                 talk.Outcome = "refused";
                 Nudge(a, talk.B, -.05, null);
                 a.State.Mood -= .25;
-                Sour(a, talk.B, 1, "赔不是被顶回来", t);
+                Sour(a, talk.B, 1, Tongue.S("赔不是被顶回来"), t);
                 a.State.Plans.Remove(plan);
                 if (plan.Tries < 1)
                     a.State.Plans.Add(new LifePlan { Kind = "apologise", Who = talk.B, After = t + 2 * Day, Before = t + 8 * Day, Tries = plan.Tries + 1, Why = plan.Why });
@@ -739,16 +741,16 @@ namespace GenerationGame.WorldLife
                 debt.Amount -= part;
                 talk.Amount = part;
                 Nudge(target, other, .12, null);
-                Nudge(o, c.State.Person.Id, .2, "替我还过账");
+                Nudge(o, c.State.Person.Id, .2, Tongue.S("替我还过账"));
             }
             var pt = target.State.Person;
             talk.Detail = other;
             if (softened)
             {
                 talk.Outcome = "softened";
-                if (!EdgeOnly(target, o, "有人说和过", t))
+                if (!EdgeOnly(target, o, Tongue.S("有人说和过"), t))
                 {
-                    Nudge(target, other, .25, "有人说和过", Mended);
+                    Nudge(target, other, .25, Tongue.S("有人说和过"), Mended);
                     Nudge(o, talk.B, .12, null, Mended);
                 }
                 target.State.Plans.RemoveAll(p => p.Kind == "avoid" && p.Who == other);
@@ -759,7 +761,7 @@ namespace GenerationGame.WorldLife
                 // Whoever was spoken to and softened owes no apology now.
                 to.State.Plans.RemoveAll(p => p.Kind == "apologise" && p.Who == sorry.State.Person.Id);
                 if (!sorry.State.Plans.Any(p => p.Kind == "apologise" && p.Who == to.State.Person.Id))
-                    sorry.State.Plans.Add(new LifePlan { Kind = "apologise", Who = to.State.Person.Id, After = t + .2 * Day, Before = t + 6 * Day, Why = "有人说和" });
+                    sorry.State.Plans.Add(new LifePlan { Kind = "apologise", Who = to.State.Person.Id, After = t + .2 * Day, Before = t + 6 * Day, Why = Tongue.S("有人说和") });
                 talk.News = NewNews("makeup", c.State.Person.Id, talk.B, talk.Place, t, talk.Amount, .55);
                 talk.News.Origin = other;
                 Witnessed(talk, t);
@@ -842,8 +844,8 @@ namespace GenerationGame.WorldLife
                     talk.Notable = true;
                     buyer.Refused[place.Id] = t + (2 + Hash(buyer.Index, _turns, keeper.Index, 99)) * Day;
                     buyer.State.Mood -= .3 + .05 * talk.Saw.Count;
-                    Nudge(buyer, talk.B, -.1, "不肯再赊");
-                    Sour(buyer, talk.B, 1.5, "不肯再赊", t);
+                    Nudge(buyer, talk.B, -.1, Tongue.S("不肯再赊"));
+                    Sour(buyer, talk.B, 1.5, Tongue.S("不肯再赊"), t);
                     talk.News = NewNews("refused", talk.B, talk.A, place.Id, t, owed, .35);
                     Witnessed(talk, t);
                     Remember(buyer, "credit.refused", talk.B, place.Id, -.5, t);
@@ -857,7 +859,7 @@ namespace GenerationGame.WorldLife
             Record(talk, buyer, keeper, t);
         }
 
-        static string Why(LifePlace place) => place.Kind == "bakery" ? "赊的面包" : place.Kind == "tavern" ? "赊的酒饭" : "赊的东西";
+        static string Why(LifePlace place) => place.Kind == "bakery" ? Tongue.S("赊的面包") : place.Kind == "tavern" ? Tongue.S("赊的酒饭") : Tongue.S("赊的东西");
 
         /// <summary>What it costs (coins) to do this at a place that sells it; 0: nothing is sold for it.</summary>
         static double Price(LifePlace place, string doing)
@@ -940,7 +942,7 @@ namespace GenerationGame.WorldLife
                 Nudge(h, blames, -(n.Kind == "quarrel" ? .08 : .05) * (saw ? 1 : .8), null);
             // The player's name goes round too: paying someone's debt is talked of well, running into people not.
             if (n.Kind == "payfor" && me != n.B)
-                Nudge(h, PlayerId, .08 + .1 * Math.Max(0, s.Close(n.B)), "替人还过账");
+                Nudge(h, PlayerId, .08 + .1 * Math.Max(0, s.Close(n.B)), Tongue.S("替人还过账"));
             else if (n.Kind == "bump" && me != n.B)
                 Nudge(h, PlayerId, -.03 - .05 * Math.Max(0, s.Close(n.B)), null);
             else if (!two && n.Kind != "rumour" && n.A != me && n.A != PlayerId)
@@ -950,14 +952,14 @@ namespace GenerationGame.WorldLife
             // Something bad said of them: they hold it against whoever started it.
             if (n.Kind == "rumour" && n.Bad && n.B == me && n.Origin.Length > 0 && n.Origin != me && _byId.TryGetValue(n.Origin, out var origin))
             {
-                Nudge(h, n.Origin, -.4, "在背后说我");
-                Sour(h, n.Origin, 4, "在背后说我", t);
+                Nudge(h, n.Origin, -.4, Tongue.S("在背后说我"));
+                Sour(h, n.Origin, 4, Tongue.S("在背后说我"), t);
                 s.Mood = Math.Max(-1, s.Mood - .45);
                 if (!s.Plans.Any(p => p.Kind == "confront" && p.Who == n.Origin))
-                    s.Plans.Add(new LifePlan { Kind = "confront", Who = n.Origin, After = t, Before = t + 5 * Day, Why = "在背后说我" });
+                    s.Plans.Add(new LifePlan { Kind = "confront", Who = n.Origin, After = t, Before = t + 5 * Day, Why = Tongue.S("在背后说我") });
                 Remember(h, "heard.said", n.Origin, "", -.6, t);
                 // With minds: what they do about it is theirs to say, now.
-                React(me, (from.Length > 0 ? "听" + Name(from) + "说，" : "听人说，") + Name(n.Origin) + "在背后说你：" + n.Text, n.Origin, s.Place, t);
+                React(me, Tongue.F($"{(from.Length > 0 ? Tongue.F($"听{Name(from)}说，") : Tongue.S("听人说，"))}{Name(n.Origin)}在背后说你：{n.Text}"), n.Origin, s.Place, t);
             }
             // Close to both who fell out: means to make it up between them.
             if (n.Kind == "quarrel" && me != n.A && me != n.B && s.Close(n.A) >= .25 && s.Close(n.B) >= .25 && s.Person.Trait("warm") >= .5
@@ -967,7 +969,7 @@ namespace GenerationGame.WorldLife
                 var debt = Debt(n.B, n.A) ?? Debt(n.A, n.B);
                 string target = debt != null ? debt.Creditor : s.Close(n.A) < s.Close(n.B) ? n.A : n.B;
                 string other = target == n.A ? n.B : n.A;
-                s.Plans.Add(new LifePlan { Kind = "makeup", Who = target, Other = other, After = t + (.6 + .8 * Hash(h.Index, n.Id, 0, 95)) * Day, Before = t + 8 * Day, Why = "两边都熟" });
+                s.Plans.Add(new LifePlan { Kind = "makeup", Who = target, Other = other, After = t + (.6 + .8 * Hash(h.Index, n.Id, 0, 95)) * Day, Before = t + 8 * Day, Why = Tongue.S("两边都熟") });
             }
         }
 
@@ -1001,7 +1003,7 @@ namespace GenerationGame.WorldLife
                     continue;
                 double will = (p.Trait("warm") - .6 * p.Trait("proud") + .1) * (since / (6 * Day));
                 if (Hash(r.Index, (long)(t / Day), kv.Key.Length * 131 + kv.Key[0], 101) < will)
-                    s.Plans.Add(new LifePlan { Kind = "apologise", Who = kv.Key, After = t + 6 * Hour, Before = t + 4 * Day, Why = "想了几天" });
+                    s.Plans.Add(new LifePlan { Kind = "apologise", Who = kv.Key, After = t + 6 * Hour, Before = t + 4 * Day, Why = Tongue.S("想了几天") });
             }
         }
 
@@ -1144,8 +1146,8 @@ namespace GenerationGame.WorldLife
                 return list;
             var s = r.State;
             string name = Name(id);
-            list.Add(new LifeChoice { Kind = "greet", Label = "打招呼" });
-            list.Add(new LifeChoice { Kind = "chat", Label = "闲聊" });
+            list.Add(new LifeChoice { Kind = "greet", Label = Tongue.S("打招呼") });
+            list.Add(new LifeChoice { Kind = "chat", Label = Tongue.S("闲聊") });
             var place = _town.Place(s.Place);
             // Where goods are traded: what they have, at their price now; a meal, a drink, a bunk; debts between them (P2).
             if (place != null && !s.Walking && Trading)
@@ -1155,17 +1157,17 @@ namespace GenerationGame.WorldLife
                 string doing = place.Kind == "tavern" ? "drink" : place.Kind == "bakery" ? "eat" : "shop";
                 double price = Price(place, doing);
                 if (price > 0 && Player.Money >= price)
-                    list.Add(new LifeChoice { Kind = "buy", Label = $"买{(place.Kind == "tavern" ? "一杯酒" : place.Kind == "bakery" ? "个面包" : "点东西")}（{price:0} 文）", Detail = doing, Amount = price });
+                    list.Add(new LifeChoice { Kind = "buy", Label = Tongue.F($"买{(place.Kind == "tavern" ? Tongue.S("一杯酒") : place.Kind == "bakery" ? Tongue.S("个面包") : Tongue.S("点东西"))}（{price:0} 文）"), Detail = doing, Amount = price });
             }
             // The plain things put to someone without a model: borrow a little, ask for work, quit (P3).
             PlayerAsks(r, list);
             foreach (var debt in _debts.Where(d => d.Debtor == id && d.Amount > 0))
                 if (Player.Money >= debt.Amount)
-                    list.Add(new LifeChoice { Kind = "payfor", Label = $"替{name}还{Name(debt.Creditor)}的账（{debt.Amount:0} 文）", Detail = debt.Creditor, Amount = debt.Amount });
+                    list.Add(new LifeChoice { Kind = "payfor", Label = Tongue.F($"替{name}还{Name(debt.Creditor)}的账（{debt.Amount:0} 文）"), Detail = debt.Creditor, Amount = debt.Amount });
             if (Player.Heard.Any(h => !s.Heard.Any(x => x.News == h.News) && h.News.A != id && h.News.B != id))
-                list.Add(new LifeChoice { Kind = "tell", Label = "说说听来的事" });
+                list.Add(new LifeChoice { Kind = "tell", Label = Tongue.S("说说听来的事") });
             if (s.Close(PlayerId) < -.1)
-                list.Add(new LifeChoice { Kind = "apologise", Label = "赔个不是" });
+                list.Add(new LifeChoice { Kind = "apologise", Label = Tongue.S("赔个不是") });
             return list;
         }
 
@@ -1284,9 +1286,9 @@ namespace GenerationGame.WorldLife
                     debt.Amount = 0;
                     talk.Notable = true;
                     talk.Seconds = 3 * Minute;
-                    Nudge(r, PlayerId, .5, "替我还过账");
+                    Nudge(r, PlayerId, .5, Tongue.S("替我还过账"));
                     Nudge(_byId[deed.Detail], PlayerId, .1, null);
-                    Nudge(_byId[deed.Detail], deed.Who, .15, "账清了");
+                    Nudge(_byId[deed.Detail], deed.Who, .15, Tongue.S("账清了"));
                     r.State.Mood = Math.Min(1, r.State.Mood + .5);
                     talk.News = NewNews("payfor", PlayerId, deed.Who, s.Place, t, talk.Amount, .75);
                     talk.News.Origin = deed.Detail;
@@ -1309,14 +1311,14 @@ namespace GenerationGame.WorldLife
                     talk.Seconds = 3 * Minute;
                     if (talk.Outcome == "accepted")
                     {
-                        Nudge(r, PlayerId, .35, "赔过不是");
+                        Nudge(r, PlayerId, .35, Tongue.S("赔过不是"));
                         s.Mood = Math.Min(1, s.Mood + .2);
                     }
                     break;
             }
             _last[Key("talk", PlayerId, deed.Who)] = t;
             r.State.Talk = talk;
-            LifeLines.Write(talk, this);
+            Lines(talk);
             Talks.Add(talk);
             Emit(new LifeEvent { Kind = LifeEvent.Kinds.Talk, Time = t, Seconds = talk.Seconds, Person = PlayerId, Other = deed.Who, Place = talk.Place, Doing = talk.Kind, Talk = talk });
             return talk;
@@ -1336,7 +1338,7 @@ namespace GenerationGame.WorldLife
             string id = s.Person.Id;
             bool again = Since("bump", PlayerId, id, t) < Day;
             _last[Key("bump", PlayerId, id)] = t;
-            Nudge(r, PlayerId, again ? -.2 : -.1, "撞了我");
+            Nudge(r, PlayerId, again ? -.2 : -.1, Tongue.S("撞了我"));
             s.Mood = Math.Max(-1, s.Mood - .2);
             var talk = new LifeTalk { Kind = "bump", A = PlayerId, B = id, Place = s.Place, Time = t, Seconds = .5 * Minute, Outcome = again ? "again" : "ok", Notable = again };
             if (_present.TryGetValue(s.Place, out var here))
@@ -1345,7 +1347,7 @@ namespace GenerationGame.WorldLife
             Witnessed(talk, t);
             Remember(r, "bump", PlayerId, s.Place, -.3, t);
             r.State.Talk = talk;
-            LifeLines.Write(talk, this);
+            Lines(talk);
             Talks.Add(talk);
             Emit(new LifeEvent { Kind = LifeEvent.Kinds.Talk, Time = t, Seconds = talk.Seconds, Person = PlayerId, Other = id, Place = talk.Place, Doing = talk.Kind, Talk = talk });
             return talk;
@@ -1365,7 +1367,7 @@ namespace GenerationGame.WorldLife
             _last[Key("greet", PlayerId, id)] = Now;
             var talk = new LifeTalk { Kind = close >= .25 ? "greet" : "snub", A = id, B = PlayerId, Place = r.State.Place, Time = Now, Seconds = Minute, Outcome = close >= .25 ? "ok" : "snub" };
             r.State.Talk = talk;
-            LifeLines.Write(talk, this);
+            Lines(talk);
             Talks.Add(talk);
             Emit(new LifeEvent { Kind = LifeEvent.Kinds.Talk, Time = Now, Seconds = talk.Seconds, Person = id, Other = PlayerId, Place = talk.Place, Doing = talk.Kind, Talk = talk });
             return talk;

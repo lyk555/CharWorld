@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AgentFramework.Model;
 using GenerationGame.ModelSettings;
+using GenerationGame.Text;
 using GenerationGame.WorldLife;
 using GenerationGame.WorldMind;
 using Newtonsoft.Json;
@@ -33,7 +34,18 @@ namespace CharWorld.Life
 
         public readonly BuiltWorld Built;
         public readonly Bodies Bodies;
-        public LifeWorld World { get; private set; }
+        public LifeWorld World
+        {
+            get => _world;
+            private set
+            {
+                _world = value;
+                if (value != null)
+                    value.Worded = Worded;
+            }
+        }
+
+        LifeWorld _world;
         public string Problem { get; private set; } = "";
         readonly string _folder;
         readonly BlockingCollection<string> _in = new BlockingCollection<string>();
@@ -44,6 +56,7 @@ namespace CharWorld.Life
         IModelProvider _people;
         MindAhead _ahead;
         MindLog _thoughts;
+        MindWords _words;
         readonly Elements _elements = new Elements();
         readonly Movers _movers;
         string _minds;
@@ -292,20 +305,20 @@ namespace CharWorld.Life
             foreach (var p in _town.Places.Where(p => p.Kind != BuiltWorld.UnwrittenKind))
             {
                 if (p.Building.Length > 0 && !Built.Buildings.Contains(p.Building) && !p.Building.StartsWith(BuiltWorld.HousePrefix, StringComparison.Ordinal))
-                    yield return $"{p.Id}: 没有叫「{p.Building}」的房子";
+                    yield return Tongue.F($"{p.Id}: 没有叫「{p.Building}」的房子");
                 if (Built.Ways.OnFloor(p.At, 3) == null)
-                    yield return $"{p.Id}: 那儿站不了人";
+                    yield return Tongue.F($"{p.Id}: 那儿站不了人");
                 else if (Built.Ways.Way(_town.Places[0].At, p.At) == null)
-                    yield return $"{p.Id}: 走不到";
+                    yield return Tongue.F($"{p.Id}: 走不到");
             }
             foreach (var s in _town.Spots)
                 if (Built.Ways.OnFloor(s.At, 2) == null)
-                    yield return $"{s.Id}: 那儿站不了人";
+                    yield return Tongue.F($"{s.Id}: 那儿站不了人");
             foreach (var l in _town.Lines.Where(l => l.Onward != null))
                 if (OnwardTo(l) is not string to)
-                    yield return $"{l.Id}: onward.land 写的是这块地自己";
+                    yield return Tongue.F($"{l.Id}: onward.land 写的是这块地自己");
                 else if (!Directory.Exists(to))
-                    yield return $"{l.Id}: onward.land 写的「{l.Onward.Land}」不是这儿的一块地";
+                    yield return Tongue.F($"{l.Id}: onward.land 写的「{l.Onward.Land}」不是这儿的一块地");
         }
 
         // ── keeping ──
@@ -433,6 +446,42 @@ namespace CharWorld.Life
             }
         }
 
+        // ── what people say to each other ──
+
+        bool _talksOn = Environment.GetEnvironmentVariable("CHARWORLD_TALKS") == "1";
+
+        // (Shown at an hour, or with nobody to ask, they say the few lines the program has.)
+        bool Worded => _talksOn && !_quiet && Models.Any;
+
+        /// <summary>Their words are asked of the residents' model (MindWords), in the town the player is in; in the others nobody hears them, and nothing is said.</summary>
+        void Words(bool anew = false)
+        {
+            if (World != null)
+                World.Worded = Worded;
+            bool on = Worded && _leads;
+            if (on == (_words != null) && !anew)
+                return;
+            // (The minds ask for them ahead: they begin again with whoever puts them into words from now on.)
+            bool thinking = _ahead != null;
+            Minds(false);
+            _words?.Stop(Say);
+            _words?.Dispose();
+            _words = on && Models.For(ModelArea.People, "people.words", 60, ReasoningEffort.Low) is IModelProvider model ? new MindWords(new ModelMind(model), _thoughts ??= MindLog.Newest(ThoughtsFolder, 2000)) : null;
+            // (Somebody answering through files is given their time.)
+            if (_words != null && Models.Relay.Length > 0)
+                _words.Patience = double.PositiveInfinity;
+            Minds(thinking);
+        }
+
+        string _wordless = "";
+
+        void Speak()
+        {
+            _words?.Pump(Say);
+            if (_words != null && _words.Problem != _wordless)
+                Log("what they said did not come: " + (_wordless = _words.Problem));
+        }
+
         // ── the minds ──
 
         void Minds(bool on)
@@ -451,7 +500,7 @@ namespace CharWorld.Life
             if (model == null)
                 return;
             _thoughts ??= MindLog.Newest(ThoughtsFolder, 2000);
-            _ahead = new MindAhead(World, _minds, new ModelMind(model), _thoughts, World.Now, World.Now, new MindAheadOptions { Parallel = 12 });
+            _ahead = new MindAhead(World, _minds, new ModelMind(model), _thoughts, World.Now, World.Now, new MindAheadOptions { Parallel = 12, Words = _words });
             _ahead.Problem += p => Log("minds: " + p);
             _deedsSeen = World.Deeds.Count;
         }
@@ -462,10 +511,16 @@ namespace CharWorld.Life
         {
             Note(e);
             // (What befell the player with an animal: said to them.)
-            if (!_quiet && _leads && e.Kind == LifeEvent.Kinds.Beast && (e.Other == "bit" || e.Other == "beaten" || e.Other == "died" || e.Other == "putoff") && e.Doing.Contains(LifeWorld.PlayerName))
-                Tell("note", e.Doing.Replace(LifeWorld.PlayerName, "你"));
+            if (!_quiet && _leads && e.Kind == LifeEvent.Kinds.Beast && (e.Other == "bit" || e.Other == "beaten" || e.Other == "died" || e.Other == "putoff") && e.Doing.IndexOf(LifeWorld.PlayerName, StringComparison.OrdinalIgnoreCase) >= 0)
+                Tell("note", Tongue.Line(Tongue.You(e.Doing, LifeWorld.PlayerName)));
             if (!_quiet && e.Kind == LifeEvent.Kinds.Talk && e.Talk != null && e.Talk.Lines.Count > 0)
                 Say(e.Talk);
+            if (!_quiet && _words != null && e.Kind == LifeEvent.Kinds.Talk && LifeWorld.Wordless(e.Talk))
+            {
+                if (e.Talk.A == LifeWorld.PlayerId || e.Talk.B == LifeWorld.PlayerId)
+                    Tell("waits", e.Talk.Partner(LifeWorld.PlayerId));
+                _words.Take(World, e.Talk, _ahead?.ShownMinds.Minds);
+            }
         }
 
         void Say(LifeTalk talk) => Tell("talk", new JObject
@@ -772,6 +827,8 @@ namespace CharWorld.Life
                             _passTo = to <= World.Now + 1 ? to + LifeWorld.Day : to;
                         }
                         break;
+                    // Whether what they say to each other is a model's.
+                    case "talks": _talksOn = (bool)p.Value; Words(); break;
                     case "minds": Minds((_mindsOn = (bool)p.Value) && _leads); break;
                     // Another model for the people: the minds begin again with it (one that had stopped asking asks again).
                     case "people":
@@ -780,6 +837,7 @@ namespace CharWorld.Life
                             bool thinking = _ahead != null;
                             Minds(false);
                             Models.Use((string)p.Value ?? "");
+                            Words(true);
                             Minds(thinking);
                         }
                         break;
@@ -928,6 +986,7 @@ namespace CharWorld.Life
                 _told = World.PlayerPlace;
                 Opened();
                 World.ComeOut();
+                Words();
                 if (_mindsOn && _leads)
                     Minds(true);
                 // (Kept while they thought for themselves, opened with nobody to answer for them.)
@@ -967,6 +1026,7 @@ namespace CharWorld.Life
             Me();
             Stay();
             Bodies.You = _me ?? _stood;
+            Speak();
             bool resting = World.PlayerResting || !double.IsNaN(_passTo);
             double pace = Pace * (resting ? RestPace : _rate), speed = 0, before = World.Now;
             // (While years go by on a copy, this one stands.)
