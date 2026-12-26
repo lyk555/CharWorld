@@ -11,7 +11,7 @@ namespace GenerationGame.WorldLife.Tests
     [NonParallelizable]
     public class TongueTests
     {
-        string _folder;
+        string _folder, _table;
 
         [SetUp]
         public void Folder() => Directory.CreateDirectory(_folder = Path.Combine(Path.GetTempPath(), "tongue-" + Guid.NewGuid().ToString("N")));
@@ -31,6 +31,7 @@ namespace GenerationGame.WorldLife.Tests
                 table[zh] = en;
             string file = Path.Combine(_folder, "en.json");
             File.WriteAllText(file, JsonConvert.SerializeObject(table));
+            _table = file;
             Tongue.Speak("en", file);
         }
 
@@ -80,6 +81,67 @@ namespace GenerationGame.WorldLife.Tests
             Assert.That(Tongue.S(word), Is.EqualTo(word));
             Tongue.S(word);
             Assert.That(missing, Is.EqualTo(new[] { word }));
+        }
+
+        [Test]
+        public void TheInterfaceMayBeInTheOtherLanguageAndOnlyWhatIsShownIsSaidInIt()
+        {
+            (string, string)[] words = { ("歇着", "resting"), ("{0}在{1}", "at {1}, {0}"), ("杯子", "cup"), ("铁生", "Will"), ("那个{0}", "with {0=}"), ("{0}个{1}", "{0} {1+0}") };
+            English(words);
+            Tongue.Show("zh", _table);
+            Assert.That(Tongue.S("歇着"), Is.EqualTo("resting"), "the world goes on in its own");
+            using (Tongue.Shown())
+            {
+                Assert.That(Tongue.S("歇着"), Is.EqualTo("歇着"));
+                Assert.That(Tongue.F($"{"cup"}在{"Will"}"), Is.EqualTo("杯子在 Will"), "the program's own word is said in the interface's language, somebody's name stays");
+                using (Tongue.Shown())
+                    Assert.That(Tongue.English, Is.False);
+                Assert.That(Tongue.English, Is.False, "till the first of them is over");
+            }
+            Assert.That(Tongue.English, Is.True);
+
+            Tongue.Speak("zh", "");
+            Tongue.Show("en", _table);
+            Assert.That(Tongue.F($"{"杯子"}在{"老周"}"), Is.EqualTo("杯子在老周"));
+            using (Tongue.Shown())
+                Assert.That(Tongue.F($"{"杯子"}在{"老周"}"), Is.EqualTo("at 老周, cup"));
+            Assert.That(Tongue.F($"那个{"老周"}"), Is.EqualTo("那个老周"));
+            using (Tongue.Shown())
+                Assert.That(Tongue.F($"那个{"老周"}") + ", " + Tongue.F($"{2}个{"面包"}"), Is.EqualTo("with 老周, 2 面包"), "a Chinese name has no article and no plural");
+            Assert.That(Tongue.Own("杯子"), Is.EqualTo("杯子"));
+        }
+
+        [Test]
+        public void WhatIsReadInTheOtherLanguageLeavesTheWorldAndItsStoryAsTheyWere()
+        {
+            string table = Path.Combine(TestContext.CurrentContext.TestDirectory.Split(new[] { "tests" }, StringSplitOptions.None)[0], "content", "Tongue", "en.json");
+            string Lived(string interfaceIn, List<string> read)
+            {
+                Tongue.Speak("zh", "");
+                Tongue.Show(interfaceIn, table);
+                var town = LifeCode.Evaluate(LifeCarryTests.Town, out string error);
+                Assert.That(error, Is.Empty);
+                var world = new LifeWorld(town, 1, 7 * LifeWorld.Hour);
+                world.PlayerAt("bakery", world.Now);
+                for (int i = 0; i < 6; ++i)
+                {
+                    world.Advance(world.Now + LifeWorld.Hour / 2);
+                    using (Tongue.Shown())
+                    {
+                        foreach (var c in world.PlayerChoices("zhou"))
+                            read.Add(c.Label);
+                        foreach (var s in world.People)
+                            read.Add(LifeLog.Doing(s.Doing) + " " + LifeWorld.MoodWords(s.Mood));
+                    }
+                    world.PlayerDo(i % 2 == 0 ? "greet" : "buy", "zhou", i % 2 == 0 ? "" : "bread");
+                }
+                return LifeSaveTests.Write(world).State;
+            }
+            List<string> chinese = new List<string>(), english = new List<string>();
+            Assert.That(Lived("en", english), Is.EqualTo(Lived("zh", chinese)));
+            Assert.That(english.Count, Is.EqualTo(chinese.Count).And.GreaterThan(20));
+            Assert.That(string.Join("", chinese), Does.Match("[\u4e00-\u9fff]"));
+            Assert.That(english.FindAll(t => t.StartsWith("Buy ") || t.Contains("resting")), Is.Not.Empty, string.Join("\n", english));
         }
 
         [Test]

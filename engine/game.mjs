@@ -1,5 +1,6 @@
 // What moves in the city, and putting it all on one screen of characters.
 import {lay,widthOf,rowsOf,isFine} from './type.mjs'
+import {zh} from './tongue.mjs'
 import {TAU,clamp,mix,hash,noise,prims,hit,within,halls,rooms,flames,items} from './solid.mjs'
 import {D,PARTS,partAt,people,roomAt,roomsBy,goneAt,views,cutsOf,around,TOP,attend,turned} from './world.mjs'
 import {heightAt} from './melt.mjs'
@@ -16,6 +17,8 @@ export function settle(e){if(e.set)return;e.set=true;const p=e.at0||e,y=p.y??flo
 settle(h0)
 // where one can always go back to: where whoever plays begins in the region a spot lies in, or as near as can be to its middle; in the first, S.start (stage.mjs)
 export const startOf=(x,z)=>{const p=partAt(x,z);if(p===PARTS[0])return S.start;const[a,b]=p.start||p.at;return p.from??=nearFree(a,b,floorAt(a,b,0),12)||(p.start?[a,floorAt(a,b,0),b]:S.start)}
+// whoever plays has no name but what the interface calls them
+export const called=e=>e.name==='你'?zh('你'):e.name
 export const steed={t:'H',x:0,z:0,y:0,yaw:0,v:0,ph:0,gone:true,name:''} // the horse when it waits alone
 const swing=(a,b,t)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return a+d*t}
 // whoever plays: off at once, a moment to stop, along whatever stands in the way. What goes away from the eye looks half as fast as what goes across: it is let go a little faster
@@ -88,7 +91,7 @@ export function frame(cols,rows,dt){const n=cols*rows;if(P.length!==n){P=new Uin
   for(const it of JETS.seen(S.cam,cols,rows,cw,60))if(into(...at(it.p),60))for(let i=0;i<520;i++){const a=(t*.62+hash(i))%1,w=hash(i,2)*TAU,r=a*(.5+hash(i,3)*1.5),[x,y]=at([it.p[0]+Math.sin(w)*r,it.p[1]+Math.sin(a*2.6)*1.25-a*a*2.3,it.p[2]+Math.cos(w)*r]),u=Math.floor(x),v=Math.floor(y);if(u<0||v<0||u>=cols||v>=rows)continue;const g=(70+130*hash(i,7))*(.45+M.amb[1]+M.col[1]*.3)|0;P[v*cols+u]=("'.,:".charCodeAt(i&3)<<24|(Math.min(250,g*.86)&252)<<16|(Math.min(250,g)&252)<<8|Math.min(250,g*1.04)&252)>>>0}
   S.air?.(P,Qb,cols,rows,dep)
   // names under the feet, small letters on a light shadow
-  const labels=[],had=[];if(S.names)near.forEach((e,i)=>{const hero=e===S.hero,[x,y]=at([e.x,e.y,e.z]);if(e.name&&(hero||count[i+1]>(e.o?.sort==='animal'&&e.o.high<.5?150:40)&&Math.hypot(e.x-S.hero.x,e.z-S.hero.z)<9))labels.push([e.name,Math.round(x),Math.round(y)+Math.ceil(.2/cw),hero])})
+  const labels=[],had=[];if(S.names)near.forEach((e,i)=>{const hero=e===S.hero,[x,y]=at([e.x,e.y,e.z]);if(e.name&&(hero||count[i+1]>(e.o?.sort==='animal'&&e.o.high<.5?150:40)&&Math.hypot(e.x-S.hero.x,e.z-S.hero.z)<9))labels.push([called(e),Math.round(x),Math.round(y)+Math.ceil(.2/cw),hero])})
   if(isFine()&&labels.length>6){const[X,Y]=at([S.hero.x,S.hero.y,S.hero.z]),d=l=>l[3]?-1:Math.hypot(l[1]-X,(l[2]-Y)*2);labels.sort((a,b)=>d(a)-d(b)).splice(6)}
   labels.sort((a,b)=>b[3]-a[3]||a[2]-b[2]);for(let[w,x,y,hero]of labels){const W=widthOf(GLY,w),y0=y;for(let k=0;k<6;k++)for(const[a,b,c]of had)if(Math.abs(a-x)<(W+c)/2+2&&Math.abs(b-y)<rowsOf()+1)y=b+rowsOf()+1;if(isFine()&&!hero&&(y-y0>rowsOf()*2.6||y>rows-Math.max(rowsOf()*5,(S.pad||0)+rowsOf()+2)))continue;had.push([x,y,W]);lay(P,Qb,cols,rows,GLY,w,x-(W>>1),y,hero?0xe8dcb8:0xa9b6b4,{shade:.42,skip:q=>who[q]})}
   S.over?.(P,Qb,cols,rows,near);S.last={cols,rows,cam:[...S.cam],cw,dep,who,near}

@@ -2,6 +2,7 @@
 // sit, lie, work, what they say, what hour it is, what sky. Between two tellings everybody walks by the clock of that world.
 import fs from 'fs'
 import {TAU,hash} from './solid.mjs'
+import {zh} from './tongue.mjs'
 import {S,cast,GLY} from './game.mjs'
 import {wear,DRESS} from './flesh.mjs'
 import {dressed} from './cast.mjs'
@@ -100,10 +101,10 @@ export function live(dt){if(!T.on)return;T.told=(T.told||0)+dt;if(T.speed<=60||T
 // ---- what is being said, over the heads
 const line=id=>{let r=null;for(const t of talks)for(const l of t.lines)if(l[0]===id&&T.now>=l[2]&&T.now<l[2]+Math.max(18,Math.min(l[3],9*T.pace)))r=l;return r||(T.wait===id?[id,'……']:null)},says=id=>!!line(id)
 export function voices(P,Q,cols,rows,near){if(!T.on||T.speed>60||S.quiet)return;const h=S.hero,o=S.gaze||h,L=near.filter(e=>(e.life||e===h)&&Math.hypot(e.x-o.x,e.z-o.z)<14).map(e=>[e,line(e===h?'player':e.life)]).filter(e=>e[1]).sort((a,b)=>Math.hypot(a[0].x-o.x,a[0].z-o.z)-Math.hypot(b[0].x-o.x,b[0].z-o.z)).slice(0,6);if(!L.length)return;const G=letters(),had=[]
-  for(const[e,l]of L){const[x0,y0]=scr(e.x,e.y+(e.pose==='sit'?1.45:e.pose==='lie'?1:2),e.z,S.cw),R=[],up=rowsOf()+(isReal()?0:1),most=Math.min(cols-12,em()*14);let s='';for(const c of l[1]){if(widthOf(G,s+c)>most){R.push(s);s=''}s+=c}R.push(s);const w=Math.max(...R.map(r=>widthOf(G,r))),X=Math.max(4,Math.min(cols-w-4,Math.round(x0-S.cam[0])-(w>>1)));let Y=Math.round(y0-S.cam[1])-R.length*up;for(let k=0;k<5;k++)for(const[a,b,c,d]of had)if(X<a+c+3&&a<X+w+3&&Y<b+d&&b<Y+R.length*up)Y=b-R.length*up-1;if(Y<1||Y>rows)continue;had.push([X,Y,w,R.length*up]);R.forEach((r,i)=>lay(P,Q,cols,rows,G,r,X+(w-widthOf(G,r)>>1),Y+i*up,e===h?0xe8c890:0xe6e2d2,{shade:.3,one:`${e.life||0} ${l[2]}`}))}}
+  for(const[e,l]of L){const[x0,y0]=scr(e.x,e.y+(e.pose==='sit'?1.45:e.pose==='lie'?1:2),e.z,S.cw),R=[],up=rowsOf()+(isReal()?0:1),most=Math.min(cols-12,em()*14);let s='';for(const c of l[1]){if(widthOf(G,s+c)>most){const m=c>' '&&c<'\x7f'&&/^(.*\S) +([!-~]{1,24})$/.exec(s);/* (a word is not broken in two) */if(m){R.push(m[1]);s=m[2]}else{R.push(s);s='';if(c===' ')continue}}s+=c}R.push(s);const w=Math.max(...R.map(r=>widthOf(G,r))),X=Math.max(4,Math.min(cols-w-4,Math.round(x0-S.cam[0])-(w>>1)));let Y=Math.round(y0-S.cam[1])-R.length*up;for(let k=0;k<5;k++)for(const[a,b,c,d]of had)if(X<a+c+3&&a<X+w+3&&Y<b+d&&b<Y+R.length*up)Y=b-R.length*up-1;if(Y<1||Y>rows)continue;had.push([X,Y,w,R.length*up]);R.forEach((r,i)=>lay(P,Q,cols,rows,G,r,X+(w-widthOf(G,r)>>1),Y+i*up,e===h?0xe8c890:0xe6e2d2,{shade:.3,one:`${e.life||0} ${l[2]}`}))}}
 // ---- the hour
 export const hourNow=()=>T.now/3600%24,mood=()=>skyAt(T.sky.light??hourNow(),T.sky.season,T.sky)
-const SEASON=['春','夏','秋','冬']
-export const when=()=>{if(!T.on)return'';const h=hourNow(),k=T.sky,s=k.season===undefined?'':SEASON[Math.round(k.season)%4],w=(k.rain||0)>.05?(k.snow?(k.rain>.6?'大雪':'小雪'):k.rain>.6?'大雨':'小雨'):(k.cloud||0)>.5?'阴':(k.cloud===undefined?'':'晴');return`${s?s+'  ':''}第 ${Math.floor(T.now/86400)+1} 天  ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}${w?'  '+w:''}${burningNow().map(b=>'  '+b+'失火').join('')}`}
+const SEASON=()=>[zh('春'),zh('夏'),zh('秋'),zh('冬')]
+export const when=()=>{if(!T.on)return'';const h=hourNow(),k=T.sky,s=k.season===undefined?'':SEASON()[Math.round(k.season)%4],w=(k.rain||0)>.05?(k.snow?(k.rain>.6?zh('大雪'):zh('小雪')):k.rain>.6?zh('大雨'):zh('小雨')):(k.cloud||0)>.5?zh('阴'):(k.cloud===undefined?'':zh('晴'));return zh`${s?s+'  ':''}第 ${Math.floor(T.now/86400)+1} 天  ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60)).padStart(2,'0')}${w?'  '+w:''}${burningNow().map(b=>'  '+zh`${b}失火`).join('')}`}
 // who one could speak to: the nearest within two and a half metres, those before one's face first
 export function beside(){const h=S.hero;let best=null,d=2.6;for(const e of all.values()){if(e.hidden||!e.body||Math.abs(e.y-h.y)>1.3||whose(e.life)!==S.lead)continue;const x=e.x-h.x,z=e.z-h.z,r=Math.hypot(x,z),q=r+(r>.5&&(x*Math.sin(h.yaw)+z*Math.cos(h.yaw))/r<0?.8:0);if(q<d){d=q;best=e}}return best&&{id:best.life,name:best.name,doing:best.body.doing}}

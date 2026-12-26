@@ -1,6 +1,7 @@
 // What whoever is walked with does with the things about them: rides, drives, rows; is stopped by what stands in the way; takes up small things, puts them down,
 // throws them; sits down. Where everything is, is worked out here; what may be done, and what comes of it, the world of the residents says (life/host/Acts.cs).
 import {TAU,prims,items,marks,within} from './solid.mjs'
+import {zh} from './tongue.mjs'
 import {S,cast,startOf} from './game.mjs'
 import {T,things,all,beside} from './town.mjs'
 import {stepTo,floorAt,nearFree} from './nav.mjs'
@@ -33,19 +34,19 @@ const mine=()=>{for(const e of things.values())if(e.w&&(e.o.sort==='animal'?e.w.
 const floats=o=>o.goes==='water',onLine=id=>/^(line|ship):/.test(bare(id))
 // how many points of its outline are where it cannot be
 function stuck(e,x,z,yaw,y){const o=e.o,{hl,hw,off}=R.room,s=Math.sin(yaw),c=Math.cos(yaw),n=Math.max(2,Math.ceil(hl*2/.6)),w=hw*.8,sea=floats(o);let bad=0,by=null;for(let i=0;i<=n;i++)for(const k of i%n?[-1,1]:[-1,0,1]){const v=off-hl+hl*2*i/n,u=k*w,X=x+u*c+v*s,Z=z-u*s+v*c;let b=sea?!wet(X,Z):stepTo(X,Z,y)===null||!!roomAt(X,y+.3,Z);if(!b)for(const q of about())if(q!==e&&!(e.w.team||[]).includes(q.o.id)&&floats(q.o)===sea&&abs(q.y-y)<1.6&&deep(q,X,Z,.05)>0){b=true;by=q;break}if(b)bad++}return[bad,by]}
-function begin(e){const h=S.hero,a=S.again,o=e.o;R={e,v:0,yaw:e.yaw,far:a?.far||0,x:e.x,y:e.fy,z:e.z,back:false,room:room(e)};if(o.goes==='air'){R.on=true;if(a)for(const k of['on','goal','v'])R[k]=a[k]??R[k];else S.says=plane(o)?'对着空地按 R 快跑，跑得够快就离地；X 升  Z 降':drifts(o)?'X 升  Z 降；往哪儿飘看风，高低不同风向也不同':'X 升  Z 降，方向键往哪儿开'}else if(a?.v)R.v=a.v;if(a||Math.hypot(h.x-e.x,h.z-e.z)>8+Math.max(o.long,o.wide)/2){R.x=h.x;R.z=h.z;R.y=h.fy;if(a)R.yaw=a.yaw}S.again=null;S.sits=null;h.pose='';T.ride=e;e.slid=null}
+function begin(e){const h=S.hero,a=S.again,o=e.o;R={e,v:0,yaw:e.yaw,far:a?.far||0,x:e.x,y:e.fy,z:e.z,back:false,room:room(e)};if(o.goes==='air'){R.on=true;if(a)for(const k of['on','goal','v'])R[k]=a[k]??R[k];else S.says=plane(o)?zh('对着空地按 R 快跑，跑得够快就离地；X 升  Z 降'):drifts(o)?zh('X 升  Z 降；往哪儿飘看风，高低不同风向也不同'):zh('X 升  Z 降，方向键往哪儿开')}else if(a?.v)R.v=a.v;if(a||Math.hypot(h.x-e.x,h.z-e.z)>8+Math.max(o.long,o.wide)/2){R.x=h.x;R.z=h.z;R.y=h.fy;if(a)R.yaw=a.yaw}S.again=null;S.sits=null;h.pose='';T.ride=e;e.slid=null}
 function end(){const h=S.hero;if(R&&!R.left)ashore();R=null;T.ride=null;h.hidden=false}
 // back on one's feet, wherever that can be
 export function ashore(){const h=S.hero,f=nearFree(h.x,h.z,h.fy,4)||nearFree(h.x,h.z,floorAt(h.x,h.z,h.fy+2),12)||startOf(h.x,h.z);if(f)Object.assign(h,{x:f[0],y:f[1],fy:f[1],z:f[2]});h.hidden=false;S.again=null}
 const placed=()=>`${lifeAt(R.x,R.y,R.z)},${faceOf(R.yaw).toFixed(1)}`
 // off it: to its left first, then all round
-export function down(any){if(T.aboard)return alight();if(!R||R.left)return true;if(R.on===false&&!any){S.says='还在天上，按 Z 先落下来';return false}const h=S.hero,{hl,hw,off}=R.e.o.goes==='air'&&!plane(R.e.o)?{hl:1,hw:1,off:0}:R.room,s=Math.sin(R.yaw),c=Math.cos(R.yaw);let at=null;for(let k=0;k<3&&!at;k++)for(const a of[2,1,3,-2,-1,-3,0,4]){const g=a*PI/4,u=Math.sin(g)*(hw+.55+k*.7),v=Math.cos(g)*(hl+.5+k*.7)+off,x=R.x+u*c+v*s,z=R.z-u*s+v*c;let y=null;for(const up of floats(R.e.o)?[1.8,1.2,.6,0]:[0]){const f=floorAt(x,z,R.y+up);if(abs(f-R.y)>2)continue;y=stepTo(x,z,f);if(y!==null)break}if(y===null||!floats(R.e.o)&&roomAt(x,y+.3,z)||S.bar(1e9,1e9,x,z,y))continue;at=[x,y,z];break}
-  if(!at&&!any){S.says='这儿下不来，靠边一点';return false}if(at)Object.assign(h,{x:at[0],y:at[1],fy:at[1],z:at[2],yaw:R.yaw,hidden:false});else ashore();act('getdown','',`${placed()},${Math.round(R.far)}`);R.left=S.t;T.ride=null;R.e.held=S.t
+export function down(any){if(T.aboard)return alight();if(!R||R.left)return true;if(R.on===false&&!any){S.says=zh('还在天上，按 Z 先落下来');return false}const h=S.hero,{hl,hw,off}=R.e.o.goes==='air'&&!plane(R.e.o)?{hl:1,hw:1,off:0}:R.room,s=Math.sin(R.yaw),c=Math.cos(R.yaw);let at=null;for(let k=0;k<3&&!at;k++)for(const a of[2,1,3,-2,-1,-3,0,4]){const g=a*PI/4,u=Math.sin(g)*(hw+.55+k*.7),v=Math.cos(g)*(hl+.5+k*.7)+off,x=R.x+u*c+v*s,z=R.z-u*s+v*c;let y=null;for(const up of floats(R.e.o)?[1.8,1.2,.6,0]:[0]){const f=floorAt(x,z,R.y+up);if(abs(f-R.y)>2)continue;y=stepTo(x,z,f);if(y!==null)break}if(y===null||!floats(R.e.o)&&roomAt(x,y+.3,z)||S.bar(1e9,1e9,x,z,y))continue;at=[x,y,z];break}
+  if(!at&&!any){S.says=zh('这儿下不来，靠边一点');return false}if(at)Object.assign(h,{x:at[0],y:at[1],fy:at[1],z:at[2],yaw:R.yaw,hidden:false});else ashore();act('getdown','',`${placed()},${Math.round(R.far)}`);R.left=S.t;T.ride=null;R.e.held=S.t
   // (its town was shut meanwhile, engine/town.mjs, and says nothing to it: it stays where one got off)
   if(R.e.alone)R.e.w={...R.e.w,rider:'',driver:'',way:[[R.x,R.y,R.z]],t:[T.now],turn:R.yaw*360/TAU};return true}
-function wreck(how){act('shove',R.e.o.id,`${placed()},${how}`);S.says=how==='tipped'?'翻了':how==='wrecked'?'撞坏了':'摔下来了';down(true)}
+function wreck(how){act('shove',R.e.o.id,`${placed()},${how}`);S.says=how==='tipped'?zh('翻了'):how==='wrecked'?zh('撞坏了'):zh('摔下来了');down(true)}
 // carried by what comes by the clock: where it is they are; beyond the edge of the place one waits at the edge
-function carried(){const h=S.hero,a=T.aboard;if(a){S.sits=null;h.pose='';S.on=a.id;S.beside=a.by;const e=things.get(a.id);if(e?.w&&!e.hidden){const c=(v,i)=>Math.max(SPAN[i],Math.min(SPAN[i+2],v));Object.assign(h,{x:c(e.x,0),z:c(e.z,1),fy:e.fy,y:e.y,yaw:e.yaw})}h.v=0;h.hidden=true;return true}if(!(S.t-T.noted<1))S.says='到站了，下车';alight();return false}
+function carried(){const h=S.hero,a=T.aboard;if(a){S.sits=null;h.pose='';S.on=a.id;S.beside=a.by;const e=things.get(a.id);if(e?.w&&!e.hidden){const c=(v,i)=>Math.max(SPAN[i],Math.min(SPAN[i+2],v));Object.assign(h,{x:c(e.x,0),z:c(e.z,1),fy:e.fy,y:e.y,yaw:e.yaw})}h.v=0;h.hidden=true;return true}if(!(S.t-T.noted<1))S.says=zh('到站了，下车');alight();return false}
 // off it: beside it, the nearest to its middle where one can stand
 // (where it stops by something, on that side of it first)
 function alight(){const h=S.hero,e=things.get(S.on||T.aboard?.id);let at=null;if(e?.w&&!e.hidden){const{hl,hw,off}=room(e),s=Math.sin(e.yaw),c=Math.cos(e.yaw),by=T.aboard?T.aboard.by:S.beside,near=by&&((by[0]-e.x)*c-(by[2]-e.z)*s>0?1:-1);for(const Q of near?[[near],[-near]]:[[1,-1]])for(let k=0;k<8&&!at;k++)for(let i=0;i<=Math.ceil(hl)*2&&!at;i++)for(const q of Q){const v=off+(i%2?1:-1)*Math.ceil(i/2),u=q*(hw+.5+k*.6),x=e.x+u*c+v*s,z=e.z-u*s+v*c;for(const up of[0,.6,1.2,1.8,2.4]){const f=floorAt(x,z,e.fy+up);if(abs(f-e.fy)>3)continue;const y=stepTo(x,z,f);if(y!==null&&!roomAt(x,y+.3,z)&&!S.bar(1e9,1e9,x,z,y)){at=[x,y,z];break}}if(at)break}}
@@ -54,7 +55,7 @@ S.steer=(dt,dir,run)=>{if(T.aboard||S.on)return carried();if(lying())return true
   const o=e.o,legs=o.sort==='animal',sea=floats(o),wheels=o.goes==='wheels',team=(e.w.team||[]).length>0,runs=o.runs||2,walk=Math.min(o.walk||1,runs);R.room=room(e)
   const wings=o.goes==='air'&&plane(o);if(o.goes==='air'&&(!R.on||!wings))return aloft(e,dt,dir,run)
   // where to: the way that is pressed. What rolls backs away a moment when it is pressed the other way and hardly moves, then goes round
-  let want=0,turn=0;const empty=o.range!==undefined&&R.far>=o.range;if(empty&&!R.dry){R.dry=true;S.says='没油了'}
+  let want=0,turn=0;const empty=o.range!==undefined&&R.far>=o.range;if(empty&&!R.dry){R.dry=true;S.says=zh('没油了')}
   if(dir[0]||dir[1]){const l=Math.hypot(...dir),[x,z]=ground(dir[0]/l,dir[1]/l),to=Math.atan2(x,z),d=near0(to-R.yaw);if(abs(d)<.5)R.round=false
     if(legs||R.round||sea&&o.by==='rider')R.back=false;else if(R.back){R.back=abs(d)>2.2;if(S.t-R.since>1.5){R.back=false;R.round=true}}else if(abs(d)>2.6&&R.v<.8){R.back=true;R.since=S.t}
     turn=R.back?near0(d+PI):d;want=R.back?-Math.min(1.2,walk*.4,team?.5:9):wings?run&&!(S.t-R.landed<3)?lift(o)*1.2:3:run?runs:walk;if(legs&&abs(d)>1.2)want=Math.min(want,.6)}else R.back=R.round=false
@@ -79,8 +80,8 @@ S.steer=(dt,dir,run)=>{if(T.aboard||S.on)return carried();if(lying())return true
   Object.assign(e,{x:R.x,z:R.z,fy:R.y,yaw:R.yaw,hidden:false,v:abs(R.v)>.05?Math.max(.2,abs(R.v)):0,speed:abs(R.v),gone:e.gone+went*sign(R.v),ph:e.ph+went/(legs?Math.max(.12,o.high*(abs(R.v)>3.2?1.7:.98)):1.9)})
   e.y+=(R.y+(sea?Math.sin(S.t*1.1+o.seed*9)*.035*Math.min(3,1+(T.sky.wind||0)*.2):0)-e.y)*(1-Math.exp(-14*dt));Object.assign(h,{x:R.x,z:R.z,fy:R.y,y:e.y,yaw:R.yaw,v:0,hidden:true});return true}
 // up in the air, or standing under its balloon
-function aloft(e,dt,dir,run){const o=e.o,h=S.hero;if(o.range!==undefined&&R.far>=o.range&&!R.dry){R.dry=true;S.says='没油了，往下掉'}
-  if(R.on){R.v=0;R.went=0;if((dir[0]||dir[1])&&S.t-(R.told||-9)>6){R.told=S.t;S.says='还在地上，按 X 升起来'}}
+function aloft(e,dt,dir,run){const o=e.o,h=S.hero;if(o.range!==undefined&&R.far>=o.range&&!R.dry){R.dry=true;S.says=zh('没油了，往下掉')}
+  if(R.on){R.v=0;R.went=0;if((dir[0]||dir[1])&&S.t-(R.told||-9)>6){R.told=S.t;S.says=zh('还在地上，按 X 升起来')}}
   else{const x=R.x,z=R.z,r=soar(R,dt,dir,run),m=Math.hypot(R.x-x,R.z-z);e.gone+=m;if(typeof r==='number'){// it lies on the ground, off whatever it struck: back along the way it came
       const s=Math.sin(R.yaw),c=Math.cos(R.yaw);let at=null;for(let k=0;k<26&&!at;k++)for(const u of[0,3,-3,7,-7]){const x=R.x-s*k+c*u,z=R.z-c*k-s*u,y=stepTo(x,z,heightAt(x,z));if(y!==null&&!stuck(e,x,z,R.yaw,y)[0]){at=[x,y,z];break}}
       if(!at){const f=nearFree(R.x,R.z,heightAt(R.x,R.z),14)||startOf(R.x,R.z);at=[f[0],f[1],f[2]]}[R.x,R.y,R.z]=at;Object.assign(h,{x:R.x,z:R.z,y:R.y,fy:R.y});R.on=true;return wreck('crashed,'+r.toFixed(1)),true}}

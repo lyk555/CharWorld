@@ -43,7 +43,12 @@ namespace CharWorld.Life
             string folder = Path.GetFullPath(args[0]), root = Root();
             // (Before anything else: the words of the program are picked as they are first touched.)
             Tongue.OnMissing = words => Console.Error.WriteLine($"no English for: {words}");
-            Tongue.Speak(Tongue.Of(folder), Path.Combine(root, "life", "content", "Tongue", "en.json"));
+            Tongue.Speak(Tongue.Of(folder), Session.Table(root));
+            // (All of them now, in the world's language: from here on something may be put in the interface's.)
+            foreach (var type in new[] { typeof(LifeWorld), typeof(GenerationGame.WorldMind.MindAsks) }.SelectMany(t => t.Assembly.GetTypes()))
+                if (!type.ContainsGenericParameters)
+                    System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(type.TypeHandle);
+            Tongue.Show(Environment.GetEnvironmentVariable("CHARWORLD_UI") is string shown && shown.Length > 0 ? shown : Tongue.English ? "en" : "zh", Session.Table(root));
             LifeMaking.Modelled = false;
             Models.Root = root;
             string How(string name) => Array.IndexOf(args, name) is int i && i > 0 ? i + 1 < args.Length ? args[i + 1] : "" : null;

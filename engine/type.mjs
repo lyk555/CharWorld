@@ -18,10 +18,12 @@ export function dotsOf(c){const n=N||8,k=n+c;let g=known.get(k);if(g)return g;co
 export function write(P,Q,cols,rows,s,x,y,col,a=1){for(const c of s){const g=dotsOf(c);if(g.M)for(let j=0;j<g.h;j++){const Y=y+j;if(Y<0||Y>=rows)continue;for(let i=0;i<g.n;i++){const m=g.M[j*g.n+i],X=x+i;if(m&&X>=0&&X<cols&&(a>=1||hash(X,Y)<a))P[Y*cols+X]=(m<<24|col)>>>0}}x+=g.n}return x}
 export const SIX=Array.from({length:64},(_,m)=>Buffer.from(m===0?' ':m===63?'█':m===21?'▌':m===42?'▐':String.fromCodePoint(0x1fb00+m-1-(m>21)-(m>42)))),rowsOf=big=>R_?Math.ceil(R_.lh/10):N?KIND[N][3]:big?5:4
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},dark=(v,k)=>((v>>16&255)*k<<16|(v>>8&255)*k<<8|(v&255)*k)>>>0
-export const widthOf=(L,s,big)=>R_?Math.ceil([...s].reduce((n,c)=>n+half(c),0)*R_.cw/5)+1:N?[...s].reduce((n,c)=>n+dotsOf(c).n,0):[...s].reduce((n,c)=>n+(L[c]?L[c][big?2:0]>>1:4),0)
+// (a world brings the letters of the names in it; what else is said on the picture is looked up)
+const letterOf=(L,c)=>L[c]||(c===' '?null:(D.letters??=file('./letters.json'))[c])
+export const widthOf=(L,s,big)=>R_?Math.ceil([...s].reduce((n,c)=>n+half(c),0)*R_.cw/5)+1:N?[...s].reduce((n,c)=>n+dotsOf(c).n,0):[...s].reduce((n,c)=>n+(letterOf(L,c)?.[big?2:0]>>1||4),0)
 // a below 1: that share of the dots, for a name that comes or goes; shade: what is left of the picture behind; skip(q): cells that stay as they are
 export function lay(P,Q,cols,rows,L,s,x,y,col,{big=false,a=1,shade=.45,skip,one}={}){if(R_){if(s&&a>.1)tags.push({x:Math.round(x),y:Math.round(y),s,col,a:Math.ceil(a*4)/4,w:widthOf(L,s),h:rowsOf(),one});return}const w=widthOf(L,s,big),h=rowsOf(big),H=h*3,W=big?20:16,dw=W/4
   for(let j=-1;j<=h;j++)for(let i=-3;i<w+3;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=cols||Y>=rows)continue;const q=Y*cols+X;if(!N&&skip&&skip(q))continue;const e=Math.min(1,(i+4)/4,(w+3-i)/4,j<0||j===h?.5:1),k=1-(1-(N?shade*.45:shade))*a*e;P[q]=((P[q]&0xff000000)|dark(P[q]&0xffffff,k))>>>0;Q[q]=dark(Q[q],k)}
   if(N){write(P,Q,cols,rows,s,x,y,col,a);return}
-  let u=0;for(const c of s){const g=L[c];if(!g){u+=4;continue}const n=g[big?2:0]>>1,t=g[big?3:1],R=[];for(let r=0;r<H;r++)R.push(parseInt(t.slice(r*dw,r*dw+dw),16))
+  let u=0;for(const c of s){const g=letterOf(L,c);if(!g){u+=4;continue}const n=g[big?2:0]>>1,t=g[big?3:1],R=[];for(let r=0;r<H;r++)R.push(parseInt(t.slice(r*dw,r*dw+dw),16))
     for(let j=0;j<h;j++)for(let i=0;i<n;i++){let m=0;for(let b=0;b<6;b++)if(R[j*3+(b>>1)]>>(W-1-i*2-(b&1))&1&&(a>=1||hash((x+u+i)*2+b,y+j)<a))m|=1<<b;if(!m)continue;const X=x+u+i,Y=y+j;if(X<0||Y<0||X>=cols||Y>=rows)continue;const q=Y*cols+X;if(skip&&skip(q))continue;P[q]=((128+m)<<24|col)>>>0}u+=n}}

@@ -1,6 +1,7 @@
 // What flies, with whoever plays in it: a balloon goes up and down and where the wind takes it, an airship goes up and down and where it is steered,
 // an aeroplane runs along till it lifts, keeps going forward as long as it is up, and comes down again to run out. engine/play.mjs asks for one step.
 import {TAU,prims,within} from './solid.mjs'
+import {zh} from './tongue.mjs'
 import {S} from './game.mjs'
 import {T,things} from './town.mjs'
 import {floorAt} from './nav.mjs'
@@ -26,13 +27,13 @@ function house(X,Y,Z){for(const e of things.values())if(e.o.raise&&e.w){const o=
 function hits(o,x,y,z,yaw){const s=sin(yaw),c=cos(yaw);let n=0;for(const[u,h,v]of shape(o)){const X=x+u*c+v*s,Z=z-u*s+v*c;if(solid(X,y+h,Z)||house(X,y+h,Z))n++}return n}
 export const height=R=>R.y-under(R.x,R.z,R.y)
 // up or down by so much; from the ground: off it
-export function climb(R,by){const o=R.e.o;if(R.on){if(by<0)return;if(plane(o)){S.says='飞机要跑起来才离得了地：对着空地，按 R 快跑';return}if(R.dry){S.says='没油了';return}R.on=false;R.goal=R.y+4;R.base=R.y;return}
+export function climb(R,by){const o=R.e.o;if(R.on){if(by<0)return;if(plane(o)){S.says=zh('飞机要跑起来才离得了地：对着空地，按 R 快跑');return}if(R.dry){S.says=zh('没油了');return}R.on=false;R.goal=R.y+4;R.base=R.y;return}
   R.goal=max(under(R.x,R.z,R.y)-1,min(CEIL,R.goal+by))}
-export function off(R){R.on=false;R.goal=R.y+12;R.vy=1.5;S.says='离地了：X 升  Z 降'}
+export function off(R){R.on=false;R.goal=R.y+12;R.vy=1.5;S.says=zh('离地了：X 升  Z 降')}
 // one step in the air. Gives '' as it goes, 'down' when it has landed, or a number: it came down as hard as that
 export function soar(R,dt,dir,run){const o=R.e.o,P=plane(o),dry=!!R.dry,g=under(R.x,R.z,R.y),up=R.y-g,runs=o.runs||10,[x0,z0,x1,z1]=SPAN,over=max(x0-R.x,R.x-x1,z0-R.z,R.z-z1),back=()=>atan((x0+x1)/2-R.x,(z0+z1)/2-R.z)
   let to=null;if(dir[0]||dir[1]){const l=hypot(...dir),[x,z]=ground(dir[0]/l,dir[1]/l);to=atan(x,z)}
-  if(over>0&&(!R.edge||S.t-R.edge>12)){R.edge=S.t;S.says=P?'再过去没有地了，掉头回来':'再过去没有地了'}
+  if(over>0&&(!R.edge||S.t-R.edge>12)){R.edge=S.t;S.says=P?zh('再过去没有地了，掉头回来'):zh('再过去没有地了')}
   let vx,vz
   if(P){// it goes on by itself; past the edge it comes round
     if(over>0)to=back()
@@ -46,10 +47,10 @@ export function soar(R,dt,dir,run){const o=R.e.o,P=plane(o),dry=!!R.dry,g=under(
   if(dry)R.goal=g-1;const most=P?3.5:drifts(o)?2:2.5,least=P?(up<5?-1.5:-4):up<4?-.9:-2.2,wish=max(least,min(most,(R.goal-R.y)*.9));R.vy=(R.vy||0)+(wish-(R.vy||0))*(1-Math.exp(-2*dt))
   const go=hypot(vx,vz,R.vy)*dt,n=max(1,Math.ceil(go/.6));let bad=hits(o,R.x,R.y,R.z,R.yaw),went=0
   for(let i=0;i<n;i++){const x=R.x+vx*dt/n,z=R.z+vz*dt/n;let y=R.y+R.vy*dt/n,b=hits(o,x,y,z,R.yaw)
-    if(b>bad){const side=hits(o,x,R.y,z,R.yaw)>bad,v=hypot(vx,vz);if(P||side&&v>5)return max(5,hypot(v,R.vy));if(!side){R.goal=R.y;y=R.y;R.vy=0;R.x=x;R.z=z;if(up>1.5||dry)S.says='下面有东西，落不得';if(dry)return 4}else{R.v=0;R.wx=R.wz=0;vx=vz=0;S.says='碰着东西了，升高一点';if(hits(o,R.x,y,R.z,R.yaw)<=bad)R.y=y;else{R.vy=0;R.goal=R.y}}break}
+    if(b>bad){const side=hits(o,x,R.y,z,R.yaw)>bad,v=hypot(vx,vz);if(P||side&&v>5)return max(5,hypot(v,R.vy));if(!side){R.goal=R.y;y=R.y;R.vy=0;R.x=x;R.z=z;if(up>1.5||dry)S.says=zh('下面有东西，落不得');if(dry)return 4}else{R.v=0;R.wx=R.wz=0;vx=vz=0;S.says=zh('碰着东西了，升高一点');if(hits(o,R.x,y,R.z,R.yaw)<=bad)R.y=y;else{R.vy=0;R.goal=R.y}}break}
     bad=b;went+=hypot(x-R.x,z-R.z);R.x=x;R.z=z;R.y=y
-    const f=under(x,z,y+.3);if(y<=f+.02&&R.vy<=0){const wet=sea(x,z)&&f<=.05;if(!inMap(x,z)||wet){if(P||dry)return P?R.v:3;R.goal=R.y=f+1;R.vy=0;S.says='下面不是地，落不得';break}
-      R.y=f;R.far+=went;const hard=-R.vy;R.vy=0;if(hard>3)return hard*2;R.on=true;R.landed=S.t;if(!P)R.v=R.wx=R.wz=0;S.says='落地了';return'down'}}
+    const f=under(x,z,y+.3);if(y<=f+.02&&R.vy<=0){const wet=sea(x,z)&&f<=.05;if(!inMap(x,z)||wet){if(P||dry)return P?R.v:3;R.goal=R.y=f+1;R.vy=0;S.says=zh('下面不是地，落不得');break}
+      R.y=f;R.far+=went;const hard=-R.vy;R.vy=0;if(hard>3)return hard*2;R.on=true;R.landed=S.t;if(!P)R.v=R.wx=R.wz=0;S.says=zh('落地了');return'down'}}
   R.far+=max(went,P?0:.5*dt);R.went=went;return''}
 const atan=Math.atan2
 export {hits}

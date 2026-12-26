@@ -209,7 +209,8 @@ namespace CharWorld.Life
                 _nearNew = true;
                 Keep(true);
                 if (parcel["line"] is JObject seat && World.PlayerLine.Length == 0)
-                    Tell("note", Tongue.F($"车到了界上就不往前开了，只好下来{((double?)seat["paid"] > 0 ? Tongue.S("，票钱退了") : "")}"));
+                    using (Tongue.Shown())
+                        Tell("note", Tongue.F($"车到了界上就不往前开了，只好下来{((double?)seat["paid"] > 0 ? Tongue.S("，票钱退了") : "")}"));
             }
             Tell("arrived", parcel["n"]);
         }

@@ -13,7 +13,10 @@ namespace GenerationGame.Text
     /// The language of the world that is open: what happens in it, what people say, think and are asked to think, the names of what the program itself puts there.
     /// Each world has one, chosen when it is begun and kept beside it (the file "language": en or zh); one without the file is Chinese, as all were before there was a choice.
     /// Chinese stays written in the code and is itself the key; the English is in life/content/Tongue/en.json as {"中文": "English"}, so a Chinese world goes on word for word as it was.
-    /// (The interface is GT's; a process has one world open, so there is one language: Speak comes before anything else is touched.)
+    /// (A process has one world open, so there is one such language: Speak comes before anything else is touched.)
+    ///
+    /// The interface has a language of its own, which the player may change while the world is open (Show). What is only told to be read there and is kept nowhere (what can be done with a thing,
+    /// how somebody is, the headings of a page) is put together in that one: using (Tongue.Shown()) { ... }. Whatever goes into the world or its story must not be made in there.
     /// <code>
     ///   Tongue.S("歇着")                        the words
     ///   Tongue.F($"{name}在{place}干活")        with something in them: the key is "{0}在{1}干活", and the English may put them in another order
@@ -26,9 +29,50 @@ namespace GenerationGame.Text
         public const string FileName = "language";
         static readonly object Lock = new object();
         static Dictionary<string, string> _words = new Dictionary<string, string>();
+        // The Chinese of the English, for what stands in an English world and is told in Chinese.
+        static Dictionary<string, string> _back;
         static readonly HashSet<string> Missed = new HashSet<string>();
 
-        public static bool English { get; private set; }
+        static bool _world, _shown;
+        [ThreadStatic] static int _showing;
+
+        /// <summary>Whether what is said now is English: the world's language, or, within Shown, the interface's.</summary>
+        public static bool English => _showing > 0 ? _shown : _world;
+
+        /// <summary>What is said till it is disposed of (by this thread) is for the interface.</summary>
+        public static Showing Shown() => new Showing(1);
+
+        public struct Showing : IDisposable
+        {
+            int _n;
+            internal Showing(int n) => _showing += _n = n;
+            public void Dispose()
+            {
+                _showing -= _n;
+                _n = 0;
+            }
+        }
+
+        /// <summary>
+        /// A name as the interface says it. What the program itself has a word for (a cup, a ship: they were named in the world's language when it was opened) is said in the interface's;
+        /// anything else, the names people and places have, stays as it is.
+        /// </summary>
+        public static string Own(string text)
+        {
+            if (_showing == 0 || _shown == _world || string.IsNullOrEmpty(text))
+                return text;
+            return (_shown ? _words : _back ??= Back()).TryGetValue(text, out string said) ? said : text;
+        }
+
+        static Dictionary<string, string> Back()
+        {
+            var back = new Dictionary<string, string>();
+            foreach (var p in _words)
+                // (Only plain words: Will and Rose are people.)
+                if (p.Value.Length > 0 && char.IsLower(p.Value[0]) && p.Value.IndexOf('{') < 0 && !back.ContainsKey(p.Value))
+                    back[p.Value] = p.Key.Split('¦')[0];
+            return back;
+        }
 
         /// <summary>Told once of each of the words that have no English (they are said in Chinese then).</summary>
         public static Action<string> OnMissing;
@@ -43,26 +87,54 @@ namespace GenerationGame.Text
             return File.Exists(file) ? File.ReadAllText(file).Trim().ToLowerInvariant() : "";
         }
 
-        /// <summary>From now on in this language; table: the English words (life/content/Tongue/en.json).</summary>
+        /// <summary>The world, and with it the interface, from now on in this language; table: the English words (life/content/Tongue/en.json).</summary>
         public static void Speak(string language, string table)
         {
-            bool english = language == "en";
+            _world = _shown = language == "en";
+            _back = null;
+            _words = _world ? Read(table) : new Dictionary<string, string>();
+        }
+
+        /// <summary>The interface from now on in this language, whatever the world's is.</summary>
+        public static void Show(string language, string table)
+        {
+            if (language == "en" && _words.Count == 0)
+                _words = Read(table);
+            _shown = language == "en";
+        }
+
+        static Dictionary<string, string> Read(string table)
+        {
             var words = new Dictionary<string, string>();
-            if (english)
-                using (var reader = new JsonTextReader(new StreamReader(table, Encoding.UTF8)) { DateParseHandling = DateParseHandling.None })
-                    foreach (var p in ((JObject)JToken.ReadFrom(reader)).Properties())
-                        words[p.Name] = (string)p.Value;
-            _words = words;
-            English = english;
+            using (var reader = new JsonTextReader(new StreamReader(table, Encoding.UTF8)) { DateParseHandling = DateParseHandling.None })
+                foreach (var p in ((JObject)JToken.ReadFrom(reader)).Properties())
+                    words[p.Name] = (string)p.Value;
+            return words;
         }
 
         public static string S(string chinese) => English ? Find(chinese) : chinese;
 
-        public static string F(FormattableString chinese) => English ? Put(Find(chinese.Format), chinese.GetArguments()) : chinese.ToString();
+        public static string F(FormattableString chinese) => English ? Put(Find(chinese.Format), With(chinese)) : Plain(chinese);
 
         /// <summary>The same words meaning two things: with a word for which it is, after them in the table ("车¦line").</summary>
         public static string S(string chinese, string sense) => English ? Find(chinese + "¦" + sense) : chinese;
-        public static string F(FormattableString chinese, string sense) => English ? Put(Find(chinese.Format + "¦" + sense), chinese.GetArguments()) : chinese.ToString();
+        public static string F(FormattableString chinese, string sense) => English ? Put(Find(chinese.Format + "¦" + sense), With(chinese)) : Plain(chinese);
+
+        static string Plain(FormattableString chinese) => _showing > 0 && _shown != _world ? Apart(string.Format(chinese.Format, With(chinese))) : chinese.ToString();
+
+        // (An English name in a Chinese sentence stands a little apart: 跟 Mary Pike 说话.)
+        static string Apart(string text) => Regex.Replace(text, @"(?<=[\u4e00-\u9fff])(?=[A-Za-z])|(?<=[A-Za-z.'’])(?=[\u4e00-\u9fff])", " ");
+
+        // (The names in it, as the interface says them.)
+        static object[] With(FormattableString words)
+        {
+            var with = words.GetArguments();
+            if (_showing > 0 && _shown != _world)
+                for (int i = 0; i < with.Length; ++i)
+                    if (with[i] is string name)
+                        with[i] = Own(name);
+            return with;
+        }
 
         /// <summary>Without the full stop at its end, to go on inside another sentence.</summary>
         public static string Bare(string text) => English ? text.EndsWith("..", StringComparison.Ordinal) ? text : text.TrimEnd('.', '。') : text.TrimEnd('。');
@@ -145,9 +217,9 @@ namespace GenerationGame.Text
                     else if (how == "=^")
                         to.Append(Line(A(x?.ToString() ?? "", "the")));
                     else if (how == "+")
-                        to.Append(Names.Many(x?.ToString() ?? ""));
+                        to.Append(Many(x));
                     else if (how.StartsWith("+", StringComparison.Ordinal))
-                        to.Append(One(with[int.Parse(how.Substring(1), CultureInfo.InvariantCulture)]) ? x : Names.Many(x?.ToString() ?? ""));
+                        to.Append(One(with[int.Parse(how.Substring(1), CultureInfo.InvariantCulture)]) ? x : Many(x));
                     else
                         to.AppendFormat(CultureInfo.CurrentCulture, "{0" + how + "}", x);
                     i = end;
@@ -159,6 +231,10 @@ namespace GenerationGame.Text
             return words.StartsWith("{", StringComparison.Ordinal) && !words.StartsWith("{{", StringComparison.Ordinal) && words.EndsWith(".", StringComparison.Ordinal) ? Line(to.ToString()) : to.ToString();
         }
 
+        static bool Chinese(string x) => x.Length > 0 && x[x.Length - 1] >= '\u4e00' && x[x.Length - 1] <= '\u9fff';
+
+        static string Many(object x) => x?.ToString() is string one && !Chinese(one) ? Names.Many(one) : x?.ToString() ?? "";
+
         static bool One(object x)
         {
             if (x is string s)
@@ -166,8 +242,8 @@ namespace GenerationGame.Text
             return x is IConvertible && Convert.ToDouble(x, CultureInfo.InvariantCulture) is double n && Math.Abs(n - 1) < 1e-9;
         }
 
-        // "bread" stays bread: only what is counted is given with {0~}. A name, or what has its own word before it, is left alone.
+        // "bread" stays bread: only what is counted is given with {0~}. A name (a Chinese one too), or what has its own word before it, is left alone.
         static string A(string x, string article) =>
-            x.Length == 0 || char.IsUpper(x[0]) || Regex.IsMatch(x, @"^((a|an|the|some|my|your|their|\d+) |\S+('s|s') )") ? x : (article == "the" ? "the " : "aeiou".IndexOf(x[0]) >= 0 ? "an " : "a ") + x;
+            x.Length == 0 || char.IsUpper(x[0]) || Chinese(x) || Regex.IsMatch(x, @"^((a|an|the|some|my|your|their|\d+) |\S+('s|s') )") ? x : (article == "the" ? "the " : "aeiou".IndexOf(x[0]) >= 0 ? "an " : "a ") + x;
     }
 }

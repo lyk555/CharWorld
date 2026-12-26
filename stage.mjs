@@ -1,6 +1,6 @@
 // One world as it is seen, in a thread of its own: the screen asks for a picture, this answers with it. The eye turns, draws nearer and flies
 // between the whole place and whoever walks without a break. Another version of the world is another stage; the screen changes from one to the other.
-import {parentPort} from 'worker_threads';import {fineFor,real,tags} from './engine/type.mjs'
+import {parentPort} from 'worker_threads';import {fineFor,real,tags} from './engine/type.mjs';import {speak} from './engine/tongue.mjs'
 const {halls,mix,TAU}=await import('./engine/solid.mjs'),{title,D,B,SPAN,partAt,whose,roomAt}=await import('./engine/world.mjs'),{scr,look,turn}=await import('./engine/view.mjs'),{S,cast,step,aim,follow,frame,startOf,steed,opens,open}=await import('./engine/game.mjs'),{nearFree,floorAt,stepTo,shutIn}=await import('./engine/nav.mjs'),{T,hear,live,voices,mood:sky,when,beside}=await import('./engine/town.mjs'),{play,touch,me,DO,state:rides,riding,ashore,air,busy,again}=await import('./engine/play.mjs'),{mark,marked,put,lean,ring,told}=await import('./engine/mark.mjs');S.over=voices
 let cols=0,rows=0,fly=null,near=.043,mood=-1,speed=0,at=[0,0],mid=[0,0]
 // the middle of the whole place. grows: there are several regions, or there could be: then main.mjs is told where in it whoever plays is, and what is still open round about (engine/border.mjs)
@@ -56,4 +56,4 @@ function answer(m){if(m.seek)m.far=true;const first=fly===null,resized=m.cols!==
   const spot=ring(cols,rows),seen=seek&&m.seek?scr(seek.x,seek.y,seek.z,S.cw).map((v,i)=>Math.round(v-S.cam[i])):null;S.cam=eye;
   parentPort.postMessage({P,Q,tags_:tags.splice(0),mark:spot,seen,cols,rows,jump,far:fly,wide:zoom,at:walking?S.title:'',title,spots,yaw:look.yaw,moves,when:when(),by:walking&&T.on&&!riding()?beside():null,me:walking?me():null,air:walking?a:null,touch:walking&&T.on?touch():null,acts:S.acts.splice(0),says:S.says,state:state(),...(grows?place(walking):{})},[P.buffer,Q.buffer]);S.says=''}
 // the residents' world speaks between two pictures
-parentPort.on('message',m=>m.do?DO[m.do]?.():m.wheel?wheel(m.wheel):m.mark?m.mark.tell?parentPort.postMessage({told:told()||{}}):mark(m.mark):m.life?m.life.forEach(l=>{try{hear(JSON.parse(l))}catch(e){parentPort.postMessage({wrong:String(e.stack)})}}):answer(m));parentPort.postMessage({up:true})
+parentPort.on('message',m=>m.ui?speak(m.ui):m.do?DO[m.do]?.():m.wheel?wheel(m.wheel):m.mark?m.mark.tell?parentPort.postMessage({told:told()||{}}):mark(m.mark):m.life?m.life.forEach(l=>{try{hear(JSON.parse(l))}catch(e){parentPort.postMessage({wrong:String(e.stack)})}}):answer(m));parentPort.postMessage({up:true})

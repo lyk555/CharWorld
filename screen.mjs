@@ -1,5 +1,5 @@
 // What the terminal shows: the world on top, drawn cell by cell, and under it a band of ordinary letters of double height.
-import {createRequire} from 'module';import {Worker} from 'worker_threads';import {SIX} from './engine/type.mjs'
+import {createRequire} from 'module';import {Worker} from 'worker_threads';import {SIX} from './engine/type.mjs';import {zh} from './engine/tongue.mjs'
 const out=process.stdout,num=Array.from({length:1000},(_,i)=>Buffer.from(String(i))),BLOCK=[];let B=Buffer.alloc(6e6);SIX.forEach((b,m)=>BLOCK[128+m]=b)
 
 export const INK={bg:[4,7,10],dim:[92,106,106],mid:[146,158,152],lit:[236,224,190],amber:[222,178,108],text:[198,206,194],bad:[206,124,100],teal:[104,178,160]}
@@ -13,7 +13,8 @@ const busy=new Int32Array(new SharedArrayBuffer(4)),pen=new Worker(new URL('./pe
 const str=s=>{bn+=B.write(s,bn,'utf8')},dig=v=>{const d=num[v];for(let i=0;i<d.length;i++)B[bn++]=d[i]},sgr=(k,c)=>{B[bn++]=27;B[bn++]=91;B[bn++]=k;B[bn++]=56;B[bn++]=59;B[bn++]=50;B[bn++]=59;dig(c>>16&255);B[bn++]=59;dig(c>>8&255);B[bn++]=59;dig(c&255);B[bn++]=109},rgb=c=>`\x1b[38;2;${c[0]|0};${c[1]|0};${c[2]|0}m`,BG=`\x1b[48;2;${INK.bg.join(';')}m`
 export const put=s=>{const b=Buffer.from(s);Atomics.wait(busy,0,1,400);out.write(b)}
 const{page}=createRequire(import.meta.url)('./gpu/eye.node');let was=0
-export function open(){was=page(65001);put(`\x1b]0;字符世界\x07\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[?2004h${BG}\x1b[2J`);fresh()}
+export const titled=()=>put(`\x1b]0;${zh('字符世界')}\x07`)
+export function open(){was=page(65001);titled();put(`\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[?2004h${BG}\x1b[2J`);fresh()}
 // (the console lets this through to the terminal only while the keys are read raw: after setRawMode, and off again before it ends)
 export const mouse=on=>put(on?'\x1b[?1000h\x1b[?1006h':'\x1b[?1006l\x1b[?1000l')
 export function close(){put('\x1b[?2026l\x1b[0m\x1b[?2004l\x1b[?7h\x1b[?25h\x1b[?1049l');if(was)page(was)}

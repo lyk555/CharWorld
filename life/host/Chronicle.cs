@@ -254,6 +254,7 @@ namespace CharWorld.Life
         /// <summary>What they are all at just now, in a line, and who is talking with whom.</summary>
         JObject Present()
         {
+            using var shown = Tongue.Shown();
             var w = World;
             var all = w.People.Where(s => s.Person.Habit.Count > 0).ToList();
             int walking = all.Count(s => s.Walking);
@@ -277,11 +278,17 @@ namespace CharWorld.Life
             return place.Length > 0 ? Tongue.F($"在{place}{LifeLog.Doing(s.Doing)}") : LifeLog.Doing(s.Doing);
         }
 
-        JArray Folk() => new JArray(World.People.Select(s => (JToken)new JObject
+        JArray Folk()
+        {
+            using var shown = Tongue.Shown();
+            return new JArray(World.People.Select(Known));
+        }
+
+        JToken Known(LifeState s) => new JObject
         {
             ["id"] = s.Person.Id, ["name"] = s.Person.Name, ["who"] = WhoIs(s.Person), ["doing"] = At(s), ["at"] = new JArray(Shown(s.Where(World.Now)).Select(v => (JToken)v)),
             ["close"] = s.Bonds.TryGetValue(LifeWorld.PlayerId, out var b) ? LifeWorld.CloseWords(b.Close) : "", ["met"] = World.Known.ContainsKey(s.Person.Id),
-        }));
+        };
 
         string WhoIs(LifePerson p)
         {
@@ -290,11 +297,12 @@ namespace CharWorld.Life
             return p.About.Length > 0 ? p.About : p.Who.Length > 0 ? p.Who : kind != null && kind.Name.Length > 0 ? kind.Name : work.Length > 0 ? Tongue.F($"在{work}干活") : "";
         }
 
-        static string Join(IEnumerable<string> some) => string.Join(Tongue.S("、"), some.Where(s => !string.IsNullOrEmpty(s)));
+        static string Join(IEnumerable<string> some) => string.Join(Tongue.S("、"), some.Where(s => !string.IsNullOrEmpty(s)).Select(Tongue.Own));
 
         /// <summary>One of them more closely: what anybody in the town could know of them, and what lies between them and the player.</summary>
         JObject CardOf(string id)
         {
+            using var shown = Tongue.Shown();
             var w = World;
             var s = w.StateOf(id);
             if (s == null)
@@ -304,7 +312,7 @@ namespace CharWorld.Life
             void Row(string label, string text)
             {
                 if (!string.IsNullOrEmpty(text))
-                    rows.Add(new JArray(label, text));
+                    rows.Add(new JArray(label, Tongue.Own(text)));
             }
             Row(Tongue.S("眼下"), At(s));
             Row(Tongue.S("心情"), LifeWorld.MoodWords(s.Mood) + (s.Hunger >= .6 ? Tongue.S("，饿着肚子") : "") + (s.Tired >= .7 ? Tongue.S("，很累") : "") + (w.SickDays(id) > 0 ? Tongue.S("，病着") : "") + (w.HurtOf(id) > 0 ? Tongue.S("，身上有伤") : ""));
@@ -333,6 +341,7 @@ namespace CharWorld.Life
         /// <summary>How the player is, in the few words that fit under the picture: told when it changes.</summary>
         void Self(bool all)
         {
+            using var shown = Tongue.Shown();
             var w = World;
             var body = new JArray();
             void Feels(double much, string some, string more)
@@ -357,6 +366,13 @@ namespace CharWorld.Life
         JObject MySheet()
         {
             var w = World;
+            // (What they did is their story, and in its language; how they are is said in the interface's.)
+            int today = LifeWorld.DayOf(w.Now);
+            var days = new JArray();
+            for (int day = today; day >= Math.Max(0, today - 1); --day)
+                if (w.PlayerDay(day) is var notes && notes.Count > 0)
+                    days.Add(new JObject { ["day"] = day + 1, ["notes"] = new JArray(notes.Select(n => (JToken)new JArray(LifeLog.Clock(n.Time), n.Text, n.Kind))) });
+            using var shown = Tongue.Shown();
             var rows = new JArray();
             void Row(string label, string text) => rows.Add(new JArray(label, text));
             var feels = new List<string>();
@@ -371,7 +387,7 @@ namespace CharWorld.Life
             Row(Tongue.S("身体"), string.Join(Tongue.S("，"), feels));
             if (w.Trading)
                 Row(Tongue.S("钱"), Tongue.F($"{Math.Floor(w.Player.Money)} 文"));
-            var stock = w.Player.Stock.Where(x => x.Value > 0).Select(x => (w.Goods(x.Key)?.Name ?? x.Key) + (x.Value > 1 ? " " + x.Value.ToString("0.#") : "")).ToList();
+            var stock = w.Player.Stock.Where(x => x.Value > 0).Select(x => Tongue.Own(w.Goods(x.Key)?.Name ?? x.Key) + (x.Value > 1 ? " " + x.Value.ToString("0.#") : "")).ToList();
             Row(Tongue.S("带着"), stock.Count > 0 ? Join(stock) : Tongue.S("没带什么"));
             if (w.PlayerSkills() is var skills && skills.Count > 0)
                 Row(Tongue.S("会的"), Join(skills));
@@ -385,11 +401,6 @@ namespace CharWorld.Life
                 Row(Tongue.S("等你回话"), string.Join(Tongue.S("；"), w.PlayerCalls.Select(c => w.Name(c.Who) + (c.About.Length > 0 ? Tongue.F($"：{c.About}") : ""))));
             var known = w.Known.Keys.Select(k => (k, w.StateOf(k))).Where(k => k.Item2 != null).Select(k => (k.k, close: k.Item2.Bonds.TryGetValue(LifeWorld.PlayerId, out var b) ? b.Close : 0)).ToList();
             Row(Tongue.S("认识的人"), known.Count == 0 ? Tongue.S("还没有") : Tongue.F($"{known.Count} 个{(known.Any(k => k.close >= .1) ? Tongue.F($"，处得来的有{Join(known.Where(k => k.close >= .1).OrderByDescending(k => k.close).Take(6).Select(k => w.Name(k.k)))}") : "")}"));
-            int today = LifeWorld.DayOf(w.Now);
-            var days = new JArray();
-            for (int day = today; day >= Math.Max(0, today - 1); --day)
-                if (w.PlayerDay(day) is var notes && notes.Count > 0)
-                    days.Add(new JObject { ["day"] = day + 1, ["notes"] = new JArray(notes.Select(n => (JToken)new JArray(LifeLog.Clock(n.Time), n.Text, n.Kind))) });
             return new JObject { ["place"] = w.PlaceName(_place), ["rows"] = rows, ["days"] = days };
         }
 

@@ -448,6 +448,9 @@ namespace CharWorld.Life
 
         // ── what people say to each other ──
 
+        /// <summary>The English of what the program says.</summary>
+        internal static string Table(string root) => System.IO.Path.Combine(root, "life", "content", "Tongue", "en.json");
+
         bool _talksOn = Environment.GetEnvironmentVariable("CHARWORLD_TALKS") == "1";
 
         // (Shown at an hour, or with nobody to ask, they say the few lines the program has.)
@@ -829,6 +832,12 @@ namespace CharWorld.Life
                         break;
                     // Whether what they say to each other is a model's.
                     case "talks": _talksOn = (bool)p.Value; Words(); break;
+                    // The interface is in another language from now on: what it is told again is in that.
+                    case "ui":
+                        Tongue.Show((string)p.Value, Table(Models.Root));
+                        _nearNew = true;
+                        _nearSaid = _selfSaid = "";
+                        break;
                     case "minds": Minds((_mindsOn = (bool)p.Value) && _leads); break;
                     // Another model for the people: the minds begin again with it (one that had stopped asking asks again).
                     case "people":
@@ -848,8 +857,9 @@ namespace CharWorld.Life
                             Say((string)p.Value["who"], (string)p.Value["words"]);
                         break;
                     case "choices":
-                        if (World != null)
-                            Tell("choices", new JObject { ["who"] = p.Value, ["all"] = new JArray(World.PlayerChoices((string)p.Value).Select(c => new JObject { ["kind"] = c.Kind, ["label"] = c.Label, ["detail"] = c.Detail, ["amount"] = c.Amount })) });
+                        using (Tongue.Shown())
+                            if (World != null)
+                                Tell("choices", new JObject { ["who"] = p.Value, ["all"] = new JArray(World.PlayerChoices((string)p.Value).Select(c => new JObject { ["kind"] = c.Kind, ["label"] = c.Label, ["detail"] = c.Detail, ["amount"] = c.Amount })) });
                         break;
                     case "do":
                         if (World != null)

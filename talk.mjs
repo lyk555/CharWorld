@@ -3,10 +3,10 @@
 // A / opens the commands over that line, two columns wide; a command with something to choose puts its list in the line's place.
 // Here is only decided what stands where: lines of {l: [[column, text, colour, bold]], bg, rule, hit: [[from, to, what a click does]], cur}. Drawn by panel.mjs
 // (real letters), by face.mjs (letters of dots, where the terminal shows no pictures) or by screen.mjs' band (a small window).
-import {len,cut,wrap} from './screen.mjs'
+import {len,cut,wrap} from './screen.mjs';import {zh} from './engine/tongue.mjs'
 export const T={ink:0xf0ece0,text:0xd6d9d2,mid:0xa9b0ab,dim:0x838b87,faint:0x4d5653,accent:0xe0a35c,teal:0x74c4b2,red:0xf08a72,band:0x20282d,ground:0x070b0f}
 const SPIN=['·','✢','*','✶','✻','✽','✻','✶','*','✢'],clean=t=>String(t).replace(/\*\*|`|^#+ /gm,'').replace(/\p{Extended_Pictographic}\uFE0F? ?/gu,'').replace(/\n\s*\n/g,'\n').trim(),kept=new WeakMap(),FEW=3
-export const took=s=>s<60?`${Math.max(1,Math.round(s))} 秒`:`${Math.floor(s/60)} 分 ${Math.round(s%60)} 秒`
+export const took=s=>s<60?zh`${Math.max(1,Math.round(s))} 秒`:zh`${Math.floor(s/60)} 分 ${Math.round(s%60)} 秒`
 const mix=(a,b,k)=>[16,8,0].reduce((v,s)=>v|Math.round((a>>s&255)*k+(b>>s&255)*(1-k))<<s,0)
 // what was said and done, as lines
 export function transcript(feed,{K,open=false,live=null,unfold}){const R=[];let run=false
@@ -14,13 +14,13 @@ export function transcript(feed,{K,open=false,live=null,unfold}){const R=[];let 
   const gap=()=>{if(R.length)R.push({l:[]})},say=(L,mark,mc,c,o={})=>L.forEach((t,i)=>R.push({l:[...(i||!mark?[]:[[0,mark,mc]]),[2,t,c,o.bold]],bg:o.bg,hit:o.hit})),under=(L,c,first=true)=>L.forEach((t,i)=>R.push({l:[...(i||!first?[]:[[2,'⎿',T.dim]]),[5,t,c]]}))
   for(const f of live?[...feed,live]:feed){
     if(f.who==='head'){run=false;gap();f.L.forEach((t,i)=>R.push({l:i?[[2,cut(t,K-2),T.dim]]:[[0,'✻',T.accent],[2,t,T.ink,true]]}))}
-    else if(f.who==='think'){run=false;gap();const L=of(f,K-3),o={hit:[[0,K,unfold]]};if(f===live){say(['在想…'],'✻',T.accent,T.mid);say(L,'',0,T.dim);continue}
-      say([`想了 ${took(f.s||1)}`],'✻',T.dim,T.dim,o);const all=open||L.length<=FEW+1;say(all?L:L.slice(0,FEW),'',0,T.dim,o);if(!all)say([`… +${L.length-FEW} 行 (ctrl+o 展开)`],'',0,T.faint,o)}
+    else if(f.who==='think'){run=false;gap();const L=of(f,K-3),o={hit:[[0,K,unfold]]};if(f===live){say([zh('在想…')],'✻',T.accent,T.mid);say(L,'',0,T.dim);continue}
+      say([zh`想了 ${took(f.s||1)}`],'✻',T.dim,T.dim,o);const all=open||L.length<=FEW+1;say(all?L:L.slice(0,FEW),'',0,T.dim,o);if(!all)say([zh`… +${L.length-FEW} 行 (ctrl+o 展开)`],'',0,T.faint,o)}
     else if(f.who==='you'){run=false;gap();say(of(f,K-3),'❯',T.mid,T.ink,{bg:T.band})}
     else if(f.who==='it'||f.who==='about'){run=false;gap();say(of(f,K-3),f.who==='it'?'●':'',T.ink,f.who==='it'?T.text:T.mid)}
     else if(f.who==='cmd'){run=false;gap();say([f.t],'❯',T.mid,T.ink,{bg:T.band});under(of(f,K-6,f.r,'r'),T.mid)}
-    else if(f.who==='do'&&/用了 .*美元/.test(f.t)){run=false;gap();say(of(f,K-3),'✻',T.dim,T.dim)}
-    else{if(!run&&f.who!=='bad'){gap();say(['建造'],'●',T.teal,T.ink,{bold:true})}under(of(f,K-6),f.who==='bad'?T.red:f.who==='grow'?T.text:T.mid,run!=='done');run='done'}}
+    else if(f.who==='do'&&/用了 .*美元|\btook .*\$\d/.test(f.t)){run=false;gap();say(of(f,K-3),'✻',T.dim,T.dim)}
+    else{if(!run&&f.who!=='bad'){gap();say([zh('建造')],'●',T.teal,T.ink,{bold:true})}under(of(f,K-6),f.who==='bad'?T.red:f.who==='grow'?T.text:T.mid,run!=='done');run='done'}}
   return R}
 // a row of words with keys among them: 'esc 收起 · …'; each part may do something when it is clicked
 export const words=(P,x,most,c)=>{const l=[],hit=[];for(const[i,[t,f,c1]]of P.entries()){const s=i?' · ':'';if(x+len(s+t)>most)break;if(s)l.push([x,s,T.faint]);x+=len(s);l.push([x,t,c1||c]);if(f)hit.push([x,x+len(t),f]);x+=len(t)}return{l,hit}},total=P=>P.reduce((n,[t],i)=>n+len(t)+(i?3:0),0)
@@ -36,5 +36,5 @@ export function talk(K,n,s){const B=[],now=s.now||0,rule=c=>({l:[],rule:c||T.fai
     B.push(rule());const L=wrap(s.text,K-4).slice(-Math.max(1,Math.min(6,n-5)));if(s.text)L.forEach((t,i)=>B.push({l:[...(i?[]:[[0,'❯',T.mid]]),[2,t,s.menu?T.accent:T.ink]],...(i===L.length-1?{cur:2+len(t)}:{})}));else B.push({l:[[0,'❯',T.mid],[2,cut(s.empty,K-3),T.faint]],cur:2,over:len([...s.empty][0]||' ')});B.push(rule())
     if(s.said)B.push({l:[[2,cut(s.said,K-2),T.accent]]});else if(s.help){const c=Math.max(1,Math.min(3,Math.floor(K/30))),w=Math.floor((K-2)/c),r=Math.ceil(s.help.length/c);for(let i=0;i<r;i++)B.push({l:Array.from({length:c},(_,j)=>s.help[j*r+i]).flatMap((t,j)=>t?[[2+j*w,cut(t,w-2),T.dim]]:[])})}
     else{const right=words(s.right,K-total(s.right),K,T.dim),left=words(s.left,2,K-total(s.right)-2,T.dim);B.push(total(s.right)+20<K||!s.left.length?{l:[...left.l,...right.l],hit:[...left.hit,...right.hit]}:left)}}
-  const room=Math.max(0,n-B.length-1),R=transcript(s.feed,{K,open:s.open,live:s.live,unfold:s.unfold}),up=Math.max(0,Math.min(s.up,R.length-room)),V=R.slice(Math.max(0,R.length-up-room),R.length-up);while(V.length<n-B.length-(s.low?1:0))s.low?V.unshift({l:[]}):V.push({l:[]});if(s.low)V.push({l:[]});if(up){const t=`↓ 下面还有 ${up} 行`;V[s.low?V.length-1:Math.max(0,room-1)]={l:[[K-len(t),t,T.accent]],hit:[[0,K,s.down]]}}
+  const room=Math.max(0,n-B.length-1),R=transcript(s.feed,{K,open:s.open,live:s.live,unfold:s.unfold}),up=Math.max(0,Math.min(s.up,R.length-room)),V=R.slice(Math.max(0,R.length-up-room),R.length-up);while(V.length<n-B.length-(s.low?1:0))s.low?V.unshift({l:[]}):V.push({l:[]});if(s.low)V.push({l:[]});if(up){const t=zh`↓ 下面还有 ${up} 行`;V[s.low?V.length-1:Math.max(0,room-1)]={l:[[K-len(t),t,T.accent]],hit:[[0,K,s.down]]}}
   return{lines:[...V,...B].slice(0,n),up,said:n-B.length}}

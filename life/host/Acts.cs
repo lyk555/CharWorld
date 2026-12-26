@@ -96,6 +96,7 @@ namespace CharWorld.Life
             static JObject Do(string label, string kind, string who = "", string detail = "") => new JObject { ["label"] = label, ["do"] = new JObject { ["kind"] = kind, ["who"] = who, ["detail"] = detail } };
             static JObject Stage(string label, string what) => new JObject { ["label"] = label, ["stage"] = what };
             static JObject No(string label) => new JObject { ["label"] = label, ["no"] = 1 };
+            using var shown = Tongue.Shown();
             var world = World;
             var said = new JObject { ["now"] = now, ["more"] = more };
             if (world.PlayerResting)
@@ -209,7 +210,7 @@ namespace CharWorld.Life
             if (held != null)
             {
                 var kind = world.Town.HandleAs(held.Kind);
-                now.Add(stage(Tongue.F($"放下{kind.Name}"), "put"));
+                now.Add(new JObject(stage(Tongue.F($"放下{kind.Name}"), "put")) { ["name"] = Tongue.Own(kind.Name) });
                 if (by.Length > 0 && world.HeldBy(by) == null && world.StateOf(by) is LifeState them && them.Doing != "sleep")
                     now.Add(doing(Tongue.F($"把{kind.Name}递给{world.Called(by)}"), LifeWorld.GiveThingDeed, by, held.Id));
                 if (kind.Uses.Contains("throw"))
@@ -297,20 +298,25 @@ namespace CharWorld.Life
         /// <summary>Something new the player wants to work out, in their words: the referee says whether it can be made here and what it is; then it is begun, or not.</summary>
         void Idea(string words)
         {
-            void Answer(bool ok, string text) => Tell("idea", new JObject { ["ok"] = ok, ["t"] = text });
+            // (How it is put to the player is the interface's; what the idea itself is called is the world's.)
+            void Answer(bool ok, Func<string> text)
+            {
+                using (Tongue.Shown())
+                    Tell("idea", new JObject { ["ok"] = ok, ["t"] = Tongue.Line(text()) });
+            }
             words = (words ?? "").Trim();
             if (words.Length == 0 || _thinking)
                 return;
             var idea = World.PlayerIdea(words, out string problem);
             if (idea == null)
             {
-                Answer(false, problem);
+                Answer(false, () => World.PlayerIdea(words, out string why) == null ? why : problem);
                 return;
             }
             var model = Models.For(ModelArea.People, "people.talk", 120, ReasoningEffort.Low);
             if (model == null)
             {
-                Answer(false, Tongue.S("还没有能用的模型，没有人能判它成不成：双击 key.cmd"));
+                Answer(false, () => Tongue.S("还没有能用的模型，没有人能判它成不成：双击 key.cmd"));
                 return;
             }
             var ask = MindAsks.Invent(World, idea, new MindFacts { Id = LifeWorld.PlayerId, Name = LifeWorld.PlayerName, Money = World.Player.Money });
@@ -343,14 +349,14 @@ namespace CharWorld.Life
                     if (said == null)
                     {
                         Log("the idea was not judged: " + (error.Length > 0 ? error : text));
-                        Answer(false, Tongue.S("没有想出个结果来"));
+                        Answer(false, () => Tongue.S("没有想出个结果来"));
                         return;
                     }
                     var trying = World.PlayerTries(words, said);
                     if (trying != null)
-                        Answer(true, Tongue.F($"想好了：{trying.What}。备齐了料，在做得了它的地方按 G 接着琢磨"));
+                        Answer(true, () => Tongue.F($"想好了：{trying.What}。备齐了料，在做得了它的地方按 G 接着琢磨"));
                     else
-                        Answer(false, Tongue.F($"做不成：{World.LastIdea.Why}"));
+                        Answer(false, () => Tongue.F($"做不成：{World.LastIdea.Why}"));
                 });
             });
         }

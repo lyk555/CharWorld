@@ -9,7 +9,7 @@ const partOf=(d,id)=>path.join(d,'regions',id),look=f=>{try{return fs.statSync(f
 // what was built of one part, and by what it is known again: when it was written and how long it is (of the very file that was read, for it may be replaced meanwhile). take: null when it cannot be shown
 const kept_=f=>{const h=patient(()=>fs.openSync(f,'r'));try{const s=fs.fstatSync(h),{head,index}=parts(fs.readFileSync(h));return{head,index,of:[s.mtimeMs,s.size]}}finally{fs.closeSync(h)}},take=d=>{try{const o=kept_(builtOf(d));return o.head.blocks.every(b=>fs.existsSync(path.join(d,'blocks',b.h+'.json')))?o:null}catch{return null}},written=({head,index,lines})=>JSON.stringify(head)+'\n'+(lines||indexOf_(index)).join('')
 // the pictures of the letters a world needs
-const glyphs=(o,L)=>{o.glyphs={};for(const c of new Set(o.people.map(p=>p.name||'').join('')+'你'))if(L[c])o.glyphs[c]=L[c].slice(0,2)}
+const glyphs=(o,L)=>{o.glyphs={};for(const c of new Set(o.people.map(p=>p.name||'').join('')+'你you'))if(L[c])o.glyphs[c]=L[c].slice(0,2)}
 const argsOf=(src,plan,...more)=>[`--max-old-space-size=${Math.round(os.totalmem()/2e6)}`,'--permission',`--allow-fs-read=${path.join(ROOT,'engine')}`,`--allow-fs-read=${src}`,...(plan?[`--allow-fs-read=${plan}`]:[]),'--disallow-code-generation-from-strings',path.join(ROOT,'engine','build.mjs'),src,...(plan?['--edge',plan]:[]),...more]
 // what can be shown of a file that is still being written; null while there is nothing yet
 // The solids go straight from the builder to the file: whoever draws the screen in the meantime is not kept waiting
