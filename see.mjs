@@ -38,7 +38,7 @@ if(cmd==='check'){const {reach,nearFree,stepTo,floorAt}=await import('./engine/n
     const list=path.join(dirOf(name),'told.json');let told={};try{told=JSON.parse(fs.readFileSync(list,'utf8'))}catch{}const now={},fresh=[];for(const h of D.halls)if(h.name){const p=f([h.x,h.z]);if(told[h.name]!==p)fresh.push(`${h.name} (${p})`);now[h.name]=p}fs.writeFileSync(list,JSON.stringify(now));const gone=Object.keys(told).filter(n=>!(n in now)),same=Object.keys(now).length-fresh.length
     if(fresh.length)tell((same>0?'new or moved buildings: ':'buildings: ')+fresh.join('; ')+(same>0?`; the other ${same} stand as before`:''));if(gone.length)tell('no longer there: '+gone.join('; '))}process.exit(0)}
 if(cmd!=='look'&&cmd!=='map'){console.log('look, map or check?');process.exit(1)}
-const {S,step,aim,follow,frame}=await import('./engine/game.mjs'),{floorAt,nearFree}=await import('./engine/nav.mjs'),dir=path.join(dirOf(name),'looks'),jobs=[],cols=320,rows=100;fs.mkdirSync(dir,{recursive:true})
+const {S,step,aim,follow,frame}=await import('./engine/game.mjs'),{picture}=await import('./paint.mjs'),{floorAt,nearFree}=await import('./engine/nav.mjs'),dir=path.join(dirOf(name),'looks'),cols=320,rows=100;fs.mkdirSync(dir,{recursive:true})
 // those who live in the regions round the places that are looked at: each region's people come from its own town, and know of the world only what lies there. The clock, the sky and whatever else only one town
 // can say are the first place's
 const LEADS=new Set(['clock','sky','wild','self','near','event','aboard','lies','note','hero','idea'])
@@ -49,7 +49,7 @@ if(cmd==='map'){const q=JSON.parse(fs.readFileSync(a[0],'utf8')),{scr}=await imp
   Object.assign(S,{mood:3,cam:null});Object.assign(S.hero,{x:cx,y:cy,fy:cy,z:cz});step(.001,[0,0]);aim(0,cw);follow(cols,rows);S.names=false;const o=frame(cols,rows,9);
   const C={place:0xffe08a,person:0x8fe0ff},put=(m,t,c)=>{const[u,v]=scr(m.x,m.y+.5,m.z,cw),X=Math.round(u-S.cam[0]),Y=Math.round(v-S.cam[1]);if(X<1||Y<1||X>cols-2||Y>rows-2)return;if(!t){o.P[Y*cols+X]=0x2a000000|0xffffff;o.Q[Y*cols+X]=0x303030;return}const w=widthOf(L,t);lay(o.P,o.Q,cols,rows,L,t,Math.max(1,Math.min(cols-w-1,X-(w>>1))),Math.max(1,Math.min(rows-6,Y-2)),c,{shade:.25})}
   for(const k of['spot','place','person'])for(const m of q.marks)if(m.kind===k)put(m,k==='spot'?'':String(m.n),C[k])
-  const b=a[1]+'.bin';fs.writeFileSync(b,Buffer.concat([Buffer.from(new Uint32Array([cols,rows]).buffer),Buffer.from(o.P.slice().buffer),Buffer.from(o.Q.slice().buffer)]));const r=spawnSync('python',[path.join(ROOT,'tools.py'),'paint','10',b,a[1]],{encoding:'utf8'});fs.rmSync(b);if(r.status)console.log(r.stderr);process.exit(0)}
+  picture(a[1],o.P,o.Q,cols,rows);process.exit(0)}
 for(const s of a){const[x0,z0,y,cw=.06,mood=0,turn=0]=s.split(',').map(v=>v===''?undefined:+v),x=x0+X,z=z0+Z;Object.assign(S,{mood:town?.T.on?town.mood():mood,cam:null});const Y=y??floorAt(x,z,0),f=nearFree(x,z,Y,2.5)||[x,Y,z];Object.assign(S.hero,{x:f[0],y:f[1],fy:f[1],z:f[2]});step(.001,[0,0]);aim(turn*Math.PI/180,cw);follow(cols,rows)
-  const o=frame(cols,rows,9),b=path.join(dir,`${process.pid}-${jobs.length/2}.bin`),g=path.join(dir,`${s.replace(/[^\d.,-]/g,'').replace(/,/g,'_')}.png`);fs.writeFileSync(b,Buffer.concat([Buffer.from(new Uint32Array([cols,rows]).buffer),Buffer.from(o.P.slice().buffer),Buffer.from(o.Q.slice().buffer)]));jobs.push(b,g);console.log(g+(S.room?`   inside ${S.title}, floor ${S.hero.fy.toFixed(1)}`:''))}
-const r=spawnSync('python',[path.join(ROOT,'tools.py'),'paint','10',...jobs],{encoding:'utf8'});if(r.status)console.log(r.stderr);for(let i=0;i<jobs.length;i+=2)fs.rmSync(jobs[i]);process.exit(0)
+  const o=frame(cols,rows,9),g=path.join(dir,`${s.replace(/[^\d.,-]/g,'').replace(/,/g,'_')}.png`);picture(g,o.P,o.Q,cols,rows);console.log(g+(S.room?`   inside ${S.title}, floor ${S.hero.fy.toFixed(1)}`:''))}
+process.exit(0)

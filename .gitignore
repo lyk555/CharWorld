@@ -5,6 +5,7 @@ obj/
 /life/run*/
 /gpu/out/
 *.node
+/release/
 __pycache__/
 
 # 微软的 Windows Terminal（怎么取见 README），只留这里的设置

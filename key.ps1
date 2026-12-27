@@ -23,4 +23,4 @@ $own = [ordered]@{ budget = 3; folder = $Folder }
 if ($old) { foreach ($p in $old.PSObject.Properties) { $own[$p.Name] = $p.Value } }
 $own.models = $file
 [IO.File]::WriteAllText($Settings, ($own | ConvertTo-Json), $utf8)
-Say "存好了：$file。下次打开 play.cmd 就用它。" "Saved: $file. play.cmd uses it the next time it is opened."
+Say "存好了：$file。下次打开游戏就用它。" "Saved: $file. The game uses it the next time it is opened."
