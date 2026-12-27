@@ -16,6 +16,7 @@ if (-not $NoCheck) {
     } catch { Say "OpenAI 没有接受这把钥匙，什么都没改：$($_.Exception.Message)" "OpenAI did not accept this key; nothing was changed: $($_.Exception.Message)"; exit 1 }
 }
 $utf8 = New-Object Text.UTF8Encoding $false
+[void][IO.Directory]::CreateDirectory($Folder)
 $file = Join-Path $Folder 'openai.json'
 [IO.File]::WriteAllText($file, (@{ service = 'openai'; scene_looks = $true; services = @{ openai = @{ key = $key; model = $Model } } } | ConvertTo-Json -Depth 5), $utf8)
 $own = [ordered]@{ budget = 3; folder = $Folder }
