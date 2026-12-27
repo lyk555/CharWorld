@@ -304,6 +304,7 @@ namespace GenerationGame.WorldLife
         readonly CellHeatOptions _heatOptions;
         readonly CellParts _parts;
         internal List<LifeHearth> Hearths;
+        internal List<LifeSceneThing> Things;
 
         internal LifeSnapshot(string text, byte[] heat, LifeTown town, ILifeRoutes routes, double pace, CellGrid cells, CellHeatOptions heatOptions, CellParts parts)
         {
@@ -321,6 +322,9 @@ namespace GenerationGame.WorldLife
         {
             var world = LifeWorld.LoadState(_town, new StringReader(_text), _routes, _pace, _cells, _heat != null ? new MemoryStream(_heat) : null, _heatOptions, _parts);
             world.KnowHearths(Hearths);
+            // (What the referee is told is there to pick up: the same in both, or the same deed is asked about twice.)
+            if (Things != null)
+                world.TakeSceneThings(Things);
             return world;
         }
     }
@@ -409,7 +413,7 @@ namespace GenerationGame.WorldLife
             var text = new StringWriter();
             var heat = _heat != null ? new MemoryStream() : null;
             SaveState(text, heat, false);
-            return new LifeSnapshot(text.ToString(), heat?.ToArray(), _town, _routes, Pace, _cellGrid, _heat?.Options, _cut) { Hearths = _hearthsGiven };
+            return new LifeSnapshot(text.ToString(), heat?.ToArray(), _town, _routes, Pace, _cellGrid, _heat?.Options, _cut) { Hearths = _hearthsGiven, Things = SceneThings };
         }
 
         /// <summary>
@@ -435,6 +439,8 @@ namespace GenerationGame.WorldLife
                 world._days[d.Key] = d.Value;
             foreach (var d in saved.Goods ?? new Dictionary<int, LifeGoodsDay>())
                 world._goodsDays[d.Key] = d.Value;
+            foreach (var w in world._wrongs)
+                w.Older();
             world.LayMade();
             world.LivesBegin(town);
             if (cells != null)

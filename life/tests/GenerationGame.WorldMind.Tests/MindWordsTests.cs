@@ -90,6 +90,38 @@ life.bond('zhou', 'tie', .4, '老邻居')
         }
 
         [Test]
+        public void WhatTheyHaveAgainstEachOtherIsSaidInAModelsWordsToo()
+        {
+            LifeWorld Rough(bool worded)
+            {
+                var town = LifeCode.Evaluate(Town, out string error);
+                Assert.That(error, Is.Empty);
+                (town.Rules = town.Rules.Copy()).Set(LifeRules.Wrongs, 20);
+                foreach (var p in town.People)
+                {
+                    p.Nature["honest"] = p.Id == "zhou" ? .9 : 0;
+                    p.Nature["temper"] = p.Nature["talkative"] = .9;
+                    p.Nature["warm"] = p.Id == "boy" ? 1 : .3;
+                }
+                return new LifeWorld(town, 3, Morning) { Worded = worded };
+            }
+            var model = new Speaker();
+            using var words = new MindWords(model, new MindLog());
+            var world = Rough(true);
+            var told = Live(world, words, 40 * LifeWorld.Day);
+            var rough = told.Where(t => t.Kind == "accuse" || t.Kind == "swindle" || t.Kind == "blow" || t.Kind == "ownup" || t.Kind == "tellon" || t.Kind == "hush").ToList();
+            Assert.That(rough.Select(t => t.Kind).Distinct().Count(), Is.GreaterThanOrEqualTo(3), string.Join(" ", told.Select(t => t.Kind + "." + t.Outcome).Distinct()));
+            Assert.That(rough.SelectMany(t => t.Lines).Select(l => l.Text), Has.All.Match("^[甲乙]\\d+$"), "not one of the program's lines");
+            string all = string.Join("\n", model.Asked.Select(a => a.User));
+            Assert.That(all, Does.Contain("当面").Or.Contain("急事"), "the model is told what it is about");
+            // What happens is the rules', whoever words it.
+            var canned = Rough(false);
+            canned.Advance(40 * LifeWorld.Day);
+            Assert.That(Said(world), Is.EqualTo(Said(canned)));
+            Assert.That(world.Wrongs.Select(w => (w.Kind, w.By, w.To, w.How)), Is.EqualTo(canned.Wrongs.Select(w => (w.Kind, w.By, w.To, w.How))));
+        }
+
+        [Test]
         public void EveryTalkIsAModelsAndTheDayIsTheSame()
         {
             var model = new Speaker();

@@ -103,7 +103,7 @@ namespace CharWorld.Life
 
         // ── what happens ──
 
-        static readonly HashSet<string> TownKinds = new HashSet<string> { "fire", "death", "born", "sick", "festival", "news", "shut", "newcomer", "happen", "died", "ill", "came" };
+        static readonly HashSet<string> TownKinds = new HashSet<string> { "fire", "death", "born", "sick", "festival", "news", "shut", "newcomer", "happen", "died", "ill", "came", "left" };
         static readonly HashSet<string> TradeKinds = new HashSet<string> { "thing", "craft", "invent", "build", "ship", "found", "shop", "work", "house", "moved", "trade", "credit", "buy", "sell", "lodge", "askwork", "quit", "rule" };
 
         static string GroupOf(string kind) => kind == "beast" ? "beast" : kind == "sky" ? "sky" : TownKinds.Contains(kind) ? "town" : TradeKinds.Contains(kind) ? "trade" : "ties";
@@ -140,7 +140,7 @@ namespace CharWorld.Life
                 return;
             var x = e.Talk;
             // (What was news is told as the news; a thing passed on is not a thing that happened.)
-            if (!x.Notable || x.Outcome == "told" || x.Kind == "tell" || x.News != null && !x.Soured && x.Agreements.Count == 0)
+            if (x.Secret || !x.Notable || x.Outcome == "told" || x.Kind == "tell" || x.News != null && !x.Soured && x.Agreements.Count == 0)
                 return;
             // (Sold out: once a day of each, however many come for it in vain.)
             bool none = x.Kind == "buy" && x.Outcome == "soldout";
@@ -148,7 +148,7 @@ namespace CharWorld.Life
                 return;
             string kind = x.Kind, text = none ? Tongue.F($"{World.Name(x.B)}那儿今天的卖完了，{World.Name(x.A)}没买着") : kind == "approach" && x.B == LifeWorld.PlayerId && x.Outcome != "ignored" && x.Outcome != "left" ? Tongue.F($"{World.Name(x.A)}来找你，想跟你说：{x.About}") : LifeLog.Describe(x, World, null, false);
             int level = x.Outcome == "quarrel" || x.Soured || x.Agreements.Count > 0 || kind == "approach" ? 2
-                : kind == "talk" || kind == "deed" && x.Outcome == "done" || kind == "apologise" || kind == "makeup" || kind == "confront" || kind == "borrow" ? 1 : 0;
+                : kind == "talk" || kind == "deed" && x.Outcome == "done" || kind == "apologise" || kind == "makeup" || kind == "confront" || kind == "borrow" || kind == "accuse" || kind == "ownup" || kind == "tellon" || kind == "swindle" || kind == "bring" || kind == "thank" ? 1 : 0;
             _heard.Add(Make(kind, level, text, x.Time, x.Place, x.A, x.B));
         }
 
@@ -165,7 +165,10 @@ namespace CharWorld.Life
             for (_newsSeen = Math.Min(_newsSeen, news.Count); _newsSeen < news.Count; ++_newsSeen)
             {
                 var n = news[_newsSeen];
-                if (n.Kind != "rumour" && n.Time > after)
+                // (Who was seen at what is a secret, but for the one who saw it: the player.)
+                if (n.Kind == "saw" && n.Time > after && World.Player.Heard.Any(h => h.News == n && h.Saw))
+                    found.Add(Make(n.Kind, 2, Tongue.F($"你看见了：{LifeLines.Tell(n, World)}"), n.Time, n.Place, LifeWorld.PlayerId, n.A));
+                else if (n.Kind != "rumour" && n.Kind != "saw" && n.Time > after)
                     found.Add(Make(n.Kind, LevelOf(n), LifeLines.Tell(n, World), n.Time, n.Place, n.A, n.B));
             }
             // The town's own annals: births, deaths, who took over what. Mostly told as news already.

@@ -280,16 +280,7 @@ namespace GenerationGame.WorldLife
         string ThingDone(LifeOp op, Resident who, Resident to, string place, double t)
         {
             string what = (op.What ?? "").Trim(), verb = (op.Text ?? "").Trim().ToLowerInvariant();
-            LifeSceneThing thing = null;
-            if (_sceneThings.TryGetValue(what, out var named))
-                thing = named;
-            else
-            {
-                string kind = LifeHandleKind.CommonIds.Concat(_town.HandlesSaid.Keys).Concat(_town.HandlesSeen.Keys).FirstOrDefault(k => k == what || Town.HandleAs(k).Name == what) ?? what;
-                bool Free(LifeSceneThing x) => !Moved.TryGetValue(x.Id, out var m) || m.Holder.Length == 0 && !m.Broken;
-                thing = SceneThings.Where(x => x.Kind == kind && Free(x) && HomeOf(x.Id)?.Id == place).OrderBy(x => Moved.ContainsKey(x.Id)).FirstOrDefault()
-                        ?? SceneThings.Where(x => x.Kind == kind && Free(x) && Moved.TryGetValue(x.Id, out var m) && m.Place == place).FirstOrDefault();
-            }
+            var thing = SceneThingOf(what, place);
             if (thing == null)
                 return $"no thing \"{what}\" here";
             string id = PersonOf(who);
@@ -322,6 +313,17 @@ namespace GenerationGame.WorldLife
                 default:
                     return "text is one of take, give, put, return, break";
             }
+        }
+
+        // The thing of the scene a word names: its id, or its kind or name, the one of the place it is done in.
+        LifeSceneThing SceneThingOf(string what, string place)
+        {
+            if (_sceneThings.TryGetValue(what, out var named))
+                return named;
+            string kind = LifeHandleKind.CommonIds.Concat(_town.HandlesSaid.Keys).Concat(_town.HandlesSeen.Keys).FirstOrDefault(k => k == what || Town.HandleAs(k).Name == what) ?? what;
+            bool Free(LifeSceneThing x) => !Moved.TryGetValue(x.Id, out var m) || m.Holder.Length == 0 && !m.Broken;
+            return SceneThings.Where(x => x.Kind == kind && Free(x) && HomeOf(x.Id)?.Id == place).OrderBy(x => Moved.ContainsKey(x.Id)).FirstOrDefault()
+                   ?? SceneThings.Where(x => x.Kind == kind && Free(x) && Moved.TryGetValue(x.Id, out var m) && m.Place == place).FirstOrDefault();
         }
 
         static string PersonOf(Resident r) => r.State.Person.Id;

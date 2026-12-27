@@ -81,7 +81,7 @@ end
 - home and work are places; a person with neither stands where at puts them (at(x, z), face) and lives no day.
 - money is coins at the start (20 if not given); wage is what an hour of work brings in, cost what it costs (flour, iron); anyone with work and neither earns .6 an hour.
 - about, voice, wants, never: who they are (their trade, their age, their lot), how they talk, what they want, what they would never do; a sentence each, in the town's language. Whoever speaks as them goes by these (the player may talk to anyone freely): write them for everyone of their own and for each kind (a kind's voice, wants and never are those of its people; its who says who they are). Only what stays true: not a debt, a quarrel or a plan, which the game keeps itself.
-- nature: numbers from 0 to 1 (.5 when not given). The game reads social (likes company), curious (wanders), diligent (keeps to the clock), warm (soft, forgiving), proud (minds their face), tact (will not shame someone in front of others), temper, talkative (passes things on). Others are kept, not read.
+- nature: numbers from 0 to 1 (.5 when not given). The game reads social (likes company), curious (wanders), diligent (keeps to the clock), warm (soft, forgiving), proud (minds their face), tact (will not shame someone in front of others), temper, talkative (passes things on), honest (keeps their hands off what is not theirs, owns up; when not given, worked out from the others and by chance: people steal, cheat, tell on each other and pay each other back by rules, so a few well below .3 and what they hold against whom make a town with stories). Others are kept, not read.
 - life.person returns the id.
 
 ## The ordinary day
@@ -114,7 +114,7 @@ life.plan("shi", { kind = "talk", who = "tie", why = "four years an apprentice: 
 - bond: how close two people are, -1 (enemies) to 1, and why.
 - owes: a debt, in coins, and what for.
 - knows: something someone says of someone, as one would say it; bad when it does them no credit (it can reach them, and they will want to know who said it).
-- plan: something someone means to do: collect (a debt from who), avoid (who), apologise (to who), makeup (go to who on behalf of other), talk (go and talk to who about something: why says what about, in a sentence of theirs; what is said and how it ends is theirs, when the game has the residents' minds on, else it is a chat).
+- plan: something someone means to do: collect (a debt from who), avoid (who), apologise (to who), makeup (go to who on behalf of other), talk (go and talk to who about something: why says what about, in a sentence of theirs; what is said and how it ends is theirs, when the game has the residents' minds on, else by who they are and how they stand).
 - All of them name people written before them.
 
 ## Trade (goods, making, selling, the ship)

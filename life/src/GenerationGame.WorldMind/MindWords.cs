@@ -332,6 +332,41 @@ namespace GenerationGame.WorldMind
                     return (Tongue.F($"{a}走路没看路，今天又撞了{b}一下。"), "b");
                 case "borrow.ok":
                     return (Tongue.F($"{a}向{b}借钱，{b}借了 {n} 文，七天里还。"), "ab");
+                case "tellon.ok":
+                    return (Tongue.F($"{a}避开旁人，把看见的事告诉{b}：{x.About}。{b}头一回知道是谁干的。"), "abab");
+                case "hush.paid":
+                    return (Tongue.F($"{a}看见了{b}做的事（{x.About}），拿这个要钱才肯不说，{b}给了 {n} 文。话都不说破，压着声音。"), "abab");
+                case "hush.refused":
+                    return (Tongue.F($"{a}看见了{b}做的事（{x.About}），拿这个要钱才肯不说，{b}不给。"), "abab");
+                case "accuse.denied":
+                    return (Tongue.F($"{a}疑心是{b}干的，当面问；其实真是{b}干的（{x.About}），{b}一口否认。"), "abab");
+                case "accuse.blamed":
+                    return (Tongue.F($"{a}疑心是{b}干的，当面问；其实真是{b}干的（{x.About}），{b}不认，推说是{world.Name(x.Detail)}。"), "abab");
+                case "accuse.wronged":
+                    return (Tongue.F($"{a}丢了东西，疑心是{b}，当面问；不是{b}干的，{b}又冤又气。"), "abab");
+                case "accuse.pointed":
+                    return (Tongue.F($"{a}丢了东西，疑心是{b}，当面问；不是{b}干的，{b}说亲眼看见是{world.Name(x.Detail)}。"), "abab");
+                case "accuse.confessed":
+                    return (Tongue.F($"{a}当面问{b}，{b}认了：{x.About}{(x.Amount > 0 ? Tongue.F($"，当场赔了 {n} 文") : "")}。"), "abab");
+                case "accuse.quarrel":
+                    return (Tongue.F($"{a}当面质问{b}（{x.About}），两人吵了起来。"), "abab");
+                case "ownup.confessed":
+                    return (Tongue.F($"{a}自己来找{b}认错：{x.About}{(x.Amount > 0 ? Tongue.F($"，当场赔了 {n} 文") : "")}。{b}听了心里不好受，没说原谅。"), "abab");
+                case "ownup.forgiven":
+                    return (Tongue.F($"{a}自己来找{b}认错：{x.About}{(x.Amount > 0 ? Tongue.F($"，当场赔了 {n} 文") : "")}。{b}听完，原谅了。"), "abab");
+                case "swindle.ok":
+                    return (Tongue.F($"{a}编了件家里的急事来跟{b}要钱，{b}信了，给了 {n} 文。{a}要说得像真的。"), "abab");
+                case "swindle.refused":
+                    return (Tongue.F($"{a}编了件家里的急事来跟{b}要钱，{b}没给。"), "abab");
+                case "blow.hit":
+                case "blow.lost":
+                case "blow.fought":
+                    return (x.News != null ? x.News.Text : LifeLog.Describe(x, world, null, false) + Tongue.S("。"), "ab");
+                case "hint.sorry":
+                case "hint.paid":
+                case "hint.silent":
+                case "hint.denied":
+                    return (Tongue.F($"{LifeLog.Describe(x, world, null, false)}（{x.About}）。"), "ab");
                 case "askwork.ok":
                     return (Tongue.F($"{a}问{b}这儿有没有活干，{b}雇了，一天 {n} 文。"), "ab");
                 case "approach.waiting":

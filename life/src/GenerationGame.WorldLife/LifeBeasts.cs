@@ -188,17 +188,20 @@ namespace GenerationGame.WorldLife
         }
 
         // What a deed does to an animal (the referee's `animal`): why not, or "".
-        string DoneToBeast(string what, string verb, Resident who, string to, double t)
+        LifeCreature BeastOf(string what, Resident who) => BeastsOf(what).OrderBy(x => Off(x.Body.Where(Now), who.State.To)).FirstOrDefault();
+
+        // (`kept`: what it is to its owner is the ledger's, LifeLedger; they are not told here whose doing it was.)
+        string DoneToBeast(string what, string verb, Resident who, string to, double t, bool kept = false)
         {
-            var c = BeastsOf(what).OrderBy(x => Off(x.Body.Where(t), who.State.To)).FirstOrDefault();
+            var c = BeastOf(what, who);
             if (c == null)
                 return "no animal \"" + what + "\"";
             string by = who.State.Person.Id;
             switch (verb)
             {
                 case "kill":
-                    CreatureDies(c, Tongue.F($"被{Name(by)}打死了"), by, t);
-                    if (c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var o) && !o.Gone)
+                    CreatureDies(c, kept ? Tongue.S("让人打死了") : Tongue.F($"被{Name(by)}打死了"), kept ? "" : by, t);
+                    if (!kept && c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var o) && !o.Gone)
                         Nudge(o, by, -.35, Tongue.F($"打死了我的{Of(c).Name}"));
                     return "";
                 case "slaughter":
@@ -224,7 +227,7 @@ namespace GenerationGame.WorldLife
                     string new_ = verb == "give" && to.Length > 0 ? to : by;
                     if (!_byId.ContainsKey(new_))
                         return "no one \"" + new_ + "\"";
-                    if (c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var owner) && !owner.Gone)
+                    if (!kept && c.Animal.Owner.Length > 0 && c.Animal.Owner != by && _byId.TryGetValue(c.Animal.Owner, out var owner) && !owner.Gone)
                         Nudge(owner, by, -.3, Tongue.F($"牵走了我的{Of(c).Name}"));
                     Give(c, new_, t);
                     return "";

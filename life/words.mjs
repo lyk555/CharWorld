@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 const here=path.dirname(fileURLToPath(import.meta.url)),TABLE=path.join(here,'content','Tongue','en.json')
 // what a player or a resident never reads (the tables of a trial, the stand-in for a model), and what is only looked for in the words of a Chinese world
 const NOT=/[\\/](LifeNumbers|MindTables|MindExam|MindLog|MindModel|MindCard|HouseLook|Tongue|Names)\.cs$|host[\\/]Program\.cs$/
-const BARE=/static readonly string\[\] (KinWords|SpouseWords|ParentWords|WomanEnds|WomanWords|FamilyEnds)|BoysWords|string Names =>|const string names|case "|\.(Contains|StartsWith|EndsWith|Replace|TrimEnd|Trim|IndexOf|Count|Split)\(|[!=]= ?["'(]|\? "(阿|礼拜日)"|Tongue\.English \?|: "我"|text\.Replace|SnowNamed|(taken\(|add\(|error\()[^\n]*'life\.|-- /
+const BARE=/static readonly string\[\] (KinWords|SpouseWords|ParentWords|WomanEnds|WomanWords|FamilyEnds|AskWords|TellWords)|BoysWords|string Names =>|const string names|case "|\.(Contains|StartsWith|EndsWith|Replace|TrimEnd|Trim|IndexOf|Count|Split)\(|[!=]= ?["'(]|\? "(阿|礼拜日)"|Tongue\.English \?|: "我"|text\.Replace|SnowNamed|(taken\(|add\(|error\()[^\n]*'life\.|-- /
 const han=/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/
 const files=[];for(const d of ['src','host'])for(const f of fs.readdirSync(path.join(here,d),{recursive:true}))if(/\.cs$/.test(f)&&!/(^|[\\/])(obj|bin)[\\/]/.test(f)&&(d==='host'||/GenerationGame\.World/.test(f)))files.push(path.join(here,d,f))
 const un=s=>s.replace(/\\(u[0-9a-fA-F]{4}|.)/g,(m,c)=>c[0]==='u'?String.fromCharCode(parseInt(c.slice(1),16)):({n:'\n',t:'\t',r:'\r','0':'\0'})[c]??c)

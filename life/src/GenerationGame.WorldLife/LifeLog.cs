@@ -153,6 +153,31 @@ namespace GenerationGame.WorldLife
                 case "talk.talked": d = Tongue.F($"{a}找{b}谈{(x.About.Length > 0 ? Tongue.F($"“{x.About}”") : Tongue.S("事"))}"); break;
                 case "talk.agreed": d = Tongue.F($"{a}找{b}谈{(x.About.Length > 0 ? Tongue.F($"“{x.About}”") : Tongue.S("事"))}，{b}应了"); break;
                 case "talk.refused": d = Tongue.F($"{a}找{b}谈{(x.About.Length > 0 ? Tongue.F($"“{x.About}”") : Tongue.S("事"))}，{b}没答应"); break;
+                // What people do to each other that is not right (LifeWrongs): what the town may know of it, no more.
+                case "accuse.denied": d = Tongue.F($"{a}问{b}是不是拿了东西，{b}说没有"); break;
+                case "accuse.blamed": d = Tongue.F($"{a}问{b}是不是拿了东西，{b}说是{name(x.Detail)}干的"); break;
+                case "accuse.pointed": d = Tongue.F($"{a}问{b}是不是拿了东西，{b}说亲眼看见是{name(x.Detail)}干的"); break;
+                case "accuse.wronged": d = Tongue.F($"{a}问{b}是不是拿了东西，把{b}冤枉了"); break;
+                case "accuse.confessed": d = Tongue.F($"{a}当面问{b}，{b}认了"); break;
+                case "accuse.quarrel": d = Tongue.F($"{a}当面问{b}，吵起来了"); break;
+                case "ownup.confessed": d = Tongue.F($"{a}找{b}认了错"); break;
+                case "ownup.forgiven": d = Tongue.F($"{a}找{b}认了错，{b}没跟他计较"); break;
+                case "bring.cleared": d = Tongue.F($"{a}把在自己家翻出来的东西送还给{b}，{b}信他没拿"); break;
+                case "bring.doubted": d = Tongue.F($"{a}把在自己家翻出来的东西送还给{b}，{b}疑心就是他拿的"); break;
+                case "thank.ok": d = Tongue.F($"{a}找{b}道谢"); break;
+                case "tellon.ok": d = Tongue.F($"{a}避开人，跟{b}说了件要紧事"); break;
+                case "hush.paid":
+                case "hush.refused": d = Tongue.F($"{a}把{b}叫到一边说了几句"); break;
+                case "swindle.ok": d = Tongue.F($"{a}说家里有急用，{b}给了他 {n} 文"); break;
+                case "swindle.refused": d = Tongue.F($"{a}说家里有急用，想跟{b}拿点钱，{b}没给"); break;
+                case "collect.denied": d = Tongue.F($"{a}向{b}讨 {n} 文，{b}说没这回事"); break;
+                case "blow.hit": d = Tongue.F($"{a}把{b}打了"); break;
+                case "blow.lost": d = Tongue.F($"{a}跟{b}动了手，反被{b}打倒"); break;
+                case "blow.fought": d = Tongue.F($"{a}和{b}打了起来"); break;
+                case "hint.sorry": d = Tongue.F($"{a}跟{b}说都看见了，{b}说会自己去认"); break;
+                case "hint.paid": d = Tongue.F($"{a}跟{b}说都看见了，{b}塞了 {n} 文，求别说出去"); break;
+                case "hint.silent": d = Tongue.F($"{a}跟{b}说都看见了，{b}没作声"); break;
+                case "hint.denied": d = Tongue.F($"{a}跟{b}说都看见了，{b}说看错人了"); break;
                 case "deed.done": d = Tongue.F($"{a}{x.About}", "deed") + (x.Seconds >= 10 * LifeWorld.Minute ? Tongue.F($"（{Math.Round(x.Seconds / LifeWorld.Minute)} 分钟）") : "") + (x.Problems.Count > 0 ? Tongue.F($"（没做成的：{string.Join(Tongue.S("；"), x.Problems)}）") : ""); break;
                 case "deed.failed": d = Tongue.F($"{a}想{x.About}，没成：{x.Ruling}"); break;
                 case "talk.quarrel": d = Tongue.F($"{a}找{b}谈{(x.About.Length > 0 ? Tongue.F($"“{x.About}”") : Tongue.S("事"))}，吵起来了"); break;
@@ -312,6 +337,8 @@ namespace GenerationGame.WorldLife
                 case LifeWhy.Nurse: return Tongue.S("照看病人");
                 case LifeWhy.Mourn: return Tongue.S("送葬");
                 case LifeWhy.Sell: return Tongue.S("去卖自己做的东西");
+                // (What they are really there for is not to be read off them.)
+                case LifeWhy.Creep: return Tongue.S("随便走走");
                 case LifeWhy.Look: return Tongue.S("去看个究竟");
                 default: return Tongue.S("照习惯");
             }

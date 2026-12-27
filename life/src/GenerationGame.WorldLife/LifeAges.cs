@@ -511,6 +511,7 @@ namespace GenerationGame.WorldLife
                 }
             }
             Generations(t);
+            ShamedGo(t);
             Brings(t);
             ShutsEnd(t);
             QueueLives(t);

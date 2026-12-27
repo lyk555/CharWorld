@@ -1097,6 +1097,7 @@ namespace GenerationGame.WorldLife
         {
             var s = r.State;
             string id = s.Person.Id, place = s.Place;
+            WrongsLeft(r, true, t);
             if (Aging)
                 LeavesBehind(r, t);
             var heir = Aging ? null : _people.FirstOrDefault(x => !x.Gone && x != r && s.Person.Home.Length > 0 && x.State.Person.Home == s.Person.Home);

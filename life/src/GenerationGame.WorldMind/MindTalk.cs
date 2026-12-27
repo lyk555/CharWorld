@@ -15,6 +15,9 @@ namespace GenerationGame.WorldMind
     public sealed class TalkTurn
     {
         public string Think = "", Say = "", Act = "none", What = "";
+        /// <summary>tell: of whom, and whether it is so as far as they know (LifeTalkAct).</summary>
+        public string Of = "";
+        public bool True = true;
         public double Amount, Days;
         /// <summary>How angry they are saying it, 0 to 1 (whether it makes a row is the world's: LifeWorld.Flared).</summary>
         public double Anger;
@@ -29,22 +32,22 @@ namespace GenerationGame.WorldMind
     /// </summary>
     public static class MindTalk
     {
-        public static readonly IReadOnlyList<string> Acts = new[] { "none", "pay", "give", "credit", "promise", "accept", "refuse", "leave", "propose", "quit", "dismiss" };
+        public static readonly IReadOnlyList<string> Acts = new[] { "none", "pay", "give", "credit", "promise", "accept", "refuse", "leave", "propose", "quit", "dismiss", "tell" };
 
         public static string System(LifeWorld world) =>
             Tongue.S("这是一个社会模拟。镇上每个人各由一个人来写；现在镇上两个人正当面说话，你写的是其中一个人这一句：他心里怎么想，嘴上说什么，手上做什么。只写这一个人，另一个人怎么回不归你写。\n") +
                 Tongue.S("规矩：\n") +
                 Tongue.S("- 他身上有多少钱、欠谁的、谁欠他的，以给你的为准，不改不添。他付不出没有的钱。\n") +
-                Tongue.S("- 镇上的人只有名单里这些，不添人；没给你的往事不编。他心里的盘算、感受、猜疑可以写。\n") +
+                Tongue.S("- 镇上的人只有名单里这些，不添人；没给你的往事不编：没写欠的就是不欠，没写丢了的就是没丢，写了没拿到的就是没拿到。他心里的盘算、感受、猜疑可以写。\n") +
                 Tongue.S("- 照他的性子、想要的、绝不做的来写。他会记仇、会算计、会怕丢脸、会嘴硬、会撒谎，也会心软；不用替他讲道理，不用让事情圆满，也不用一次说完。\n") +
                 Tongue.S("- 答不答应照他的处境和性子来：自己手头紧的、被对方欠着的、看不上对方的、觉得不划算的，回绝是常事；他没有义务让对方满意。\n") +
                 Tongue.S("- 这是他和对面那个人两个人之间的话：他对着对面那人说，不转去跟旁边的人搭话、找人、问别的人在不在。旁边有人的时候，他知道有人在听。\n") +
                 Tongue.S("- 说的是口语，一两句，不写动作和旁白。\n\n") +
                 $"{MindAsks.TownText(world)}\n" +
-                Tongue.S("他能做的（act）：none 只是说话；pay 当场给对方钱（amount 文）；give 当场把自己手上的货给对方（what 写货名，amount 几个），credit 同样给货但记账，对方几天内（days 天）照价还钱；promise 答应几天内（days 天）办到，答应给钱、还钱的写上多少（amount 文），世界会记下这笔，到日子对方会来要；是还已经欠着的账，what 写“还账”，不另加一笔；accept 答应、接受（对方的要求、赔不是、说和、提的事）；refuse 回绝；leave 掉头走开；propose 提一件要两边说定的事，what 写哪件：marry 提亲（要跟对方成一家）、hire 雇对方在自己干活的地方干活（amount 一天几文）、apprentice 收对方做徒弟、graduate 让自己的徒弟出师、handover 把自己的铺子交给对方，对方在这场话里 accept 才算数；quit 不在对方那儿干了；dismiss 辞了对方（他在自己手下干活或学手艺的）。往后长做的事（给谁干活、拿活抵账、收徒、亲事、交铺子）光嘴上说好不算数，要一方 propose、另一方 accept，世界才记下；谁提都行，谁是东家世界照谁有铺子、工地定。\n") +
+                Tongue.S("他能做的（act）：none 只是说话；pay 当场给对方钱（amount 文）；give 当场把自己手上的货给对方（what 写货名，amount 几个），credit 同样给货但记账，对方几天内（days 天）照价还钱；promise 答应几天内（days 天）办到，答应给钱、还钱的写上多少（amount 文），世界会记下这笔，到日子对方会来要；是还已经欠着的账，what 写“还账”，不另加一笔；accept 答应、接受（对方的要求、赔不是、说和、提的事）；refuse 回绝；leave 掉头走开；propose 提一件要两边说定的事，what 写哪件：marry 提亲（要跟对方成一家）、hire 雇对方在自己干活的地方干活（amount 一天几文）、apprentice 收对方做徒弟、graduate 让自己的徒弟出师、handover 把自己的铺子交给对方，对方在这场话里 accept 才算数；quit 不在对方那儿干了；dismiss 辞了对方（他在自己手下干活或学手艺的）；tell 这句话说的是另一个人的事（of 写那个人的 id；what 写 loss 是说对方丢了、坏了的东西是 of 干的，bad 是说 of 别的坏话，good 是说 of 的好话，都不是就空；true 是据他自己知道，这话真不真），或者说的是自己要用钱的缘由（what 写 need，of 空，true 写这缘由真不真）。往后长做的事（给谁干活、拿活抵账、收徒、亲事、交铺子）光嘴上说好不算数，要一方 propose、另一方 accept，世界才记下；谁提都行，谁是东家世界照谁有铺子、工地定。\n") +
                 Tongue.S("anger 是他说这句时心里的火气：0 心平气和，0.3 不痛快，0.6 动了真气，0.9 以上气得发抖。照他此刻真有的火写，憋着没说出口的火也算；不用替他压下去，也不用往大里写。会不会吵起来，看两个人的火、各人的脾气和旁边的情形，由世界来定。\n") +
                 Tongue.S("回一个 JSON，不要别的字：\n") +
-                Tongue.S("{\"think\":\"他心里想的，一两句，不说出来\",\"say\":\"他说出口的话\",\"anger\":0.2,\"act\":{\"kind\":\"none\",\"what\":\"\",\"amount\":0,\"days\":0},\"end\":false}\n") +
+                Tongue.S("{\"think\":\"他心里想的，一两句，不说出来\",\"say\":\"他说出口的话\",\"anger\":0.2,\"act\":{\"kind\":\"none\",\"what\":\"\",\"amount\":0,\"days\":0,\"of\":\"\",\"true\":true},\"end\":false}\n") +
                 Tongue.S("end 是他觉得这场话到这儿就完了：该说的说了、对方已经答应或回绝了，就 end；不要把前面说过的意思换个说法再说一遍。");
 
         /// <summary>What this talk is, as the one speaking sees it.</summary>
@@ -63,7 +66,7 @@ namespace GenerationGame.WorldMind
                     return began ? Tongue.F($"他来找{other}，替{world.Name(t.Other)}说和{(t.Owed > 0 ? Tongue.F($"（{world.Name(t.Other)}欠{other} {owed} 文）。") : Tongue.S("。"))}")
                         : Tongue.F($"{other}来找他，替{world.Name(t.Other)}说和。");
                 case "confront":
-                    return began ? Tongue.F($"他来找{other}算账：{t.About}。") : Tongue.F($"{other}找上门来，脸色不好。");
+                    return began ? Tongue.F($"他来找{other}算账：{world.WhyItWas(t.A, t.B, t.About)}。") : Tongue.F($"{other}找上门来，脸色不好。");
                 default:
                     return began ? Tongue.F($"他来找{other}，想谈的是：{t.About}。") : Tongue.F($"{other}来找他，说有话要说。");
             }
@@ -94,6 +97,7 @@ namespace GenerationGame.WorldMind
             text.Append(Tongue.S("。\n"))
                 .Append($"{Situation(world, t, mind.Id)}\n");
             string toward = mind.Id == t.A ? t.B : t.A;
+            MindAsks.With(text, world, mind.Id, toward);
             if (world.Tipsy(mind.Id))
                 text.Append(Tongue.S("他已经喝了几杯，酒劲上来了。\n"));
             // The one pressed, in front of people: how it sits with him (the world's reading of who he is).
@@ -105,7 +109,7 @@ namespace GenerationGame.WorldMind
             }
             double sore = world.SoreDays(mind.Id, toward);
             if (sore > 0)
-                text.Append(Tongue.F($"他对{world.Name(toward)}的气还没消（{world.StateOf(mind.Id).Sore[toward].Why}，还得 {(sore < 1 ? Tongue.S("大半天") : Tongue.F($"{Math.Round(sore).ToString("0", CultureInfo.InvariantCulture)} 天"))}才消得了）。\n"));
+                text.Append(Tongue.F($"他对{world.Name(toward)}的气还没消（{world.WhyItWas(mind.Id, toward, world.StateOf(mind.Id).Sore[toward].Why)}，还得 {(sore < 1 ? Tongue.S("大半天") : Tongue.F($"{Math.Round(sore).ToString("0", CultureInfo.InvariantCulture)} 天"))}才消得了）。\n"));
             if (said.Count > 0)
             {
                 text.Append(Tongue.S("说到这儿了：\n"));
@@ -138,6 +142,8 @@ namespace GenerationGame.WorldMind
                 turn.Amount = MindAnswers.Number(a["amount"], 0);
                 turn.What = MindAnswers.Words(a["what"]).ToLowerInvariant();
                 turn.Days = MindAnswers.Number(a["days"], 0);
+                turn.Of = MindAnswers.Words(a["of"]);
+                turn.True = !(a["true"]?.Type == JTokenType.Boolean) || (bool)a["true"];
             }
             // An old answer that flares up: as angry as can be (the row is still the world's to say).
             if (kind == "flare")
@@ -192,7 +198,7 @@ namespace GenerationGame.WorldMind
                     mine.Add(read.Think);
                 }
                 if (read.Act != "none")
-                    said.Acts.Add(new LifeTalkAct { Who = speaker, Kind = read.Act, What = read.What, Amount = read.Amount, Days = read.Days });
+                    said.Acts.Add(new LifeTalkAct { Who = speaker, Kind = read.Act, What = read.What, Amount = read.Amount, Days = read.Days, Of = read.Of, True = read.True, Text = read.Act == "tell" ? read.Say : "" });
                 if (row)
                     said.Acts.Add(new LifeTalkAct { Who = speaker, Kind = "flare" });
                 if (parted)
@@ -225,17 +231,21 @@ namespace GenerationGame.WorldMind
         {
             if (!Minds.TryGetValue(react.Who, out var mind) || World.StateOf(react.Who) == null)
             {
-                World.FinishReaction(new LifeReaction());
+                World.FinishReaction(null);
                 return;
             }
-            var ask = MindAsks.React(World, mind, Facts(mind, LifeWorld.DayOf(World.Now) + 1), react);
+            var ask = react.Crux.Length > 0 ? MindAsks.Crux(World, mind, Facts(mind, LifeWorld.DayOf(World.Now) + 1), react) : MindAsks.React(World, mind, Facts(mind, LifeWorld.DayOf(World.Now) + 1), react);
             var (_, thought) = (await AskAllAsync(new List<MindAsk> { ask }, cancel).ConfigureAwait(false))[0];
-            var (think, act) = thought.Error.Length == 0 ? MindAnswers.Reaction(thought.Answer) : ("", new LifeReaction());
-            Reacted.Add((react.Time, react.Who, react.What, think, act));
-            if (think.Length > 0)
-                mind.Remember(new MindMemory { Time = react.Time, Kind = "thought", Text = Tongue.F($"{react.What}（他心里想：{think}）"), Place = World.PlaceName(react.Place),
-                    With = react.Other.Length > 0 ? new List<string> { react.Who, react.Other } : new List<string> { react.Who }, Weight = .6 });
+            var (think, act) = thought.Error.Length == 0 ? MindAnswers.Reaction(thought.Answer) : ("", null);
+            if (act != null)
+                act.Think = think;
+            Reacted.Add((react.Time, react.Who, react.What, think, act ?? new LifeReaction()));
             World.FinishReaction(act);
+            // (What they settled on then is kept as that: settled on, not done.)
+            string means = act != null ? World.MeansTo(react.Who, think) : "";
+            if (think.Length > 0)
+                mind.Remember(new MindMemory { Time = react.Time, Kind = "thought", Text = means.Length > 0 ? Tongue.F($"{react.What}（他心里想：{think}；当时定了要做、还没做：{means}）") : Tongue.F($"{react.What}（他心里想：{think}）"), Place = World.PlaceName(react.Place),
+                    With = react.Other.Length > 0 ? new List<string> { react.Who, react.Other } : new List<string> { react.Who }, Weight = .6 });
         }
 
         /// <summary>The pending deed, ruled on by the referee and done by the world as far as it can (M3, 4.3).</summary>

@@ -605,7 +605,9 @@ namespace GenerationGame.WorldLife
             {
                 if (!_larders.TryGetValue(r.State.Person.Home, out var larder))
                     _larders[r.State.Person.Home] = larder = new SortedDictionary<string, double>(StringComparer.Ordinal);
-                double n = Math.Min(Math.Floor(Have(r.State.Stock, food)), Math.Max(0, 2 * MealsWanted(r.State.Person.Home) - Meals(r.State.Person.Home)));
+                // (What was bought to be brought to somebody is not for their own.)
+                double held = MindDeeds ? r.State.Plans.Where(p => p.Steps != null && p.Part && Now <= p.Before).SelectMany(p => p.Steps).Where(x => x.What == food && (x.Do == "give" || x.Do == "put")).Sum(x => x.Amount) : 0;
+                double n = Math.Min(Math.Floor(Have(r.State.Stock, food) - held), Math.Max(0, 2 * MealsWanted(r.State.Person.Home) - Meals(r.State.Person.Home)));
                 if (n >= 1)
                 {
                     Add(r.State.Stock, food, -n);
@@ -633,6 +635,7 @@ namespace GenerationGame.WorldLife
                 _larders[home] = larder = new SortedDictionary<string, double>(StringComparer.Ordinal);
             Add(buyer.State.Stock, food, -n);
             Add(larder, food, n);
+            ShortMeasure(keeper, buyer, place, t);
             FeedsSmall(home);
             return true;
         }

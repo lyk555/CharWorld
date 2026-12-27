@@ -136,6 +136,7 @@ namespace GenerationGame.WorldLife
         public static readonly LifeLaw Tires = Law("people", "tires", 1, 0, 10, "how fast people get tired, times the usual (0: never)");
         public static readonly LifeLaw Lonely = Law("people", "lonely", 1, 0, 10, "how fast people get lonely, times the usual");
         public static readonly LifeLaw TempersCool = Law("people", "tempers_cool", 1, 0, 20, "how fast a mood, good or bad, passes off, times the usual (0: never)");
+        public static readonly LifeLaw Wrongs = Law("people", "wrongs", 1, 0, 20, "how readily people steal, cheat, tell tales and pay each other back, times the usual (0: nobody does)");
         public static readonly LifeLaw Bucket = Law("people", "bucket_litres", 12, 0, 2000, "litres in a bucket thrown on a fire");
         public static readonly LifeLaw ShoutReach = Law("people", "shout_reach", 40, 0, 2000, "metres off that shouting about a fire wakes a sleeper");
         public static readonly LifeLaw WatchReach = Law("people", "watch_reach", 60, 0, 2000, "metres off that people come from to watch a fire");

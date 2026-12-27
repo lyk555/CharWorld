@@ -15,6 +15,9 @@ namespace GenerationGame.WorldLife
         public string Kind = "", A = "", B = "", Place = "", About = "", Other = "";
         /// <summary>A talk someone meant to have: where the meaning came from (LifePlan.From).</summary>
         public string Origin = "";
+        /// <summary>And the line of the ledger it was over (0 none), and what they thought to themselves when they meant to.</summary>
+        public int Wrong, Aim;
+        public string Think = "";
         public double Time, Owed;
         public List<string> Saw = new List<string>();
     }
@@ -32,6 +35,9 @@ namespace GenerationGame.WorldLife
         public double Amount, Days;
         /// <summary>do: where it is to be done, as they named it ("" where they are).</summary>
         public string At = "";
+        /// <summary>tell: of whom, in what words, and whether it is so as far as the one who says it knows (What: loss, bad, good; LifeSteps).</summary>
+        public string Of = "", Text = "";
+        public bool True = true;
     }
 
     /// <summary>What the two said (lines, in order, by whom) and did; what the world makes of it is the world's.</summary>
@@ -75,7 +81,7 @@ namespace GenerationGame.WorldLife
                 case "talk":
                     var meant = a.State.Plans.First(p => p.Kind == "talk" && p.Who == ask.B);
                     ask.About = meant.Why;
-                    ask.Origin = meant.From;
+                    (ask.Origin, ask.Wrong, ask.Think, ask.Aim) = (meant.From, meant.Wrong, meant.Think, meant.Aim);
                     break;
                 case "confront":
                     ask.About = a.State.Plans.FirstOrDefault(p => p.Kind == "confront" && p.Who == ask.B)?.Why ?? "";
@@ -185,6 +191,15 @@ namespace GenerationGame.WorldLife
                                 owed.Amount = Math.Max(0, owed.Amount - give);
                         }
                     }
+                    // Had by a story that was not so: seen through some days on, as any such story.
+                    foreach (var (x, y) in new[] { (a, b), (b, a) })
+                        if (said.Acts.FirstOrDefault(q => q.Kind == "tell" && q.What == "need" && !q.True && q.Who == PersonOf(x)) is LifeTalkAct tale && Math.Floor(Paid(PersonOf(y))) is double had && had >= 1
+                            && talk.Amount >= had && y != _player && !Own(x, PersonOf(y)))
+                        {
+                            var lie = Does("say", PersonOf(x), PersonOf(y), talk.Place, t, ask.Wrong, "need", false, got: true);
+                            (lie.Mind, lie.Amount, lie.Meant, lie.Thought) = (PersonOf(x) == ask.A ? ask.Think : "", had, Tongue.F($"跟{Name(PersonOf(y))}说：「{tale.Text}」", "deed"), ask.Origin);
+                            lie.Found = t + (2 + 8 * Hash(x.Index, lie.Id, 0, 367)) * Day;
+                        }
                     foreach (var act in said.Acts)
                         if ((act.Kind == "give" || act.Kind == "credit") && (act.Who == talk.A || act.Who == talk.B))
                             GiveGoods(act.Who == talk.A ? a : b, act.Who == talk.A ? b : a, act, talk, t);
@@ -199,6 +214,28 @@ namespace GenerationGame.WorldLife
             // Ties agreed in it (M5): marriage, hire, apprenticeship, handing over a shop; quitting or dismissing.
             if (talk.Outcome != "quarrel")
                 Ties(talk, said.Acts, t);
+            // What was said of somebody else in it is said, true or not, and does what such words do.
+            foreach (var act in said.Acts.Where(x => x.Kind == "tell" && (x.Who == talk.A || x.Who == talk.B)).Take(3).ToList())
+            {
+                int before = _wrongs.Count;
+                Tells(talk, act.Who == talk.A ? a : b, act.Who == talk.A ? b : a, act, t);
+                if (act.Who == ask.A)
+                    foreach (var w in _wrongs.Skip(before).Where(x => x.By == ask.A))
+                        (w.Thought, w.Mind, w.Cause) = (ask.Origin, ask.Think, w.Cause > 0 ? w.Cause : ask.Wrong);
+            }
+            if (ask.Kind == "talk")
+            {
+                CameOf(a, ask.About, Tongue.F($"找{Name(ask.B)}谈过：{ask.About}"));
+                AimDid(a, ask.Aim, Tongue.F($"找{Name(ask.B)}谈过：{Bare(ask.About)}") + (talk.Outcome == "quarrel" ? Tongue.S("，吵了一架") : talk.Agreements.Count > 0 ? Tongue.F($"，说定了：{string.Join(Tongue.S("，"), talk.Agreements)}") : ""), t);
+            }
+            if (ask.Kind == "talk" && talk.Outcome != "quarrel")
+            {
+                // Paid back to their face what was taken; sought out to be thanked for what they had done unasked.
+                foreach (var (x, y) in new[] { (a, b), (b, a) })
+                    GivenBack(x, y, Math.Min(Paid(PersonOf(x)), talk.Amount), t);
+                if (Wrong(ask.Wrong) is LifeWrong good && good.Good && good.To == ask.A && good.By == ask.B)
+                    Settled(good, "thanked", t);
+            }
             // Walked off: they leave the place soon.
             foreach (var x in new[] { a, b })
                 if (Did(x.State.Person.Id, "leave") && x.State.Place != x.State.Person.Work)
@@ -273,6 +310,8 @@ namespace GenerationGame.WorldLife
             if (id == who || !_byId.TryGetValue(id, out var r) || r.Gone || !(_byId.ContainsKey(who) || who == PlayerId && _playerLives) || string.IsNullOrWhiteSpace(about))
                 return false;
             r.State.Plans.RemoveAll(p => p.Kind == "talk" && p.Who == who);
+            // (Set on facing them, they do not keep out of their way.)
+            r.State.Plans.RemoveAll(p => p.Kind == "avoid" && p.Who == who);
             r.State.Plans.Add(new LifePlan { Kind = "talk", Who = who, Why = about.Trim(), Alone = alone, After = Now, Before = Now + days * Day, From = from });
             return true;
         }

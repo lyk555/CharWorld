@@ -76,6 +76,18 @@ namespace GenerationGame.WorldLife
             var place = _town.Place(s.Place);
             if (place == null)
                 return;
+            if (_watches.Count > 0)
+                WatchSees(r, place.Id, t, null);
+            Crosses(r, place, here, t);
+            if (s.Why == LifeWhy.Seek && s.Plans.Any(p => p.Kind == "search" && p.Place == place.Id))
+                Searches(r, place, here, t);
+            if (s.Why == LifeWhy.Creep)
+            {
+                AtTheirs(r, place, here, t);
+                // (Come for a deed of their mind's: there for it, however long the way was.)
+                if (Hiding(r)?.Place == place.Id && r.Next < t + 6 * Minute)
+                    Queue(r, t + 6 * Minute);
+            }
             if (s.Doing == "fuel")
                 BuyWood(r, place, here, t);
             else if (s.Why == LifeWhy.Useful)
@@ -155,6 +167,8 @@ namespace GenerationGame.WorldLife
                 PlayerDueNow(t);
                 return;
             }
+            if (_watches.Count > 0)
+                WatchesEnd(t);
             int i = -1 - index;
             _placeNext[i] = double.PositiveInfinity;
             var place = _town.Places[i];
@@ -294,6 +308,15 @@ namespace GenerationGame.WorldLife
                 else if (plan.Kind == "talk")
                     // Rather alone: a crowd holds it back a while, but not for ever (a keeper is never without one).
                     yield return ("talk", 1.05 - (plan.Alone ? Math.Min(.3, .1 * seen) : 0));
+                // What was done to them, or by them, or what they saw (LifeWrongs).
+                else if (plan.Kind == "accuse")
+                    yield return ("accuse", 1.05 + .2 * p.Trait("temper") - .1 * p.Trait("tact") * Math.Min(4, seen));
+                else if (plan.Kind == "strike")
+                    yield return ("strike", .85 + .35 * p.Trait("temper") + (sa.Doing == "drink" ? .2 : 0));
+                else if (plan.Kind == "tellon" || plan.Kind == "ownup" || plan.Kind == "swindle" || plan.Kind == "bring" || plan.Kind == "thank")
+                    yield return (plan.Kind, 1.1 - .08 * Math.Min(4, seen));
+                else if (plan.Kind == "hush" && seen <= 2)
+                    yield return ("hush", 1.1 - .15 * seen);
             }
             if (together)
                 yield break;
@@ -365,12 +388,15 @@ namespace GenerationGame.WorldLife
                 case "apologise": Apologise(talk, a, b, t); break;
                 case "makeup": Makeup(talk, a, b, t); break;
                 case "confront": Quarrel(talk, a, b, place, t, null); break;
-                // Without minds to say what, a talk someone meant to have is a chat.
-                case "talk":
-                    a.State.Plans.RemoveAll(p => p.Kind == "talk" && p.Who == talk.B);
-                    talk.Kind = "chat";
-                    Chat(talk, a, b, t);
-                    break;
+                case "talk": SpeaksOf(talk, a, b, place, t); break;
+                case "accuse": Accuse(talk, a, b, place, t); break;
+                case "strike": Strikes(talk, a, b, place, awake, t); break;
+                case "tellon": TellsOn(talk, a, b, t); break;
+                case "hush": Hushes(talk, a, b, t); break;
+                case "swindle": Swindles(talk, a, b, t); break;
+                case "ownup": OwnsUp(talk, a, b, t); break;
+                case "bring": Brings(talk, a, b, t); break;
+                case "thank": Thanks(talk, a, b, t); break;
             }
             Record(talk, a, b, t);
         }
@@ -472,9 +498,9 @@ namespace GenerationGame.WorldLife
                 var n = h.News;
                 if (Now - h.Time > Stale)
                     break;
-                if (h.Told >= 8)
+                if (h.Told >= 8 || n.Kind == "saw" && (b == _player || !WouldTell(a, b, n)))
                     continue;
-                bool about = n.A == you || n.B == you || n.Origin == you;
+                bool about = n.Kind != "saw" && (n.A == you || n.B == you || n.Origin == you);
                 if (about && !(n.Bad && n.B == you && a.State.Close(you) >= .3 && n.Origin != you))
                     continue;
                 double v = n.Weight * Math.Exp(-(Now - n.Time) / (5 * Day)) * (about ? 1.2 : 1);
@@ -499,6 +525,8 @@ namespace GenerationGame.WorldLife
             talk.Notable = true;
             debt.Asked = t;
             _last[Key("chat", talk.A, talk.B)] = t;
+            if (Denies(talk, a, b, place, debt, t))
+                return;
             var sb = b.State;
             int seen = talk.Saw.Count;
             if (sb.Money >= debt.Amount)
@@ -588,6 +616,14 @@ namespace GenerationGame.WorldLife
             if (debt != null)
                 debt.Promised = t + 4 * Day;
             talk.News = NewNews("quarrel", talk.A, talk.B, talk.Place, t, debt?.Amount ?? 0, .95);
+            // What it was over, if something was done to one of them that both know of: it is no secret after this.
+            if (debt == null && OpenWrongs(t).FirstOrDefault(x => x.Known > 0 && (x.To == talk.A && x.By == talk.B || x.To == talk.B && x.By == talk.A)) is LifeWrong over)
+            {
+                over.Faced = t;
+                talk.News.Wrong = over.Id;
+                talk.News.Text = WrongWords(over);
+                ComesOut(over, t, place.Id, "", null, talk.News);
+            }
             _last[Key("quarrel", talk.A, talk.B)] = t;
             Remember(a, "quarrel", talk.B, talk.Place, -.7, t);
             Remember(b, "quarrel", talk.A, talk.Place, -.8, t);
@@ -688,6 +724,7 @@ namespace GenerationGame.WorldLife
         void Reconcile(Resident a, Resident b, string why, double t)
         {
             string x = a.State.Person.Id, y = b.State.Person.Id;
+            WrongsMended(x, y, t);
             if (EdgeOnly(a, b, why, t))
                 return;
             _last[Key("mended", x, y)] = t;
@@ -809,6 +846,7 @@ namespace GenerationGame.WorldLife
                 buyer.State.Money -= price;
                 keeper.State.Money += price;
                 talk.Outcome = "ok";
+                ShortMeasure(keeper, buyer, place, t);
                 Nudge(keeper, talk.A, .01, null);
                 if (goods != null)
                 {
@@ -823,7 +861,7 @@ namespace GenerationGame.WorldLife
                 talk.Kind = "credit";
                 var debt = Debt(talk.A, talk.B);
                 double owed = debt?.Amount ?? 0;
-                double limit = 4 + 26 * keeper.State.Person.Trait("warm") * Math.Max(0, keeper.State.Close(talk.A) + .5) - 8 * keeper.State.Short;
+                double limit = 4 + 26 * keeper.State.Person.Trait("warm") * Math.Max(0, keeper.State.Close(talk.A) + .5) - 8 * keeper.State.Short - 10 * buyer.State.Shame;
                 if (owed + price <= limit)
                 {
                     talk.Outcome = "ok";
@@ -926,7 +964,7 @@ namespace GenerationGame.WorldLife
             else if (two)
             {
                 // Whom they are closer to, and a little for the one in the right: a debt is a debt.
-                double bias = s.Close(n.A) - s.Close(n.B) + (n.Kind == "quarrel" && n.Amount > 0 ? .12 : 0);
+                double bias = s.Close(n.A) - s.Close(n.B) + (n.Kind == "quarrel" && n.Amount > 0 ? .12 : 0) + (Wrong(n.Wrong) is LifeWrong over ? over.By == n.B ? .3 : -.3 : 0);
                 if (Math.Abs(bias) > .15)
                     blames = bias > 0 ? n.B : n.A;
                 else if (told.Length > 0 && s.Close(from) > -.1)
@@ -936,7 +974,7 @@ namespace GenerationGame.WorldLife
             }
             s.Heard.Add(new LifeHeard { News = n, From = from, Time = t, Saw = saw, Blames = blames });
             // The player knows it; what they make of it is theirs.
-            if (h == _player)
+            if (h == _player || HearsOfWrong(h, n, from, t))
                 return;
             if (blames.Length > 0 && blames != me)
                 Nudge(h, blames, -(n.Kind == "quarrel" ? .08 : .05) * (saw ? 1 : .8), null);
@@ -945,7 +983,7 @@ namespace GenerationGame.WorldLife
                 Nudge(h, PlayerId, .08 + .1 * Math.Max(0, s.Close(n.B)), Tongue.S("替人还过账"));
             else if (n.Kind == "bump" && me != n.B)
                 Nudge(h, PlayerId, -.03 - .05 * Math.Max(0, s.Close(n.B)), null);
-            else if (!two && n.Kind != "rumour" && n.A != me && n.A != PlayerId)
+            else if (!two && n.Kind != "rumour" && n.Wrong <= 0 && n.A != me && n.A != PlayerId)
                 Nudge(h, n.A, .03, null);
             if (n.Goods.Length > 0)
                 HearsOfCraft(h, n, t, from);
@@ -958,11 +996,16 @@ namespace GenerationGame.WorldLife
                 if (!s.Plans.Any(p => p.Kind == "confront" && p.Who == n.Origin))
                     s.Plans.Add(new LifePlan { Kind = "confront", Who = n.Origin, After = t, Before = t + 5 * Day, Why = Tongue.S("在背后说我") });
                 Remember(h, "heard.said", n.Origin, "", -.6, t);
+                if (Wrong(n.Wrong) is LifeWrong said && said.Kind == "slander" && said.Known <= 0)
+                {
+                    said.Noticed = said.Known = t;
+                    said.From = from;
+                }
                 // With minds: what they do about it is theirs to say, now.
                 React(me, Tongue.F($"{(from.Length > 0 ? Tongue.F($"听{Name(from)}说，") : Tongue.S("听人说，"))}{Name(n.Origin)}在背后说你：{n.Text}"), n.Origin, s.Place, t);
             }
             // Close to both who fell out: means to make it up between them.
-            if (n.Kind == "quarrel" && me != n.A && me != n.B && s.Close(n.A) >= .25 && s.Close(n.B) >= .25 && s.Person.Trait("warm") >= .5
+            if ((n.Kind == "quarrel" || n.Kind == "blow") && me != n.A && me != n.B && s.Close(n.A) >= .25 && s.Close(n.B) >= .25 && s.Person.Trait("warm") >= (n.Kind == "blow" ? .65 : .5)
                 && Since("mended", n.A, n.B, t) > t - n.Time
                 && !_people.Any(r => r.State.Plans.Any(p => p.Kind == "makeup" && (p.Other == n.A || p.Other == n.B) && (p.Who == n.A || p.Who == n.B))))
             {
@@ -989,6 +1032,8 @@ namespace GenerationGame.WorldLife
             var p = s.Person;
             // What they meant to say to the player and found no chance to: word left with someone (P4).
             LeaveWord(r, t);
+            foreach (var late in s.Plans.Where(x => x.Aim > 0 && t > x.Before))
+                AimDid(r, late.Aim, Tongue.F($"想着{(late.Kind == "talk" ? Tongue.F($"找{Name(late.Who)}谈：{Bare(late.Why)}") : late.Why)}，没碰上机会", "deed"), t);
             s.Plans.RemoveAll(x => t > x.Before);
             foreach (var kv in s.Bonds)
                 if (kv.Value.Close < Math.Min(0, kv.Value.Base) && Since("quarrel", s.Person.Id, kv.Key, t) > 2 * Day)
@@ -1090,12 +1135,12 @@ namespace GenerationGame.WorldLife
             // Going where they mean to do something (a deed of their mind's, at a place).
             foreach (var plan in s.Plans)
             {
-                if (plan.Kind != "deed" || t < plan.After || t > plan.Before || plan.Who.Length > 0 || plan.Place.Length == 0 || plan.Place == s.Place)
+                if (!(plan.Kind == "deed" && !plan.Alone && plan.Who.Length == 0 || plan.Kind == "search") || t < plan.After || t > plan.Before || plan.Place.Length == 0 || plan.Place == s.Place)
                     continue;
                 var place = _town.Place(plan.Place);
                 if (place == null || !(place.OpenAt(hour) || place.Id == p.Home || place.Id == p.Work || place.Keeper == p.Id))
                     continue;
-                options.Add(new Choice { Place = place, Doing = "visit", Why = LifeWhy.Seek, Until = t + 45 * Minute, Score = .97 - Far(s.To, place) });
+                options.Add(new Choice { Place = place, Doing = "visit", Why = LifeWhy.Seek, Until = t + 45 * Minute, Score = (plan.Kind == "search" || plan.Steps != null ? 1.4 : .97) - Far(s.To, place) });
             }
             // Going to find someone they mean to deal with, where they are now.
             foreach (var (who, urge, alone) in Seeking(r, t))
@@ -1105,7 +1150,9 @@ namespace GenerationGame.WorldLife
                 if (target == null || target.Gone || target.State.Walking || !target.Present)
                     continue;
                 var place = _town.Place(target.State.Place);
-                if (place == null || place.Kind == "home" || !(place.OpenAt(hour) || place.Keeper == who) || target.State.Doing == "sleep")
+                // (To their door only with something a mind has settled on, at an hour one calls on people.)
+                if (place == null || place.Kind == "home" && !(MindDeeds && hour >= 8 && hour < 21 && StillToDo(r).Any(p => p.Who == who && !(p.Kind == "deed" && p.Alone) && t >= p.After))
+                    || !(place.OpenAt(hour) || place.Keeper == who) || target.State.Doing == "sleep")
                     continue;
                 if (alone && Here(place.Id) > (place.Id == s.Place ? 3 : 2))
                     continue;
@@ -1118,8 +1165,10 @@ namespace GenerationGame.WorldLife
             var s = r.State;
             string me = s.Person.Id;
             foreach (var plan in s.Plans)
-                if (t >= plan.After && t <= plan.Before && (plan.Kind == "apologise" || plan.Kind == "makeup" || plan.Kind == "talk" || plan.Kind == "deed" && plan.Who.Length > 0))
-                    yield return (plan.Who, .95, plan.Kind == "apologise" || plan.Kind == "talk" && plan.Alone);
+                if (t >= plan.After && t <= plan.Before && (plan.Kind == "apologise" || plan.Kind == "makeup" || plan.Kind == "talk" || plan.Kind == "deed" && plan.Who.Length > 0 && !plan.Alone
+                    || plan.Kind == "accuse" || plan.Kind == "strike" || plan.Kind == "tellon" || plan.Kind == "hush" || plan.Kind == "swindle" || plan.Kind == "ownup" || plan.Kind == "bring" || plan.Kind == "thank"))
+                    // (What a mind has settled on goes before a day like any other: it would never come to it.)
+                    yield return (plan.Who, MindDeeds && plan.From.Length > 0 && (plan.Kind == "deed" || plan.Kind == "talk") ? 1.4 : .95, plan.Kind == "apologise" || plan.Kind == "hush" || plan.Kind == "talk" && plan.Alone);
             foreach (var debt in _debts)
             {
                 if (debt.Amount <= 0)
@@ -1168,6 +1217,7 @@ namespace GenerationGame.WorldLife
                 list.Add(new LifeChoice { Kind = "tell", Label = Tongue.S("说说听来的事") });
             if (s.Close(PlayerId) < -.1)
                 list.Add(new LifeChoice { Kind = "apologise", Label = Tongue.S("赔个不是") });
+            PlayerKnowsOf(r, list);
             return list;
         }
 
@@ -1295,6 +1345,10 @@ namespace GenerationGame.WorldLife
                     Witnessed(talk, t);
                     Hear(_byId[deed.Detail], talk.News, deed.Who, false, t, "");
                     Remember(r, "payfor", PlayerId, s.Place, .8, t);
+                    break;
+                case "tellon":
+                case "hint":
+                    PlayerSaysOf(talk, deed, r, t);
                     break;
                 case "tell":
                     var heard = me.State.Heard.Where(h => !s.Heard.Any(x => x.News == h.News) && h.News.A != deed.Who && h.News.B != deed.Who)

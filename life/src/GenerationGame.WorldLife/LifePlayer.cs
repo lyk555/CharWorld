@@ -416,7 +416,7 @@ namespace GenerationGame.WorldLife
                 return;
             }
             // Asleep where something loud goes on: woken by it.
-            if (PlayerResting && _player.Present && talk.Place == _player.State.Place && Loud(talk))
+            if (PlayerResting && _player.Present && talk.Place == _player.State.Place && Loud(talk) && !talk.Secret)
                 PlayerStir(t, Tongue.F($"被吵醒了：{PlayerWords(talk)}"));
         }
 

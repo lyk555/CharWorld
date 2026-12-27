@@ -1,5 +1,5 @@
 // Those who live here, as the world of the residents tells of them (life/host, one JSON a line): who there is, which way each goes and when, how they
-// sit, lie, work, what they say, what hour it is, what sky. Between two tellings everybody walks by the clock of that world.
+// sit, lie, work, take, strike, hide, what they say, what hour it is, what sky. Between two tellings everybody walks by the clock of that world.
 import fs from 'fs'
 import {TAU,hash} from './solid.mjs'
 import {zh} from './tongue.mjs'
@@ -30,7 +30,7 @@ const CLOTH=[[.33,.27,.2],[.24,.27,.33],[.36,.33,.24],[.28,.31,.27],[.38,.26,.21
 const num=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))%99991;return h}
 function clothe(p){const t='life:'+p.id,n=num(p.id),of=(a,k)=>a[Math.floor(hash(n,k)*a.length)],small=p.stage===1?.68:p.stage===2?.88:p.stage===4?.95:0;let d=p.dress
   // one of a kind: where the kind gives several to choose from, each takes theirs
-  if(d){d={...d};for(const k in d)if(Array.isArray(d[k])&&d[k].length&&typeof d[k][0]!=='number')d[k]=of(d[k],k.length)}
+  if(d){d={...d};for(const k in d)if(Array.isArray(d[k])&&d[k].length&&(typeof d[k][0]!=='number'||k==='tall'||k==='wide'))/* (a list of numbers is a colour, but for how tall and how wide) */d[k]=of(d[k],k.length)}
   else d={top:of(CLOTH,1),leg:of(CLOTH,2),skirt:hash(n,3)<.5?'gown':'coat',hair:of(HAIR,4),...(hash(n,3)<.5?{bun:1}:{}),...(p.stage===4?{hair:[.6,.58,.55]}:{})}
   if(small&&!d.tall)d.tall=small;wear(t,d);dyed();return t}
 // the figures of world.js by the region they stand in and their name: one of them may be who is told of
@@ -84,10 +84,12 @@ const lineOf=on=>{const t=whose(on);return things.get((t&&t+'/')+'line:'+bare(on
 // ---- where everybody is now
 const swing=(a,b,t)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return a+d*t}
 export function live(dt){if(!T.on)return;T.told=(T.told||0)+dt;if(T.speed<=60||T.told<.6)T.now+=T.speed*dt;if(T.slip){const d=T.slip*Math.min(1,dt*2);T.now+=d;T.slip-=d}const fast=T.speed>60,now=T.now;if(asleep.size)for(const[k,e]of asleep)if(e.since!==null&&!(S.t-e.since<2)){asleep.delete(k);leave(e)}
-  for(const e of all.values()){const b=e.body;if(!b||b.hidden)continue;const W=b.way,t=b.t,n=W.length;let x,y,z,yaw=b.turn*TAU/360,go=false,pace=0,p
+  for(const e of all.values()){const b=e.body;if(!b||b.hidden)continue;const W=b.way,t=b.t,n=W.length;let x,y,z,yaw=b.turn*TAU/360,go=false,pace=0,p,since,low=false
     if(n>1&&now<t[n-1]){let i=1;while(i<n-1&&t[i]<=now)i++;const A=W[i-1],B=W[i],k=t[i]>t[i-1]?Math.max(0,Math.min(1,(now-t[i-1])/(t[i]-t[i-1]))):1;x=A[0]+(B[0]-A[0])*k;y=A[1]+(B[1]-A[1])*k;z=A[2]+(B[2]-A[2])*k;go=now>t[0]&&Math.hypot(B[0]-A[0],B[2]-A[2])>.01;pace=Math.hypot(B[0]-A[0],B[2]-A[2])/Math.max(1e-6,t[i]-t[i-1])*T.speed;yaw=go?Math.atan2(B[0]-A[0],B[2]-A[2]):e.yaw;p=''}
-    else{const q=b.rest&&(b.pose==='sit'||b.pose==='lie')?b.rest:null;[x,y,z]=q||W[n-1];p=b.pose==='stand'?'':b.pose;if(q&&p==='sit')y-=.45*(DRESS[e.t]?.tall||1)}
-    const d=Math.hypot(x-e.x,z-e.z),far=d>2.5||e.jump||fast,k=far?1:1-Math.exp(-10*dt);e.jump=false;const m=far?0:d*k;e.x+=(x-e.x)*k;e.z+=(z-e.z)*k;e.y+=(y-e.y)*k;e.fy=y;e.yaw=far&&!go?yaw:swing(e.yaw,yaw,1-Math.exp(-8*dt));e.v=go&&!fast?b.load==='bucket'||pace>2.1?3.2:1.2:0;e.ph+=(go?m:0)/((e.v>2.9?2.5:1.35)*(DRESS[e.t]?.tall||1));e.pose=p==='look'&&says(e.life)?'talk':p||(says(e.life)&&!go?'talk':'');e.t0??=e.t;const l=laden(e);if(l!==e.t)e.t=l}
+    else{const q=b.rest&&(b.pose==='sit'||b.pose==='lie')?b.rest:null;[x,y,z]=q||W[n-1];p=b.pose==='stand'?'':b.pose;if(q&&p==='sit')y-=.45*(DRESS[e.t]?.tall||1);if(p==='hide')since=(now-t[n-1])/T.pace}
+    // what they do with their hands, one thing after another, each from its own moment; how they go when nobody is to see them
+    if(!go&&b.acts)for(const[at,a]of b.acts)if(at<=now&&a){p=a;since=(now-at)/T.pace}else if(at<=now)p=b.pose==='stand'?'':b.pose;if(go&&b.low)for(const[f,u,g]of b.low)if(now>=f&&now<=u){p=g;low=true}e.since=since
+    const d=Math.hypot(x-e.x,z-e.z),far=d>2.5||e.jump||fast,k=far?1:1-Math.exp(-10*dt);e.jump=false;const m=far?0:d*k;e.x+=(x-e.x)*k;e.z+=(z-e.z)*k;e.y+=(y-e.y)*k;e.fy=y;e.yaw=far&&!go?yaw:swing(e.yaw,yaw,1-Math.exp(-8*dt));e.v=go&&!fast?!low&&(b.load==='bucket'||pace>2.1)?3.2:1.2:0;e.ph+=(go?m:0)/((e.v>2.9?2.5:low?1:1.35)*(DRESS[e.t]?.tall||1));e.pose=p==='look'&&says(e.life)?'talk':p||(says(e.life)&&!go?'talk':'');e.t0??=e.t;const l=laden(e);if(l!==e.t)e.t=l}
   // the rest, by the same clock; then who is on what
   for(const e of things.values()){const w=e.w;if(e.laid)continue;if(!w){e.hidden=true;continue}if(e===T.ride||e.slid){e.aboard=null;e.hidden=false;continue}if(e.held&&S.t-e.held<4&&(w.rider==='player'||w.driver==='player')){e.speed=e.v=0;e.aboard=null;continue}const W=w.way,t=w.t,n=W.length;const F=w.faces;/* (which way it points at each of them: what is long turns with its rails) */let[x,y,z]=W[n-1],yaw=(F?F[n-1]:w.turn)*TAU/360,go=false;if(n>1&&now<t[n-1]){let i=1;while(i<n-1&&t[i]<=now)i++;const A=W[i-1],B=W[i],k=t[i]>t[i-1]?Math.max(0,Math.min(1,(now-t[i-1])/(t[i]-t[i-1]))):1;x=A[0]+(B[0]-A[0])*k;y=A[1]+(B[1]-A[1])*k;z=A[2]+(B[2]-A[2])*k;const d=Math.hypot(B[0]-A[0],B[2]-A[2]);go=now>t[0]&&d>.01;if(F)yaw=swing(F[i-1]*TAU/360,F[i]*TAU/360,k);else if(go)yaw=Math.atan2(B[0]-A[0],B[2]-A[2]);else yaw=e.jump?yaw:e.yaw;e.speed=go?d/Math.max(.01,t[i]-t[i-1])*T.pace:0}else e.speed=0
     const o=e.o;e.air=0;e.glide=false
@@ -101,7 +103,7 @@ export function live(dt){if(!T.on)return;T.told=(T.told||0)+dt;if(T.speed<=60||T
 // ---- what is being said, over the heads
 const line=id=>{let r=null;for(const t of talks)for(const l of t.lines)if(l[0]===id&&T.now>=l[2]&&T.now<l[2]+Math.max(18,Math.min(l[3],9*T.pace)))r=l;return r||(T.wait===id?[id,'……']:null)},says=id=>!!line(id)
 export function voices(P,Q,cols,rows,near){if(!T.on||T.speed>60||S.quiet)return;const h=S.hero,o=S.gaze||h,L=near.filter(e=>(e.life||e===h)&&Math.hypot(e.x-o.x,e.z-o.z)<14).map(e=>[e,line(e===h?'player':e.life)]).filter(e=>e[1]).sort((a,b)=>Math.hypot(a[0].x-o.x,a[0].z-o.z)-Math.hypot(b[0].x-o.x,b[0].z-o.z)).slice(0,6);if(!L.length)return;const G=letters(),had=[]
-  for(const[e,l]of L){const[x0,y0]=scr(e.x,e.y+(e.pose==='sit'?1.45:e.pose==='lie'?1:2),e.z,S.cw),R=[],up=rowsOf()+(isReal()?0:1),most=Math.min(cols-12,em()*14);let s='';for(const c of l[1]){if(widthOf(G,s+c)>most){const m=c>' '&&c<'\x7f'&&/^(.*\S) +([!-~]{1,24})$/.exec(s);/* (a word is not broken in two) */if(m){R.push(m[1]);s=m[2]}else{R.push(s);s='';if(c===' ')continue}}s+=c}R.push(s);const w=Math.max(...R.map(r=>widthOf(G,r))),X=Math.max(4,Math.min(cols-w-4,Math.round(x0-S.cam[0])-(w>>1)));let Y=Math.round(y0-S.cam[1])-R.length*up;for(let k=0;k<5;k++)for(const[a,b,c,d]of had)if(X<a+c+3&&a<X+w+3&&Y<b+d&&b<Y+R.length*up)Y=b-R.length*up-1;if(Y<1||Y>rows)continue;had.push([X,Y,w,R.length*up]);R.forEach((r,i)=>lay(P,Q,cols,rows,G,r,X+(w-widthOf(G,r)>>1),Y+i*up,e===h?0xe8c890:0xe6e2d2,{shade:.3,one:`${e.life||0} ${l[2]}`}))}}
+  for(const[e,l]of L){const[x0,y0]=scr(e.x,e.y+(e.pose==='sit'||e.pose==='hide'?1.45:e.pose==='lie'||e.pose==='fall'?1:2),e.z,S.cw),R=[],up=rowsOf()+(isReal()?0:1),most=Math.min(cols-12,em()*14);let s='';for(const c of l[1]){if(widthOf(G,s+c)>most){const m=c>' '&&c<'\x7f'&&/^(.*\S) +([!-~]{1,24})$/.exec(s);/* (a word is not broken in two) */if(m){R.push(m[1]);s=m[2]}else{R.push(s);s='';if(c===' ')continue}}s+=c}R.push(s);const w=Math.max(...R.map(r=>widthOf(G,r))),X=Math.max(4,Math.min(cols-w-4,Math.round(x0-S.cam[0])-(w>>1)));let Y=Math.round(y0-S.cam[1])-R.length*up;for(let k=0;k<5;k++)for(const[a,b,c,d]of had)if(X<a+c+3&&a<X+w+3&&Y<b+d&&b<Y+R.length*up)Y=b-R.length*up-1;if(Y<1||Y>rows)continue;had.push([X,Y,w,R.length*up]);R.forEach((r,i)=>lay(P,Q,cols,rows,G,r,X+(w-widthOf(G,r)>>1),Y+i*up,e===h?0xe8c890:0xe6e2d2,{shade:.3,one:`${e.life||0} ${l[2]}`}))}}
 // ---- the hour
 export const hourNow=()=>T.now/3600%24,mood=()=>skyAt(T.sky.light??hourNow(),T.sky.season,T.sky)
 const SEASON=()=>[zh('春'),zh('夏'),zh('秋'),zh('冬')]

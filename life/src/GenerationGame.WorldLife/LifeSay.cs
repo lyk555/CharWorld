@@ -331,6 +331,9 @@ namespace GenerationGame.WorldLife
             var plans = s.Plans.Where(x => Now < x.Before).Select(PlanWords).Where(x => x.Length > 0).ToList();
             if (plans.Count > 0)
                 text.Append(Tongue.F($"你心里打算：{string.Join(Tongue.S("；"), plans)}。\n"));
+            var minded = OnTheirMind(id);
+            if (minded.Count > 0)
+                text.Append(Tongue.F($"你心里搁着、不随便跟人说的事：{string.Join(Tongue.S("；"), minded)}。\n"));
 
             text.Append(Tongue.F($"跟你说话的是一个外乡人，镇上的人叫他{PlayerName}。"));
             if (s.Bonds.TryGetValue(PlayerId, out var bond))
@@ -512,7 +515,21 @@ namespace GenerationGame.WorldLife
                 case "makeup": return Tongue.F($"去{who}那儿替{Name(plan.Other)}说和");
                 case "confront": return Tongue.F($"找{who}把话说清楚{(plan.Why.Length > 0 ? Tongue.F($"（{plan.Why}）") : "")}");
                 case "talk": return plan.Why.Length > 0 ? Tongue.F($"找{who}谈“{plan.Why}”") : "";
-                case "deed": return plan.Why.Length > 0 ? plan.After > Now + Hour ? DayOf(plan.After) > DayOf(Now) ? Tongue.F($"明天{Phrase(plan.Why)}") : Tongue.F($"晚些{Phrase(plan.Why)}") : Tongue.F($"这就{Phrase(plan.Why)}") : "";
+                case "accuse": return Tongue.F($"当面去问{who}（{plan.Why}）");
+                case "strike": return Tongue.F($"找{who}打一架（{plan.Why}）");
+                case "steal": return Tongue.F($"趁没人去拿{who}的东西，不能让人知道");
+                case "spoil": return Tongue.F($"趁没人去糟蹋{who}的东西，不能让人知道");
+                case "putback": return Tongue.F($"把从{who}那儿拿的悄悄放回去，不能让人知道");
+                case "plant": return Tongue.F($"把拿来的东西塞进{who}家，不能让人知道");
+                case "leave": return Tongue.F($"悄悄给{who}家送点东西，不让人知道");
+                case "search": return Tongue.F($"去{who}家找找丢的东西（{plan.Why}）");
+                case "bring": return Tongue.F($"把在家里翻出来的东西送还{who}");
+                case "thank": return Tongue.F($"去谢谢{who}（{plan.Why}）");
+                case "tellon": return plan.Other.Length > 0 ? Tongue.F($"去跟{who}说，丢的东西在{Name(plan.Other)}家") : Tongue.F($"把看见的告诉{who}（{plan.Why}）");
+                case "hush": return Tongue.F($"找{who}要点封口的钱（{plan.Why}）");
+                case "swindle": return Tongue.F($"编个急事，从{who}那儿弄点钱");
+                case "ownup": return Tongue.F($"去跟{who}认错（{plan.Why}）");
+                case "deed": return plan.Why.Length > 0 ? (plan.After > Now + Hour ? DayOf(plan.After) > DayOf(Now) ? Tongue.F($"明天{Phrase(plan.Why)}") : Tongue.F($"晚些{Phrase(plan.Why)}") : Tongue.F($"这就{Phrase(plan.Why)}")) + (plan.Alone ? Tongue.S("，不能让人知道") : "") : "";
                 default: return "";
             }
         }

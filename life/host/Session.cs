@@ -698,6 +698,8 @@ namespace CharWorld.Life
 
         void Me()
         {
+            if (World != null)
+                World.PlayerStands = _me;
             if (_me == null || World.PlayerResting)
                 return;
             string at = PlaceAt(_me);

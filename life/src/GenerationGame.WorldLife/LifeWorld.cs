@@ -60,6 +60,8 @@ namespace GenerationGame.WorldLife
         Nurse, Mourn,
         /// <summary>Look: gone to see what has come to stand there, or stands there no more (LifeStands).</summary>
         Look,
+        /// <summary>Creep: where they have no business, when nobody is in (LifeWrongs).</summary>
+        Creep,
     }
 
     /// <summary>Something that happened: someone set off for a place (Go: Time is when they leave, Seconds how long the walk is),
@@ -505,6 +507,9 @@ namespace GenerationGame.WorldLife
                 s.Doing = c.Doing;
                 s.Why = c.Why;
                 s.Until = Math.Max(c.Until, t + 5 * Minute);
+                // Up in the night for what they mean to do in this very house.
+                if (c.Why == LifeWhy.Creep && MindDeeds)
+                    Turn(_town.Place(s.Place), t + Minute);
                 Serve(r, t);
                 BringToMend(r, t);
                 if (_vehicles.Count > 0 && c.Doing == "work")
@@ -515,11 +520,13 @@ namespace GenerationGame.WorldLife
                 if (Trading && Charge(_town.Place(s.Place), s.Doing) > 0 && !r.Served && s.Place != s.Person.Home && s.Place != HomeOf(s.Person) && s.Place != s.Person.Work && _town.Place(s.Place)?.Keeper != s.Person.Id
                     && !(r.Refused.TryGetValue(s.Place, out double refused) && refused > t))
                     r.ToPay = s.Place;
-                Queue(r, s.Until);
+                Queue(r, StaysTill(r, t, s.Until));
                 return;
             }
             Leave(r, t);
             var from = s.To;
+            if (_watches.Count > 0 && r.Present && s.Place != c.Place.Id)
+                WatchSees(r, s.Place, t, c.Place.Id);
             Settle(r, c, t);
             var to = Point(r, c);
             var paths = _routes as ILifePaths;
@@ -598,7 +605,7 @@ namespace GenerationGame.WorldLife
                 stay = Math.Min(stay, t + 3 * Minute);
             if (r.Load != null || _piles.Count > 0)
                 stay = CarryStay(r, place, t, stay);
-            Queue(r, stay);
+            Queue(r, StaysTill(r, t, stay));
             Arrived(r, here, t);
         }
 
@@ -632,11 +639,13 @@ namespace GenerationGame.WorldLife
                 if (r.Thought != int.MinValue)
                 {
                     Reflect(r, t);
+                    ThinksOfWrongs(r, t);
                     MaybeRepair(r, t);
                     MaybeBuild(r, t);
                 }
                 r.Thought = DayOf(t - 3 * Hour);
             }
+            FindsOut(r, t);
             double hours = Math.Max(0, t - r.Since) / Hour;
             bool sleeping = s.Doing == "sleep" && !s.Walking;
             double social = s.Person.Trait("social");
@@ -866,6 +875,7 @@ namespace GenerationGame.WorldLife
                 });
 
             Social(r, t, options, habit, free && !sleep, awake);
+            CreepChoice(r, t, options, free && !sleep);
             Shelter(r, t, options, habit, weather);
             if (options.Count == 0)
                 options.Add(With(habit, 1));
@@ -895,6 +905,8 @@ namespace GenerationGame.WorldLife
             // free time, every two of work; sleep is not broken.
             else if (best.Why != LifeWhy.Hungry && best.Doing != "sleep")
                 best.Until = Math.Min(best.Until, t + (free ? 45 + 30 * Noise(r, 70) : 110 + 20 * Noise(r, 70)) * Minute);
+            if (best.Doing == "sleep")
+                best.Until = Math.Min(best.Until, UpAtNight(r, t));
             if (burial != null && t < burial.From - 25 * Minute)
                 best.Until = Math.Min(best.Until, burial.From - 25 * Minute);
             // Somewhere new: a free spot there, if it has any. Staying on in the same place: where they already stand.

@@ -238,7 +238,7 @@ life.plan('zhou', { kind = 'collect', who = 'tie', why = '面包账' })
         [Test]
         public async Task ATalkWantedAloneWithAKeeperNeverWithoutACrowdStillHappens()
         {
-            // The keeper is at the tavern all evening, never with fewer than six drinking; the boy wants a word with him, alone.
+            // The keeper is at the tavern till late, never with fewer than six drinking; the boy wants a word with him, alone.
             string crowd = @"
 life.place{ id = 'tavern', name = '酒馆', kind = 'tavern', at = {30, 15, 10}, open = {11, 24}, keeper = 'wang' }
 for i = 1, 8 do life.place{ id = 'h' .. i, kind = 'home', at = {-40 - 10 * i, 10, 15}, inside = true } end
@@ -251,17 +251,24 @@ for i = 1, 6 do
   life.habit('d' .. i, { { from = 7, at = 'home', doing = 'rest' }, { from = 11, at = 'tavern', doing = 'drink' }, { from = 22.5, at = 'home', doing = 'sleep' } })
 end
 ";
-            var world = World(crowd);
-            var model = new ScriptMind
+            // (At his own door in the morning, if he is there at an hour one calls on people; else where he is all day.)
+            foreach (bool home in new[] { true, false })
             {
-                Answer = ask => ask.Kind == "night" ? (ask.Who == "boy" && ask.Day == 1 ? "{\"self\":\"\",\"talks\":[{\"who\":\"wang\",\"about\":\"那笔酒钱宽限几天\",\"alone\":true}],\"day\":[]}" : Quiet)
-                    : Turn("嗯。", end: true),
-            };
-            await new MindTown(world, model).LiveAsync(LifeWorld.Day + 22 * LifeWorld.Hour);
-            var talk = world.Talks.SingleOrDefault(t => t.Kind == "talk" && t.A == "boy");
-            Assert.That(talk, Is.Not.Null, "had, crowd or not");
-            Assert.That(talk.B, Is.EqualTo("wang"));
-            Assert.That(talk.Saw.Count, Is.GreaterThanOrEqualTo(3), "in front of the drinkers, there being no other time");
+                var world = World(home ? crowd : crowd.Replace("open = {11, 24}", "open = {7, 24}").Replace("from = 11, at = 'work'", "from = 7, at = 'work'").Replace("{ from = 7, at = 'home', doing = 'rest' }, { from = 11, at = 'tavern'", "{ from = 7, at = 'tavern'"));
+                var model = new ScriptMind
+                {
+                    Answer = ask => ask.Kind == "night" ? (ask.Who == "boy" && ask.Day == 1 ? "{\"self\":\"\",\"talks\":[{\"who\":\"wang\",\"about\":\"那笔酒钱宽限几天\",\"alone\":true}],\"day\":[]}" : Quiet)
+                        : Turn("嗯。", end: true),
+                };
+                await new MindTown(world, model).LiveAsync(LifeWorld.Day + 22 * LifeWorld.Hour);
+                var talk = world.Talks.SingleOrDefault(t => t.Kind == "talk" && t.A == "boy");
+                Assert.That(talk, Is.Not.Null, "had, crowd or not");
+                Assert.That(talk.B, Is.EqualTo("wang"));
+                if (home)
+                    Assert.That((talk.Place, talk.Saw.Count), Is.EqualTo(("h1", 0)), "alone, as he wanted it");
+                else
+                    Assert.That(talk.Saw.Count, Is.GreaterThanOrEqualTo(3), "in front of the drinkers, there being no other time");
+            }
         }
 
         [Test]
@@ -348,13 +355,16 @@ end
         }
 
         [Test]
-        public void WithoutMindsAPlannedTalkIsAChatAndTheWorldNeverWaits()
+        public void WithoutMindsAPlannedTalkIsSettledByTheRulesAndTheWorldNeverWaits()
         {
             var world = World(Town + "life.plan('boy', { kind = 'talk', who = 'zhou', why = '想问问他' })");
             world.Advance(2 * LifeWorld.Day);
             Assert.That(world.Pending, Is.Null);
-            Assert.That(world.StateOf("boy").Plans.Any(p => p.Kind == "talk"), Is.False);
-            Assert.That(world.Talks.Any(t => t.A == "boy" && t.B == "zhou" && t.Kind == "chat"), Is.True);
+            // (LifeWrongs.SpeaksOf: granted, turned down or blown up over, by who the two are; turned down, asked once more some days on.)
+            var talk = world.Talks.First(t => t.A == "boy" && t.B == "zhou" && t.Kind == "talk");
+            Assert.That(talk.Outcome, Is.AnyOf("agreed", "refused", "quarrel"));
+            Assert.That(talk.About, Is.EqualTo("想问问他"));
+            Assert.That(world.StateOf("boy").Plans.Count(p => p.Kind == "talk"), Is.EqualTo(talk.Outcome == "refused" ? 1 : 0));
             Assert.That(world.Talks.Any(t => t.Spoken), Is.False);
         }
 

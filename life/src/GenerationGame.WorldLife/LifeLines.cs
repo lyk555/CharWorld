@@ -230,6 +230,110 @@ namespace GenerationGame.WorldLife
                     A(Tongue.S("能借我点钱吗？"), "talk.embarrassed");
                     B(Pick(Tongue.S("我也紧，借不了。"), Tongue.S("这个……不方便。")), "talk.bored");
                     break;
+                case "talk.talked":
+                    A(Pick(Tongue.S("有件事，一直想跟你说。"), Tongue.S("你有空吗？我有话跟你说。")), "talk");
+                    B(Pick(Tongue.S("你说，我听着。"), Tongue.S("难为你肯告诉我。")), "talk");
+                    break;
+                case "talk.agreed":
+                    A(Tongue.S("有件事想求你。"), "talk.embarrassed");
+                    B(Pick(Tongue.S("行，我应下了。"), Tongue.S("这事我帮你。")), "talk.happy");
+                    break;
+                case "talk.refused":
+                    A(Tongue.S("有件事想求你。"), "talk.embarrassed");
+                    B(Pick(Tongue.S("这事不成。"), Tongue.S("你别为难我。")), "talk.bored");
+                    break;
+                case "talk.quarrel":
+                    A(Tongue.S("有件事得跟你说。"), "talk");
+                    B(Tongue.S("你还有脸跟我说这个？"), "talk.angry");
+                    break;
+                case "accuse.denied":
+                    A(Tongue.S("我那东西，是不是你拿的？"), "talk.angry");
+                    B(Pick(Tongue.S("你可别乱说，我没拿。"), Tongue.S("我？我连你家门都没进过。")), "talk");
+                    break;
+                case "accuse.blamed":
+                    A(Tongue.S("我那东西，是不是你拿的？"), "talk.angry");
+                    B(Tongue.F($"不是我。你去问问{world.Name(talk.Detail)}。"), "talk");
+                    break;
+                case "accuse.pointed":
+                    A(Tongue.S("我那东西，是不是你拿的？"), "talk.angry");
+                    B(Tongue.F($"你问错人了。是{world.Name(talk.Detail)}，我亲眼看见的。"), "talk");
+                    break;
+                case "accuse.wronged":
+                    A(Tongue.S("我那东西，是不是你拿的？"), "talk.angry");
+                    B(Pick(Tongue.S("你把我当什么人了！"), Tongue.S("我没拿。你竟疑心到我头上。")), "talk.sad");
+                    break;
+                case "accuse.confessed":
+                    A(Tongue.S("你自己说，是不是你干的？"), "talk.angry");
+                    B(Pick(Tongue.S("……是我。我赔你。"), Tongue.S("是我不对，我认。")), "talk.embarrassed");
+                    break;
+                case "accuse.quarrel":
+                    A(Tongue.S("你自己干的事，还不认？"), "talk.angry");
+                    B(Tongue.S("你少血口喷人！"), "talk.angry");
+                    break;
+                case "ownup.confessed":
+                case "ownup.forgiven":
+                    A(Tongue.S("那件事，是我干的。"), "talk.embarrassed");
+                    B(talk.Outcome == "forgiven" ? Tongue.S("你肯来说，就算了。") : Tongue.S("……原来是你。"), talk.Outcome == "forgiven" ? "talk" : "talk.sad");
+                    break;
+                case "bring.cleared":
+                    A(Tongue.S("这是在我家翻出来的，我一看就是你丢的那个。"), "talk");
+                    B(Tongue.S("……是我的。多亏你送回来。"), "talk");
+                    break;
+                case "bring.doubted":
+                    A(Tongue.S("这是在我家翻出来的，不知道谁放的。"), "talk");
+                    B(Tongue.S("在你家？那它是自己长腿跑去的？"), "talk.angry");
+                    break;
+                case "thank.ok":
+                    A(Tongue.S("那回的东西，是你放的吧。我记着呢。"), "talk");
+                    B(Pick(Tongue.S("哪有的事。快别提了。"), Tongue.S("一点小事，你别往外说。")), "talk.embarrassed");
+                    break;
+                case "tellon.ok":
+                    A(Tongue.S("你过来，有件事你得知道。"), "talk");
+                    B(Tongue.S("……你看清楚了？"), "talk.sad");
+                    break;
+                case "hush.paid":
+                    A(Tongue.S("那天的事，我可都看见了。"), "talk");
+                    B(Tongue.F($"{n} 文，你拿着，别说出去。"), "talk.embarrassed");
+                    break;
+                case "hush.refused":
+                    A(Tongue.S("那天的事，我可都看见了。"), "talk");
+                    B(Tongue.S("你爱说就说去。"), "talk.angry");
+                    break;
+                case "swindle.ok":
+                    A(Tongue.S("家里出了急事，能不能先帮我一把？"), "talk.sad");
+                    B(Tongue.F($"{n} 文，你先拿去用。"), "talk");
+                    break;
+                case "swindle.refused":
+                    A(Tongue.S("家里出了急事，能不能先帮我一把？"), "talk.sad");
+                    B(Pick(Tongue.S("我手头也紧。"), Tongue.S("这个……我得想想。")), "talk.bored");
+                    break;
+                case "collect.denied":
+                    A(Tongue.F($"那 {n} 文，该还了吧？"), "talk");
+                    B(Tongue.S("什么钱？我可不欠你的。"), "talk.bored");
+                    break;
+                case "blow.hit":
+                case "blow.lost":
+                case "blow.fought":
+                    A(Tongue.S("今天就跟你算这笔账！"), "talk.angry");
+                    if (talk.Outcome != "hit")
+                        B(Tongue.S("来啊！"), "talk.angry");
+                    break;
+                case "hint.sorry":
+                    A(Tongue.S("那天的事，我都看见了。"), "talk");
+                    B(Tongue.S("……我会自己去说的。"), "talk.embarrassed");
+                    break;
+                case "hint.paid":
+                    A(Tongue.S("那天的事，我都看见了。"), "talk");
+                    B(Tongue.F($"{n} 文，你拿着，别说出去。"), "talk.embarrassed");
+                    break;
+                case "hint.silent":
+                    A(Tongue.S("那天的事，我都看见了。"), "talk");
+                    B(Tongue.S("……"), "talk.embarrassed");
+                    break;
+                case "hint.denied":
+                    A(Tongue.S("那天的事，我都看见了。"), "talk");
+                    B(Tongue.S("你看错人了。"), "talk.bored");
+                    break;
                 case "askwork.ok":
                     A(Tongue.S("你这儿缺人手吗？"), "talk");
                     B(Tongue.F($"来吧，一天 {n} 文。"), "talk.happy");
@@ -294,6 +398,8 @@ namespace GenerationGame.WorldLife
             switch (n.Kind)
             {
                 case "quarrel":
+                    if (n.Text.Length > 0)
+                        return Tongue.F($"{a}和{b}在{place}吵了一架：{n.Text}。");
                     if (n.Amount > 0)
                         return blames == n.A ? Tongue.F($"{a}为了 {amount} 文钱当着人给{b}难堪。") : blames == n.B ? Tongue.F($"{b}欠{a}的钱不还，还跟人吵。") : Tongue.F($"{a}和{b}在{place}为欠账吵了一架。");
                     return blames == n.A ? Tongue.F($"{a}跑去找{b}的茬。") : blames == n.B ? Tongue.F($"{b}跟{a}吵起来了，嘴上不饶人。") : Tongue.F($"{a}和{b}在{place}吵了一架。");

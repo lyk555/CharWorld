@@ -175,6 +175,14 @@ life.habit('wang', { { from = 6, at = 'work', doing = 'work' }, { from = 23, at 
         }
 
         [Test]
+        public void TheWorldThatGoesAheadHasTheSameThingsToPickUp()
+        {
+            var w = AtTheTavern(At(1, 8));
+            Assert.That(w.ThingsAt("tavern"), Is.Not.Empty);
+            Assert.That(w.Snapshot().World().ThingsAt("tavern"), Is.EqualTo(w.ThingsAt("tavern")), "or the referee is asked twice about one deed");
+        }
+
+        [Test]
         public void TheKeeperSeesTheMugGoAndPutsItBackInTheMorning()
         {
             var w = AtTheTavern(At(1, 8));

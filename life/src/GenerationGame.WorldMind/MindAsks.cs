@@ -99,7 +99,9 @@ namespace GenerationGame.WorldMind
                 Tongue.S("- 照他的性子、想要的、绝不做的来写。他会记仇、会算计、会怕丢脸、会嘴硬，也会心软；不用替他讲道理，也不用让事情圆满。\n") +
                 Tongue.S("- 明天的安排只写和平常不一样的几段：从几点（from）到几点（to）去哪、做什么，写出缘由；没写的钟点世界照他明天平常的过法过，to 以后回到平常。照平常过就空着。只能去下面列的地方（地方或点位的 id，或 home、work），做下面列的事情。\n") +
                 Tongue.S("- 世界自己会做的不用他操心：照安排去干活，打来的鱼、做出来的东西世界照行情卖给收货的人；去铺子、摊上（安排里写 shop、eat、drink）世界照价卖给他，钱不够就赊或买不着。\n") +
-                Tongue.S("- deeds 只写平常日子里不做的、对别人或对世界有后果的一件事：亲手给人东西或钱、帮人干活、还钱、拿走或挪动别人的东西、毁坏、送吃的去谁家这一类，写做什么、对谁、在哪、几点以后，做不做得成世界照规矩判。干活、扫地、做饭、补网、记账、祷告这些平常的事不写 deeds（和平常一样就不用写，不一样的写进 day）。要别人点头的事（借、讲价、托人办事、拿活计抵账）先去谈（talks），谈成了再做。deeds 只能用他眼下身上有的钱和东西：身上没钱就还不了钱、给不了钱，没货就送不了货。大多数晚上没有 deeds。\n") +
+                Tongue.S("- deeds 只写平常日子里不做的、对别人或对世界有后果的一件事：亲手给人东西或钱、帮人干活、还钱、拿走或挪动别人的东西、毁坏、送吃的去谁家这一类，写做什么、对谁、在哪、几点以后，做不做得成世界照规矩判。alone 是要不要背着人做：写 true，他就等没人的时候去（at 那个地方，没写就是对方家里），from 可以是夜里的钟点，他会起来去；写 false，他就去找到那个人，当面做。背着人做的，会不会让人撞见、事后会不会让人知道，由世界判。干活、扫地、做饭、补网、记账、祷告这些平常的事不写 deeds（和平常一样就不用写，不一样的写进 day）。要别人点头的事（借、讲价、托人办事、拿活计抵账）先去谈（talks），谈成了再做。deeds 只能用他眼下身上有的钱和东西：身上没钱就还不了钱、给不了钱，没货就送不了货。大多数晚上没有 deeds。\n") +
+                StepsText(world) +
+                AimText(world) +
                 Tongue.F($"{(Crafts(world) ? Tongue.S("- craft 是他在手艺上的一个主意，大多数晚上没有；要从他自己的日子里来：他会的、见过的、手边有的、这阵子的难处。do 写一样：try 想琢磨出一样镇上还没有的东西，或者一种比现在好的做法（what 琢磨什么，一句；why 图什么；from 从他会的哪样手艺来，写手艺的 id；stuff 要用的料，写货的 id；heat 要多热的火，几度，用不着火写 0；of 是哪样货的更好的做法，新东西就空）；copy 照着别人做的那样自己也做一个（of 货的 id）；stop 不琢磨了；take 往后靠哪样手艺过活、drop 不干哪样了（of 手艺的 id）；sell、unsell 自己做的哪样东西拿出来卖、不卖了（of 货的 id）；hide、show 哪样手艺不外传、不再藏着（of）；teach 晚上教一个人（of 手艺，who 人的 id）。想得出来不等于做得成：料弄不弄得到、火够不够热、做不做得成由世界判，试成要好些天，也可能试不成。琢磨、照做、教手艺都写在这儿，不写 deeds。\n") + Tongue.F($"- 料照这些货的 id 写：{GoodsNames(world)}。\n") : "")}{(Natures(world) ? NatureText(world) : "")}- 说到镇上的人，用名单里的 id。\n\n") +
                 $"{Town(world)}\n" +
                 Tongue.S("回一个 JSON，不要别的字：\n") +
@@ -109,9 +111,25 @@ namespace GenerationGame.WorldMind
                 Tongue.S(" \"views\":[{\"who\":\"人的 id\",\"toward\":\"closer|cooler|same\",\"words\":\"他现在怎么看这个人，一两句\"}],\n") +
                 Tongue.S(" \"plan\":\"明天打算怎么过，一句\",\n") +
                 Tongue.S(" \"day\":[{\"from\":\"9:30\",\"to\":\"11:00\",\"at\":\"地方 id\",\"doing\":\"事情\",\"why\":\"一句\"}],\n") +
-                Tongue.S(" \"talks\":[{\"who\":\"人的 id\",\"about\":\"想跟他当面谈的事，一句\",\"alone\":true}],\n") +
-                Tongue.F($" \"deeds\":[{{\"what\":\"要亲手做的事，一句，不带他自己的名字\",\"who\":\"对谁（人的 id），没有就空\",\"at\":\"在哪（地方 id、home、work），没有就空\",\"from\":\"几点以后\"}}]{(Crafts(world) ? ",\n \"craft\":{\"do\":\"try|copy|stop|take|drop|sell|unsell|hide|show|teach" + (Natures(world) ? "|look|guess|join|write" : "") + "\",\"what\":\"\",\"why\":\"\",\"from\":\"\",\"of\":\"\",\"stuff\":[],\"heat\":0,\"who\":\"\"" + (Natures(world) ? ",\"force\":\"\",\"when\":\"\",\"work\":\"\",\"at\":\"\",\"drive\":\"\",\"parts\":[],\"lift\":[]" : "") + "}" : "")}}}\n") +
-                Tongue.F($"remember 只挑真要紧的，没有就空；concerns 没有就空；views 只写今天让他对谁的看法起了变化的人；day 只写明天和平常不一样的几段（每段 from 到 to），照平常的不写，照平常过就空；talks 是他明天想专门去找谁当面谈的一件事（alone 是要不要避开旁人），没有就空；deeds 最多一件，没有就空{(Crafts(world) ? Tongue.S("；craft 没有就写 null") : "")}。");
+                Tongue.S(" \"talks\":[{\"who\":\"人的 id\",\"about\":\"想跟他当面谈的事，一句\",\"alone\":true,\"aim\":false}],\n") +
+                Tongue.S(" \"aim\":{\"do\":\"new|keep|change|drop|done\",\"for\":\"\",\"next\":\"\",\"who\":\"\",\"wait\":\"\",\"what\":\"\",\"amount\":0,\"until\":0,\"why\":\"\"},\n") +
+                Tongue.F($" \"deeds\":[{{\"what\":\"要亲手做的事，一句，不带他自己的名字\",\"who\":\"对谁（人的 id），没有就空\",\"at\":\"在哪（地方 id、home、work），没有就空\",\"from\":\"几点以后\",\"alone\":false,\"steps\":[{{\"do\":\"\",\"who\":\"\",\"what\":\"\",\"amount\":0,\"at\":\"\",\"of\":\"\",\"text\":\"\",\"true\":true,\"minutes\":0}}],\"cover\":\"\",\"aim\":false}}]{(Crafts(world) ? ",\n \"craft\":{\"do\":\"try|copy|stop|take|drop|sell|unsell|hide|show|teach" + (Natures(world) ? "|look|guess|join|write" : "") + "\",\"what\":\"\",\"why\":\"\",\"from\":\"\",\"of\":\"\",\"stuff\":[],\"heat\":0,\"who\":\"\"" + (Natures(world) ? ",\"force\":\"\",\"when\":\"\",\"work\":\"\",\"at\":\"\",\"drive\":\"\",\"parts\":[],\"lift\":[]" : "") + "}" : "")}}}\n") +
+                Tongue.F($"remember 只挑真要紧的，没有就空；concerns 没有就空；views 只写今天让他对谁的看法起了变化的人；day 只写明天和平常不一样的几段（每段 from 到 to），照平常的不写，照平常过就空；talks 是他明天想专门去找谁当面谈的一件事（alone 是要不要避开旁人），没有就空；deeds 最多一件，没有就空；心里没有搁着的打算、今晚也没起，aim 写 null{(Crafts(world) ? Tongue.S("；craft 没有就写 null") : "")}。");
+
+        /// <summary>Something that takes more than a day, for every mind alike: how it is kept, thought over and let go (LifeAim), and what of it the world can tell them. No example of one.</summary>
+        static string AimText(LifeWorld world) =>
+            Tongue.S("- aim 是他心里搁着的一个打算：一天办不完，得过些日子才见分晓的事。一个人一次只搁一个，多数人多数时候没有；要从他自己的日子里来：他想要的、放不下的、过不去的，照他的性子。写了只是他心里有数，世界不会因此变样，事还得他自己一步步去做。\n") +
+                Tongue.S("- 心里没有搁着的，今晚起一个，do 写 new。已经搁着一个的，每晚都重想一次，do 写：keep 接着搁着（别的都不用写）；change 图的还是那件事，下一步、等什么、等到哪天变了（变了的写上）；drop 放下不办了（why 为什么）；done 真办成了（给你的里头写着做过了的才算，光是打定了主意不算）；new 起一个新的（心里原来有一个的，就是丢下那个换成这个）。说好的日子过了还只写 keep，就算过去了。\n") +
+                Tongue.S("- 打算里 for 写图什么，一句；next 下一步做什么，一句；who 和谁有关（人的 id），没有就空；until 最多等到第几天（照给你的“第几天”数，最多往后三十天）；wait 在等什么，世界替他看着，等到了当场让他想起来，那时做不做、怎么做他再定。wait 只能写这几样里的一样：money 身上攒够 amount 文；") +
+                (world.Trading ? Tongue.S("goods 手上的货 what（货的 id）攒够 amount；") : "") +
+                Tongue.S("meet 碰见 who；alone 碰见 who、旁边没别人；out 路过时看见 who 家里没人，或他不在铺子里；") +
+                (world.Town.Ship != null ? Tongue.F($"ship 外头的{world.ShipWord}来；") : "") +
+                Tongue.S("day 到了第 amount 天。没什么可等、或者不在这几样里的，wait 空着，夜里自己想着就是。\n") +
+                Tongue.S("- 明天就要为这个打算走的那一步，照常写在 talks、deeds、day 里；talks、deeds 里的，aim 写 true。打算里写过的，concerns 里不用再写。\n");
+
+        /// <summary>What a body can do, for every mind alike: how a deed is written step by step (LifeAct). Named, and nothing said of which are right or worth doing.</summary>
+        static string StepsText(LifeWorld world) =>
+            Tongue.F($"- steps 是把这件事拆成身体做的动作，照先后写，一到三步，不在一处的那步写上 at（地方的 id）。每步 do 写一样：go 去（at）；watch 守着看（at 在哪，who 看谁，没有就空，minutes 多久）；take 拿（who 原是谁的，what 货的 id，拿钱就空，amount 多少；自己藏的东西取出来，who 写他自己；到 who 家去找自己丢的东西，of 写他自己）；put 放在谁家里（who、what、amount；东西是从别人那儿拿来的，of 写原是谁的）；give 交到手里（who、what、amount；给的不够数、嘴上说够了，true 写 false，自己铺子里往后卖东西这样给，who 写 *{(world.Trading ? Tongue.S("；手上没有、镇上有卖的货，照样写 give 或 put，世界让他先去照价买来") : "")}）；say 说（who 说给谁，说给在场所有人写 *；text 说的话；of 说的是谁；what 写 loss 是说听的人丢了、坏了的东西是 of 干的，bad 是说 of 别的坏话，good 是说 of 的好话，都不是就空；true 是据他自己知道，这话真不真）；hit 打（who）；spoil 毁掉（who 谁的，what、amount）；hide 藏（what、amount 是藏起来的东西；都不写就是自己躲在 at，minutes 多久）；{(world.HasFire ? Tongue.S("fire 点火、douse 泼水（at 哪儿）；") : "")}shut 往后不让一个人进自己的铺子（who）；help 帮人干活（who，minutes 多久）。这些拆不出来的事，steps 空着，另有裁判来判。cover 是万一被人撞见，他打算怎么说，没有就空。\n");
 
         // Whether the world has goods and ways of making them: what a mind can have ideas about.
         static bool Crafts(LifeWorld world) => world.Trading && world.Town.Makes.Count > 0;
@@ -174,16 +192,17 @@ namespace GenerationGame.WorldMind
             Tongue.S("这是一个社会模拟的裁判。镇上有人要亲手做一件事；你照世界的规矩判它做不做得成，做成了世界怎么变。只判这一件事本身：别人知道以后怎么想、怎么做，不归你判。\n") +
                 Tongue.S("规矩：\n") +
                 Tongue.S("- 钱、货、在哪、旁边有谁、谁欠谁、答应过什么，以给你的为准。没有的钱和货拿不出来。\n") +
-                Tongue.S("- 要别人当场点头的事（借钱、讲价、托人办事、要别人的东西、拿干活抵账），这里判不成，why 写“得当面谈”；两人之间答应过的（给你的约定里有，或两人谈过、对方应了），照约定判。直接给人东西、白帮人干活、自己去做的，可以判成。\n") +
-                Tongue.S("- 照行情的买卖（去铺子买吃的、把打来的鱼卖给收货的）是世界自己做的，这里判不成，why 写“照常去买卖就行”。\n") +
+                Tongue.S("- 要别人当场点头的事（借钱、讲价、托人办事、开口跟人要东西、拿干活抵账），这里判不成，why 写“得当面谈”；两人之间答应过的（给你的约定里有，或两人谈过、对方应了），照约定判。直接给人东西、白帮人干活、自己去做的，可以判成。\n") +
+                Tongue.S("- 不问一声就拿走、挪走、毁掉别人的东西，不用谁点头，也不论该不该：只判此时此地够不够得着、做不做得了，成了就照实写后果（拿走的写成 money 或 goods，who 是东西的主人，to 是拿的人）。agreed 写东西的主人事先点过头没有：答应过、谈妥了的写 true，没有的写 false。有没有人醒、有没有人撞见、事后谁会发现，是世界自己算的，不拿它判不成。\n") +
+                Tongue.S("- 给自己照行情买卖（去铺子买吃的、把打来的鱼卖给收货的）是世界自己做的，这里判不成，why 写“照常去买卖就行”。替别人买、买来送人的不一样：判成，后果写 buy；他手上没有、铺子也不在这儿都不要紧，世界让他先去照价买了，再送到那人手里。他说的吃的喝的货单里没有一样的，写货单里最像的那样。\n") +
                 Tongue.S("- 世界表示不了的事（凭空变出东西、去镇外、法术）判不成。\n") +
                 Tongue.S("- 事就在给你的这个时候、这个地方做：他原先想的地方、时辰不作数，不因为地方不对判不成。\n") +
-                Tongue.F($"- 成了的，后果只能用这几样写，人用名单里的 id，货用货的 id：money 钱从 who 到 to，amount 文；goods 货 what 从 who 到 to，amount 件；promise who 答应 to 在 days 天里办到 what（答应给钱的写 amount）；busy who 在这儿忙 minutes 分钟；seen 旁边的人看见的样子，text 一句，带名字；notice who 以后会发现的事，text 一句；build who 在空地 what（空地的 id）上动工盖房，text 照他自己的意思写盖一座什么样的房子：做什么用、几间几层、什么料、什么样子，一两句（只有名单里的空地、身上钱够料钱的才成；料钱世界自己扣，不另写 money）{(world.HasFire ? Tongue.S("；fire 在地方 what（地方 id，空就是这儿）的房子里点着火（烧不烧得起来、烧到哪是世界自己算的）；douse 往地方 what 的房子里正烧着的地方泼几桶水") : "")}{(world.Town.Things.Count > 0 ? Tongue.F($"；break 东西 what（东西的 id：{string.Join(Tongue.S("、"), world.Town.Things.Select(x => x.Id + " " + x.Name))}）坏了，text 一句怎么坏的；mend 东西 what 修好了") : "")}{(world.SceneThings.Count > 0 ? Tongue.S("；thing 对这儿能拿的东西 what（哪一种，写名字或 id；就是这个地方的那一件）做的事，text 只写一个词：take 拿在手里、give 交给 to（人的 id）、put 放到地方 to（地方 id，空就是这儿）、return 放回原处、break 砸了") : "")}{(world.HasCreatures ? Tongue.S("；animal 对牲口或野兽 what（它的 id 或名字，或哪一种）做的事，text 只写一个词：kill 打死、slaughter 宰（自己的）、chase 赶走、tie 拴住、free 放开、feed 喂、take 收养或牵走、give 送给 to") : "")}。用不上的不写。\n") +
+                Tongue.F($"- 成了的，后果只能用这几样写，人用名单里的 id，货用货的 id：money 钱从 who 到 to，amount 文；goods 货 what 从 who 到 to，amount 件；promise who 答应 to 在 days 天里办到 what（答应给钱的写 amount）；busy who 在这儿忙 minutes 分钟；{(world.Trading ? Tongue.S("buy who 照行情买货 what amount 件，买来给 to；") : "")}seen 旁边的人看见的样子，text 一句，带名字；notice who 以后会发现的事，text 一句；build who 在空地 what（空地的 id）上动工盖房，text 照他自己的意思写盖一座什么样的房子：做什么用、几间几层、什么料、什么样子，一两句（只有名单里的空地、身上钱够料钱的才成；料钱世界自己扣，不另写 money）{(world.HasFire ? Tongue.S("；fire 在地方 what（地方 id，空就是这儿）的房子里点着火（烧不烧得起来、烧到哪是世界自己算的）；douse 往地方 what 的房子里正烧着的地方泼几桶水") : "")}{(world.Town.Things.Count > 0 ? Tongue.F($"；break 东西 what（东西的 id：{string.Join(Tongue.S("、"), world.Town.Things.Select(x => x.Id + " " + x.Name))}）坏了，text 一句怎么坏的；mend 东西 what 修好了") : "")}{(world.SceneThings.Count > 0 ? Tongue.S("；thing 对这儿能拿的东西 what（哪一种，写名字或 id；就是这个地方的那一件）做的事，text 只写一个词：take 拿在手里、give 交给 to（人的 id）、put 放到地方 to（地方 id，空就是这儿）、return 放回原处、break 砸了") : "")}{(world.HasCreatures ? Tongue.S("；animal 对牲口或野兽 what（它的 id 或名字，或哪一种）做的事，text 只写一个词：kill 打死、slaughter 宰（自己的）、chase 赶走、tie 拴住、free 放开、feed 喂、take 收养或牵走、give 送给 to") : "")}；put 把 who 手上的 what（钱就空）amount 件背着人放在 to 家里，of 写原是谁的（自己的就空）；say who 对 to（在场所有人写 *）说 text，of 说的是谁，what 写 loss（to 丢的、坏的东西是 of 干的）、bad（坏话）、good（好话）或空，true 据他自己知道真不真；hit who 打了 to；spoil 毁掉 who 的货 what（钱就空）amount 件；hide who 把 what amount 件藏起来，都不写就是自己躲着；watch who 在这儿守着看 to；shut who 往后不让 to 进自己的铺子；help who 帮 to 干活。用不上的不写。\n") +
                 Tongue.S("- 动工盖房不用谁点头：料是外头运来的，付了料钱就算备齐。他要在空地上动工、买料盖屋，空地在名单里、身上钱够，就判成，写 build；说的是找谁买料，也照动工判，不写给那人的钱。\n") +
                 Tongue.S("- 不写别人心里怎么想、怎么回应。\n\n") +
                 $"{Town(world)}{(world.Town.Goods.Count > 0 ? Tongue.F($"货：{string.Join(Tongue.S("、"), world.Town.Goods.Select(g => g.Id + " " + g.Name))}\n") : "")}\n" +
                 Tongue.S("回一个 JSON，不要别的字：\n") +
-                Tongue.S("{\"ok\":true,\"why\":\"判的缘由，一句\",\"minutes\":30,\"ops\":[{\"op\":\"money|goods|promise|busy|seen|notice\",\"who\":\"id\",\"to\":\"id\",\"what\":\"\",\"amount\":0,\"days\":0,\"minutes\":0,\"text\":\"\"}]}\n") +
+                Tongue.S("{\"ok\":true,\"why\":\"判的缘由，一句\",\"agreed\":false,\"minutes\":30,\"ops\":[{\"op\":\"money|goods|buy|promise|busy|seen|notice|…\",\"who\":\"id\",\"to\":\"id\",\"what\":\"\",\"of\":\"\",\"true\":true,\"amount\":0,\"days\":0,\"minutes\":0,\"text\":\"\"}]}\n") +
                 Tongue.S("minutes 是做这件事花了多久（分钟）。");
 
         /// <summary>The shared text of a reaction (3.2): something just happened to him; what he makes of it, and what he does now.</summary>
@@ -192,10 +211,12 @@ namespace GenerationGame.WorldMind
                 Tongue.S("规矩：\n") +
                 Tongue.S("- 他身上有多少钱、欠谁的、谁欠他的、刚才出了什么事，以给你的为准，不改不添。镇上的人只有名单里这些，不添人。\n") +
                 Tongue.S("- 照他的性子、想要的、绝不做的来写。他会记仇、会算计、会怕丢脸、会嘴硬，也会心软，也可以就这么算了。\n") +
-                Tongue.S("- 接下来只能是三样里的一样：none 照原来的安排过；talk 现在就去找一个人当面谈（who 人的 id，about 谈什么，一句，alone 要不要避开旁人）；deed 现在亲手做一件对别人或对世界有后果的事（what 做什么，一句，不带他的名字；who 对谁，可以空；at 在哪，可以空；要别人点头的不算，那得去谈）。\n\n") +
+                Tongue.S("- 接下来只能是三样里的一样：none 照原来的安排过；talk 现在就去找一个人当面谈（who 人的 id，about 谈什么，一句，alone 要不要避开旁人）；deed 现在亲手做一件对别人或对世界有后果的事（what 做什么，一句，不带他的名字；who 对谁，可以空；at 在哪，可以空；alone 是要不要背着人做，写 true 就等没人的时候去；要别人点头的不算，那得去谈）。\n") +
+                StepsText(world) + "\n" +
                 $"{Town(world)}\n" +
                 Tongue.S("回一个 JSON，不要别的字：\n") +
-                Tongue.S("{\"think\":\"他心里怎么想，一两句\",\"act\":\"none|talk|deed\",\"who\":\"\",\"about\":\"\",\"alone\":false,\"what\":\"\",\"at\":\"\"}");
+                Tongue.S("{\"think\":\"他心里怎么想，一两句\",\"act\":\"none|talk|deed\",\"who\":\"\",\"about\":\"\",\"alone\":false,\"what\":\"\",\"at\":\"\",\"steps\":[{\"do\":\"\",\"who\":\"\",\"what\":\"\",\"amount\":0,\"at\":\"\",\"of\":\"\",\"text\":\"\",\"true\":true,\"minutes\":0}],\"cover\":\"\",\"over\":false}\n") +
+                Tongue.S("over 写 true，是这件事他心里就算过去了，往后不再计较。");
 
         /// <summary>A reaction: who he is, what he remembers of whoever it has to do with, where he is, what just happened, his day.</summary>
         public static MindAsk React(LifeWorld world, Mind mind, MindFacts f, LifeReactAsk react)
@@ -208,6 +229,8 @@ namespace GenerationGame.WorldMind
             if (react.Place.Length > 0)
                 text.Append(Tongue.F($"，在{world.PlaceName(react.Place)}"));
             text.Append(Tongue.F($"。\n刚才：{react.What}\n"));
+            if (react.Other.Length > 0)
+                With(text, world, f.Id, react.Other);
             var plan = world.DayPlan(f.Id, LifeWorld.DayOf(react.Time));
             if (plan.Count > 0)
                 text.Append(Tongue.F($"他今天原来的安排：{string.Join(" · ", plan.Select(s => Clock(s.From) + " " + s.At + " " + s.Doing))}\n"));
@@ -215,11 +238,56 @@ namespace GenerationGame.WorldMind
             return new MindAsk { Kind = "react", Who = f.Id, Day = LifeWorld.DayOf(react.Time), System = ReactSystem(world), User = text.ToString(), Facts = f, MaxTokens = 4000 };
         }
 
+        /// <summary>
+        /// What is shared by everybody who has come to a moment they could go either way (LifeCrux): how it is answered. Nothing is said of what
+        /// one might do in it, nor what would be right.
+        /// </summary>
+        public static string CruxSystem(LifeWorld world) =>
+            Tongue.S("这是一个社会模拟。镇上每个人各由一个人来写；你写的是其中一个人：他正走到一个当口上，往哪边走都行，写他此刻心里怎么想、图什么，然后怎么办。只写这一个人：别人会怎么想、怎么做，不归你写；做了成不成、有没有人看见，也不归你写。\n") +
+                Tongue.S("规矩：\n") +
+                Tongue.S("- 他知道的只有给你的这些：眼前是什么样、谁在跟前、过去有过什么事，以给你的为准，不改不添。没给你的，他不知道。镇上的人只有名单里这些，不添人。\n") +
+                Tongue.S("- 换一个人站在这儿，多半会是另一个样子。照他自己的性子、想要的、绝不做的、眼下的难处和从前的事来写，要让认得他的人一看就知道是他。不用替他学好，也不用替他学坏。\n") +
+                Tongue.S("- 以前也到过这样的当口的，他记得自己那时怎么想、怎么做的，后来怎么样。\n") +
+                Tongue.S("- 怎么办只能是这几样里的一样：none 什么也不做，照原来的过（心里动没动过念头、为什么没做，写在 think 里）；talk 去找一个人当面谈（who 人的 id，about 谈什么，一句，alone 要不要避开旁人）；deed 亲手做一件事（what 做什么，一句，不带他的名字；who 对谁，可以空；at 在哪，可以空；alone 是要不要背着人做，写 true 就等没人的时候去；要别人点头的不算，那得去谈）。眼前写明了可以走的，还可以是 leave 离开这个镇子，不回来了。\n") +
+                StepsText(world) + "\n" +
+                $"{Town(world)}\n" +
+                Tongue.S("回一个 JSON，不要别的字：\n") +
+                Tongue.S("{\"think\":\"他心里怎么想，图什么，一两句\",\"act\":\"none|talk|deed|leave\",\"who\":\"\",\"about\":\"\",\"alone\":false,\"what\":\"\",\"at\":\"\",\"steps\":[{\"do\":\"\",\"who\":\"\",\"what\":\"\",\"amount\":0,\"at\":\"\",\"of\":\"\",\"text\":\"\",\"true\":true,\"minutes\":0}],\"cover\":\"\",\"over\":false}\n") +
+                Tongue.S("over 写 true，是这件事他心里就算过去了，往后不再计较；眼前是他自己搁着的打算等到了的，over 写 true 是这个打算他不办了，act 写 none 而 over 不写 true 是这回先不动，打算还搁着。");
+
+        /// <summary>Somebody at such a moment: who he is, what he remembers of whoever it has to do with, what he came to before, what stands before him.</summary>
+        public static MindAsk Crux(LifeWorld world, Mind mind, MindFacts f, LifeReactAsk at)
+        {
+            var text = new StringBuilder();
+            Person(text, world, mind, f);
+            if (at.Other.Length > 0)
+                Memories(text, Tongue.F($"他记得和{world.Name(at.Other)}有关的："), mind.Memories.Where(m => m.With.Contains(at.Other)).OrderByDescending(m => m.Time).Take(6).OrderBy(m => m.Time));
+            text.Append(Tongue.F($"\n现在是第 {LifeWorld.DayOf(at.Time) + 1} 天 {LifeLog.Clock(at.Time)}"));
+            if (at.Place.Length > 0)
+                text.Append(Tongue.F($"，在{world.PlaceName(at.Place)}（{at.Place}）"));
+            text.Append(Tongue.F($"。\n眼前：{at.What}\n"));
+            if (at.Other.Length > 0)
+                With(text, world, f.Id, at.Other);
+            if (at.Crux == "shame")
+                text.Append(Tongue.S("他要走，也走得成（leave）。\n"));
+            text.Append(Tongue.S("他心里怎么想，怎么办？"));
+            return new MindAsk { Kind = "crux", Who = f.Id, Day = LifeWorld.DayOf(at.Time), System = CruxSystem(world), User = text.ToString(), Facts = f, MaxTokens = 4000 };
+        }
+
         /// <summary>A deed for the referee: who does what to whom, where and when, with the facts of the two of them.</summary>
         public static MindAsk Referee(LifeWorld world, LifeDeedAsk deed, MindFacts f)
         {
             var text = new StringBuilder();
-            text.Append(Tongue.F($"现在是第 {LifeWorld.DayOf(deed.Time) + 1} 天 {LifeLog.Clock(deed.Time)}，在{world.PlaceName(deed.Place)}{(deed.Saw.Count > 0 ? Tongue.F($"，旁边有 {string.Join(Tongue.S("、"), deed.Saw.Take(8).Select(id => Tongue.F($"{world.Name(id)}（{id}）")))}{(deed.Saw.Count > 8 ? Tongue.F($" 等 {deed.Saw.Count} 人") : "")}") : Tongue.S("，旁边没别人"))}。\n"));
+            text.Append(Tongue.F($"现在是第 {LifeWorld.DayOf(deed.Time) + 1} 天 {LifeLog.Clock(deed.Time)}，在{world.PlaceName(deed.Place)}{(deed.Saw.Count > 0 ? Tongue.F($"，旁边有 {string.Join(Tongue.S("、"), deed.Saw.Take(8).Select(id => Tongue.F($"{world.Name(id)}（{id}）")))}{(deed.Saw.Count > 8 ? Tongue.F($" 等 {deed.Saw.Count} 人") : "")}") : Tongue.S("，旁边没别人"))}{(deed.Asleep.Count > 0 ? Tongue.F($"；睡着的有 {string.Join(Tongue.S("、"), deed.Asleep.Take(8).Select(id => Tongue.F($"{world.Name(id)}（{id}）")))}") : "")}。\n"));
+            // Whose place it is, and what of theirs is there: what could be taken or spoilt without a word.
+            var theirs = world.PeopleOf(deed.Place).Where(id => id != deed.Who).Take(6).ToList();
+            if (theirs.Count > 0)
+                text.Append(Tongue.F($"这个地方是{string.Join(Tongue.S("、"), theirs.Select(id => Tongue.F($"{world.Name(id)}（{id}）")))}的。\n"));
+            var laid = world.Larder(deed.Place).Where(kv => kv.Value >= 1).ToList();
+            if (laid.Count > 0)
+                text.Append(Tongue.F($"屋里存着：{string.Join(Tongue.S("、"), laid.Select(kv => kv.Key + " " + kv.Value.ToString("0", CultureInfo.InvariantCulture)))}\n"));
+            foreach (var id in theirs.Where(x => x != deed.With && world.StateOf(x) != null))
+                text.Append(Tongue.F($"{world.Name(id)}（{id}）的东西：{string.Join(Tongue.S("、"), new[] { Tongue.F($"{world.StateOf(id).Money.ToString("0", CultureInfo.InvariantCulture)} 文") }.Concat(world.Stock(id).Where(kv => kv.Value >= 1).Select(kv => kv.Key + " " + kv.Value.ToString("0", CultureInfo.InvariantCulture))))}\n"));
             // The scene's things there one could pick up (H5: the referee's `thing`).
             string things = world.ThingsAt(deed.Place);
             if (things.Length > 0)
@@ -274,7 +342,7 @@ namespace GenerationGame.WorldMind
                     text.Append("\n");
                 }
             }
-            text.Append(Tongue.F($"他要做的事：{deed.What}{(deed.With.Length > 0 ? Tongue.F($"（对 {world.Name(deed.With)}）") : "")}\n判一判。"));
+            text.Append(Tongue.F($"他要做的事：{deed.What}{(deed.With.Length > 0 ? Tongue.F($"（对 {world.Name(deed.With)}）") : "")}{(deed.Alone ? Tongue.S("，背着人做") : "")}\n判一判。"));
             return new MindAsk { Kind = "referee", Who = deed.Who, Day = LifeWorld.DayOf(deed.Time), System = RefereeSystem(world), User = text.ToString(), Facts = f, MaxTokens = 4000 };
         }
 
@@ -389,6 +457,22 @@ namespace GenerationGame.WorldMind
             // What was promised, kept by the world until it is due.
             foreach (var plan in state.Plans.Where(x => (x.Kind == "promise" || x.Kind == "promised") && x.Before > world.Now))
                 text.Append(Tongue.F($"{(plan.Kind == "promise" ? Tongue.F($"他答应过{world.Name(plan.Who)}：") : Tongue.F($"{world.Name(plan.Who)}答应过他："))}{plan.Why}（还剩 {Days((plan.Before - world.Now) / LifeWorld.Day)}）\n"));
+            // What they settled on and have not done: as long as it stands here, it is not (LifeAim).
+            if (world.ToDoWords(f.Id) is var todo && todo.Count > 0)
+                text.Append(Tongue.S("他定了要做、到现在还没做的（没做就是没做：钱没给出去，话也没说；世界替他记着，碰上机会他就去，不用再写一遍）：\n")).Append(string.Join("", todo.Select(x => $"- {x}\n")));
+            // What they did, saw or had done to them that is not talked of (LifeWrongs).
+            if (world.OnTheirMind(f.Id) is var minded && minded.Count > 0)
+                text.Append(Tongue.F($"他心里搁着、不随便跟人说的事：{string.Join(Tongue.S("；"), minded)}\n"));
+            if (world.OldScores(f.Id) is var old && old.Count > 0)
+                text.Append(Tongue.F($"过去了的旧事，当时就是这样：{string.Join(Tongue.S("；"), old)}\n"));
+            // The moments they could have gone either way, and did or did not (LifeCrux).
+            if (world.CameToBefore(f.Id) is var before && before.Count > 0)
+                text.Append(Tongue.S("他以前到过的当口：\n")).Append(string.Join("", before.Select(x => $"- {x}\n")));
+            // What they have a mind to for longer than a day, and what became of the ones before (LifeAim).
+            if (world.AimWords(f.Id) is var aim && aim.Length > 0)
+                text.Append(Tongue.F($"他心里搁着的一个打算（跟不跟人说由他自己）：{aim}\n"));
+            if (world.AimsBefore(f.Id) is var aims && aims.Count > 0)
+                text.Append(Tongue.S("他以前有过的打算：\n")).Append(string.Join("", aims.Select(x => $"- {x}\n")));
             // The player too, once they live here and they have come across them (P4).
             var bonds = state.Bonds.Where(b => (b.Key != LifeWorld.PlayerId || world.PlayerLives) && Math.Abs(b.Value.Close) >= .2 || mind.Views.ContainsKey(b.Key))
                 .OrderByDescending(b => Math.Abs(b.Value.Close)).Take(8).ToList();
@@ -399,15 +483,30 @@ namespace GenerationGame.WorldMind
                 text.Append(Tongue.S("他对人的看法：\n"));
                 foreach (var b in bonds)
                 {
-                    string words = mind.Views.TryGetValue(b.Key, out var v) ? v : b.Value.Why;
+                    string words = mind.Views.TryGetValue(b.Key, out var v) ? v : world.WhyItWas(f.Id, b.Key, b.Value.Why);
                     text.Append(Tongue.F($"- {world.Name(b.Key)}（{b.Key}）：{Close(b.Value.Close)}{(words.Length > 0 ? Tongue.F($"，{words}") : "")}\n"));
                 }
             }
             // Grudges still warm (the world's: how long they last is not his to cut short).
             var sore = state.Sore.Where(s => s.Value.Until > world.Now && s.Key != LifeWorld.PlayerId).ToList();
             if (sore.Count > 0)
-                text.Append(Tongue.F($"他心里的气还没消的：{string.Join(Tongue.S("；"), sore.Select(s => Tongue.F($"{world.Name(s.Key)}（{s.Value.Why}，还得 {Days(world.SoreDays(f.Id, s.Key))}才消得了）")))}\n"));
+                text.Append(Tongue.F($"他心里的气还没消的：{string.Join(Tongue.S("；"), sore.Select(s => Tongue.F($"{world.Name(s.Key)}（{world.WhyItWas(f.Id, s.Key, s.Value.Why)}，还得 {Days(world.SoreDays(f.Id, s.Key))}才消得了）")))}\n"));
         }
+
+        /// <summary>Whoever it has to do with: by which id they go, what is owed between the two, and what there was between them that he knows of. What is not here there was not.</summary>
+        public static void With(StringBuilder text, LifeWorld world, string me, string other)
+        {
+            if (!(world.Town.Person(other) is LifePerson one))
+                return;
+            text.Append(Tongue.F($"{world.Name(other)}的 id 是 {other}{(one.Home.Length > 0 ? Tongue.F($"，家是{world.PlaceName(one.Home)}（{one.Home}）") : "")}。"));
+            var owed = world.Debts.Where(d => d.Amount > 0 && (d.Debtor == me && d.Creditor == other || d.Debtor == other && d.Creditor == me)).ToList();
+            text.Append(owed.Count == 0 ? Tongue.S("两人之间的账：谁也不欠谁。")
+                : Tongue.F($"两人之间的账：{string.Join(Tongue.S("；"), owed.Select(d => Tongue.F($"{world.Name(d.Debtor)}欠{world.Name(d.Creditor)} {Coins(d.Amount)} 文")))}。"));
+            var was = world.Between(me, other);
+            text.Append(was.Count == 0 ? Tongue.S("他知道的，两家之间没有过谁对不起谁的事。\n") : Tongue.F($"他知道的，两家之间有过的事只有这些：{string.Join(Tongue.S("；"), was)}。\n"));
+        }
+
+        static string Coins(double n) => n.ToString(n < 1 ? "0.#" : "0", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// Trade as it stands for him (Docs/SocialSim_Architecture_20261204.md 22): what he holds, how many meals are left at home, what

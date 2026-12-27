@@ -28,6 +28,8 @@ namespace GenerationGame.WorldLife
         public double Weight;
         /// <summary>It does B no credit (a rumour said of B).</summary>
         public bool Bad;
+        /// <summary>The wrong it is news of (LifeWrong.Id; 0 none).</summary>
+        public int Wrong;
     }
 
     /// <summary>Someone's own copy of a piece of news: who told them (or that they saw it), when, and whom they blame for it.</summary>
@@ -39,6 +41,8 @@ namespace GenerationGame.WorldLife
         public bool Saw;
         /// <summary>How many people they have told it to.</summary>
         public int Told;
+        /// <summary>The player has let the one it is about know that they know (LifeWrongs).</summary>
+        public bool Player;
     }
 
     /// <summary>Something someone remembers: when, what (a talk's kind and how it went, or "saw ..."), with whom, where, how it felt (-1 to 1).</summary>
@@ -57,10 +61,22 @@ namespace GenerationGame.WorldLife
         public string Kind = "", Who = "", Other = "", Place = "", Why = "";
         public double After, Before = double.PositiveInfinity;
         public int Tries;
-        /// <summary>A talk (kind "talk": Why is what about) they would rather have with nobody else by.</summary>
+        /// <summary>The wrong it is over (LifeWrong.Id; 0 none).</summary>
+        public int Wrong;
+        /// <summary>A talk (kind "talk": Why is what about) they would rather have with nobody else by; a deed (kind "deed") to be done behind the back of whom it touches, when nobody is about.</summary>
         public bool Alone;
         /// <summary>Where a mind's plan came from: "night" (thought over at night) or "react" (on the spot), "said" (settled on while the player talked with them); "" the rules'.</summary>
         public string From = "";
+        /// <summary>A deed thought out step by step (LifeSteps; null: only in words), whether it is what is left of one, and what they would say if they were come upon at it.</summary>
+        public List<LifeAct> Steps;
+        public bool Part;
+        /// <summary>They would rather not be seen at it, though somebody may be about (kept watch, hidden).</summary>
+        public bool Unseen;
+        public string Cover = "";
+        /// <summary>What they thought to themselves when they settled on it (a mind's own words; "" not kept).</summary>
+        public string Think = "";
+        /// <summary>A step of what they have a mind to these days (LifeAim.Id; 0 none).</summary>
+        public int Aim;
     }
 
     /// <summary>One line said in a talk: by whom, what, from when into the talk (game seconds) and for how long, with which motion.</summary>
@@ -92,6 +108,8 @@ namespace GenerationGame.WorldLife
         public string About = "";
         /// <summary>A deed: the referee's why (whether done or not); what of its consequences the world could not do; who it kept busy.</summary>
         public string Ruling = "";
+        /// <summary>A deed done to somebody who does not know of it (LifeLedger): the doer's alone to remember, told to nobody as it happens.</summary>
+        public bool Secret;
         /// <summary>Where it came from, for a talk or deed a mind meant: "night" or "react" (LifePlan.From); "" the rules'.</summary>
         public string Origin = "";
         public List<string> Problems = new List<string>(), Busy = new List<string>();

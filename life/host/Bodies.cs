@@ -17,13 +17,13 @@ namespace CharWorld.Life
         /// <summary>Metres a real second, going about a room.</summary>
         const double Stroll = 1.15;
 
-        public sealed class Body
+        public sealed partial class Body
         {
             public LifeState State;
             public string Id = "";
             public double[][] Way = { new double[3] };
             public double[] Times = { 0 };
-            /// <summary>At the way's end: stand, sit, lie, work (hands busy), look (up at something high); which way they look; where their weight rests when they sit or lie (null: where they stand).</summary>
+            /// <summary>At the way's end: stand, sit, lie, work (hands busy), look (up at something high), hide (down by a wall); which way they look; where their weight rests when they sit or lie (null: where they stand).</summary>
             public string Pose = "stand";
             public double Face;
             public double[] Rest;
@@ -91,6 +91,7 @@ namespace CharWorld.Life
             _stands.Clear();
             _open.Clear();
             _covers.Clear();
+            _hides.Clear();
         }
 
         static uint Hash(string s, uint more = 0)
@@ -177,6 +178,9 @@ namespace CharWorld.Life
                 }
                 return null;
             }
+            // Where nobody is to see them: down by a wall.
+            if ((s.Lurks > t || s.Why == LifeWhy.Creep) && s.Doing != "sleep" && Hidden_(b, place, inside) is Goal low)
+                return low;
             if (s.Doing == "sleep" && building.Length > 0)
             {
                 // Their own bed, the same every night.
@@ -268,8 +272,9 @@ namespace CharWorld.Life
         void Go(Body b, Goal g, double from, double speed, bool there = false, double[][] by = null)
         {
             // Going on with the same thing where they are: nothing to tell.
-            if (!there && from >= b.Arrives && b.Version > 0 && g.Has == b.Has && g.Pose == b.Pose && Math.Abs(g.Face - b.Face) < 1 && Far(b.Way[b.Way.Length - 1], g.Stand) < .06)
+            if (!there && b.Acts == null && from >= b.Arrives && b.Version > 0 && g.Has == b.Has && g.Pose == b.Pose && Math.Abs(g.Face - b.Face) < 1 && Far(b.Way[b.Way.Length - 1], g.Stand) < .06)
                 return;
+            (b.Acts, b.Low) = (null, null);
             Take(b, g.Has);
             var start = b.At(from);
             var way = there ? null : by ?? (Far(start, g.Stand) < .06 && Math.Abs(start[2] - g.Stand[2]) < .1 ? null : _built.Ways.Way(start, g.Stand));
@@ -296,12 +301,14 @@ namespace CharWorld.Life
         /// <summary>Everybody looked at once: those whose doing changed are given their next leg.</summary>
         public void Follow(LifeWorld world, double now, Func<string, bool> away)
         {
-            if (!ReferenceEquals(_world, world))
+            bool anew = !ReferenceEquals(_world, world);
+            if (anew)
             {
                 _world = world;
                 foreach (var b in _bodies.Values)
                     b.State = world.StateOf(b.Id) ?? b.State;
             }
+            Reads(world, now, anew);
             var here = new HashSet<string>(StringComparer.Ordinal);
             foreach (var s in world.People)
             {
@@ -340,6 +347,7 @@ namespace CharWorld.Life
                         Take(b, null);
                         b.Way = new[] { at };
                         b.Times = new[] { now };
+                        (b.Acts, b.Low, b.Held) = (null, null, 0);
                         b.Pose = "talk";
                         b.Face = face;
                         b.Rest = null;
@@ -355,11 +363,14 @@ namespace CharWorld.Life
                     b.Way = new[] { s.Where(now) };
                     b.Times = new[] { now };
                     Take(b, null);
-                    b.Sign = "";
+                    (b.Sign, b.Acts, b.Low, b.Held) = ("", null, null, 0);
                     continue;
                 }
+                if (Busy(b, now, fresh))
+                    continue;
                 if (s.Walking)
                 {
+                    b.Held = 0;
                     if (b.Walk == s.Leave && !fresh)
                         continue;
                     // (On the same way still, only faster from here on: it has come on to rain.)
@@ -377,11 +388,14 @@ namespace CharWorld.Life
                     if (s.Ride.Length > 0 && s.Way != null)
                         Ride(b, s);
                     else
+                    {
                         Go(b, Choose(b, s.Arrive), hastens ? now : Math.Max(s.Leave, Math.Min(now, s.Leave + 60)), speed);
+                        Stoops(b, now);
+                    }
                     continue;
                 }
-                bool talking = s.Talk != null && s.Talk.On(now) && s.Talk.A != s.Talk.B;
-                string door = world.AtDoor(id), sign = $"{s.Place}|{s.Spot}|{s.Doing}|{s.Inside}|{door}{(InTheWet(b, now) ? "|wet" : "")}";
+                bool talking = s.Talk != null && s.Talk.On(now) && s.Talk.A != s.Talk.B && s.Talk.B.Length > 0;
+                string door = world.AtDoor(id), sign = $"{s.Place}|{s.Spot}|{s.Doing}|{s.Inside}|{door}{(InTheWet(b, now) ? "|wet" : "")}{(Hides(s, now) ? "|low" : "")}";
                 if (!talking && s.Doing == "water" && Bucket(b, s, sign, now, fresh))
                     continue;
                 if (sign == b.Sign && talking == b.TalkOn && now < b.Turn)
@@ -447,7 +461,6 @@ namespace CharWorld.Life
             b.Fetching = sign != b.Sign || !b.Fetching;
             b.Sign = sign;
             b.TalkOn = false;
-            double Toward(double[] from, double[] to) => (Math.Atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI + 360) % 360;
             Go(b, b.Fetching ? new Goal { Stand = dip, Face = Toward(dip, water), Pose = "work" } : new Goal { Stand = throwAt, Face = Toward(throwAt, burns), Pose = "work" }, now, Slow * 3, fresh);
             b.Turn = b.Arrives + (b.Fetching ? 2 : 3) * _pace;
             return true;
@@ -536,6 +549,7 @@ namespace CharWorld.Life
             o["turn"] = Math.Round(Frame.Turn(b.Face), 0);
             if (b.Rest != null)
                 o["rest"] = P(b.Rest);
+            Tells(b, o);
             o["doing"] = b.State.Doing;
             if (b.Load.Length > 0)
                 o["load"] = b.Load;

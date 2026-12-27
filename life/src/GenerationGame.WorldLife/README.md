@@ -122,7 +122,15 @@ life.plan('zhou', { kind = 'collect', who = 'tie', why = '铺子也紧了' })
 
 ## 自己说的行动（开了居民的心时，M3）
 
-`LifeDeedHand`（架构方案第 29 节）：心在夜里定下要亲手做的事（`PlanDeed`，`LifePlan` 的 `deed`），世界让他去那个地方或找那个人，到了停下来交给裁判（`PendingDeed`），`FinishDeed` 照裁判写的基本操作做（`money`、`goods`、`promise`、`busy`、`seen`、`notice`），只动有的钱和货，做不了的记在这件事上（`LifeTalk.Problems`），镇志里一行。`MindDeeds` 由 `WorldMind` 打开；没开心的镇子一字不变。
+`LifeDeedHand`（架构方案第 29 节）：心在夜里定下要亲手做的事（`PlanDeed`，`LifePlan` 的 `deed`），世界让他去那个地方或找那个人，到了停下来交给裁判（`PendingDeed`），`FinishDeed` 照裁判写的基本操作做（`money`、`goods`、`promise`、`busy`、`seen`、`notice`），只动有的钱和货，做不了的记在这件事上（`LifeTalk.Problems`），镇志里一行。`MindDeeds` 由 `WorldMind` 打开；没开心的镇子一字不变。背着人做的（`LifePlan.Alone`）不去找那个人，等没人时去那个地方，夜里的钟点就起来去。
+
+`LifeLedger`：人对人做的事的账本，规则的（`LifeWrongs`）和心的进同一本。一行是事实（`Act`、`Of`、`True`、`Ear`、`Got`、`Agreed`、`Saw`、`Meant`、`Thought`、`Cause`），叫什么（`Kind`）由事实推出来，空的就是没什么可追究。裁判判成了的，`TouchOf` 看每样操作动了谁的东西，没点头的先看有没有人撞见（`CatchesAt`），做成了进账，再由世界算谁看见、哪天发现（`Follows`）。
+
+`LifeActs`：身体能做的十二样（`Verbs`），规则和心都交同一张单子（`LifeAct`），`Acts` 搬钱搬货、写一行账，不管对不对、谁看见。`LifeLaid`：放下的东西（`_laid`，`LifeWrong.Lies`）谁来翻出（`ComesUpon`）、送还、说破、道谢，去人家里找（`Searches`），守着和躲着（`_watches`、`Lurks`），藏起来的（`Stash`）。`LifeSteps`：心写的一到三步：`Steps` 查得过不过，`Judges` 判成不成，换了地方的后半截另作一件事（`GoesOn`）；到点了人正闲着，就起身去（`StaysTill`）。要给出去的货手上没有、镇上有人卖的，`Buys` 在前面加一步 `buy`（去铺子，照 `PriceOf` 买，`Deal` 记账）；裁判判了 `buy` 的由 `Errand` 拆成同样的步骤。同一件事定了两回，`SameDeed` 认出来，只留后一回。
+
+`LifeCrux`：节骨眼。`MindDeeds` 开着时，`LifeWrongs`、`LifeLaid` 里原来掷骰子替人拿主意的地方都改走这里：`Faces` 一天一次看轮不轮到（只看处境，不看性子），`Comes` 记下一件（`LifeState.Crux`），`Crosses`/`Meets` 等到人在跟前或屋里没人才问，`Scene` 写眼前（只写他知道的、看得见的），答案由 `FinishReaction` 办，`KeepsIt` 记进 `Before`，成没成由 `CameOf` 补上。`FinishReaction(null)` 是没答上来：什么也不发生。`TheirsToSettle` 在心醒来时把骰子已经定了、还没做的打算撤掉，改成轮到他面对。
+
+`LifeAim`：盘算，跨好几天的打算。`TakeAim` 收一晚的答复（keep、change、drop、done、new），`AimComes` 在人走到一处时看等的事到了没有（`WaitedFor`，只凭他看得见的），到了就排进 `LifeReactAsk`（`Crux = "aim"`），`AimAnswered` 收答案；`LifePlan.Aim` 标着哪一步是为它走的，成没成由 `AimDid` 记回去。心里没有却写 keep、又写了图什么的，当 new；定了要做的那一步还没做（`StillToDo`）就写 done 的，不算。说好的日子过了，那晚只写 keep 就算过去；两天没人理也算过去。没有心的世界里它不起作用，也没有骰子替他办。
 
 ## 日历、一家人和位置（M5）
 

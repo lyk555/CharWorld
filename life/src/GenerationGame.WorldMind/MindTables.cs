@@ -13,6 +13,7 @@ namespace GenerationGame.WorldMind
         {
             ["collect"] = "讨账", ["confront"] = "算账", ["apologise"] = "赔不是", ["makeup"] = "说和", ["talk"] = "找人谈", ["deed"] = "亲手做",
             ["credit"] = "赊账", ["snub"] = "不理人", ["bump"] = "撞人", ["chat"] = "传话", ["repay"] = "还钱", ["payfor"] = "替人还账", ["buy"] = "买东西（卖完了的）",
+            ["accuse"] = "当面质问", ["blow"] = "动手", ["tellon"] = "告发", ["hush"] = "要封口钱", ["swindle"] = "骗钱", ["ownup"] = "自己认错", ["bring"] = "送还", ["thank"] = "道谢",
         };
 
         static string Share(int part, int whole) => whole == 0 ? "—" : $"{part}/{whole}（{100.0 * part / whole:0}%）";

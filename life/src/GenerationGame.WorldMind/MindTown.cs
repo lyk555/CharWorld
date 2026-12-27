@@ -104,6 +104,7 @@ namespace GenerationGame.WorldMind
             // With minds, the world keeps grudges and the pace of making up (LifeFeelings), and the deeds they plan go to the referee.
             World.Feelings = true;
             World.MindDeeds = true;
+            World.TheirsToSettle();
         }
 
         // ── what happens, taken in ──
@@ -221,7 +222,7 @@ namespace GenerationGame.WorldMind
                 bool first = mind.Thought == 0 && !mind.Days.Any(d => !d.Quiet);
                 // (Something wanting in what they live by is thought over too, though not every night.)
                 bool wants = (day + mind.Id.Length) % 4 == 0 && World.Trading && World.Town.Makes.Count > 0 && World.TroublesOf(mind.Id).Count > 0;
-                if (Options.SkipQuiet && !first && !wants && mind.Concerns.Count == 0 && !f.Today.Any(m => m.Weight >= Options.Matters))
+                if (Options.SkipQuiet && !first && !wants && mind.Concerns.Count == 0 && World.StateOf(mind.Id).Aim == null && !f.Today.Any(m => m.Weight >= Options.Matters))
                 {
                     mind.Days.Add(new MindDay { Day = day, Quiet = true });
                     Log.Skip("night, quiet");
@@ -393,20 +394,37 @@ namespace GenerationGame.WorldMind
                     mind.Views[who] = words;
                 d.Views.Add((who, toward, words));
             }
+            // What they have a mind to for longer than a day: thought over again every night (nothing said of it: it stays as it is).
+            if ((a.Aim != null || World.StateOf(mind.Id).Aim != null) && (!World.TakeAim(mind.Id, a.Aim ?? new LifeAimSaid { Do = "keep" }, out string amiss) || amiss.Length > 0))
+                d.Left.Add("aim: " + amiss);
             // Someone they mean to go and talk to about something (one a night): the world has them look for that one.
             foreach (var (who, about, alone) in a.Talks.Take(1))
             {
                 if (World.Intend(mind.Id, who, about, alone))
+                {
                     d.Talks.Add((who, about));
+                    if (a.AimTalk)
+                        World.ForTheAim(mind.Id);
+                }
                 else
                     d.Left.Add("no talk with \"" + who + "\"");
             }
             // What they mean to do with their own hands (one a night at most): the world has them go and do it, the referee rules (M3).
-            foreach (var (what, who, at, from) in a.Deeds.Take(1))
+            foreach (var (what, who, at, from, said, steps, cover) in a.Deeds.Take(1))
             {
-                double hour = double.IsNaN(from) ? 8 : Math.Max(0, Math.Min(21, from));
-                if (World.PlanDeed(mind.Id, who, at, day * LifeWorld.Day + hour * LifeWorld.Hour, what, out string problem))
+                // In the night, at a certain place of somebody's: not to go and find them there, but to be there while they sleep.
+                bool alone = said || !double.IsNaN(from) && LifeWorld.Night(from * LifeWorld.Hour) && who.Length > 0 && at.Length > 0;
+                double hour = double.IsNaN(from) ? 8 : Math.Max(0, Math.Min(alone ? 23.9 : 21, from));
+                // (An hour of the small hours that is past tonight: the night to come.)
+                double after = day * LifeWorld.Day + hour * LifeWorld.Hour;
+                if ((alone || steps != null) && LifeWorld.Night(after) && after <= World.Now)
+                    after += LifeWorld.Day;
+                if (World.PlanDeed(mind.Id, who, at, after, what, out string problem, "night", alone, steps, cover))
+                {
                     d.Deeds.Add((what, who, at, hour));
+                    if (a.AimDeed)
+                        World.ForTheAim(mind.Id);
+                }
                 else
                     d.Left.Add("deed \"" + what + "\": " + problem);
             }
